@@ -1,0 +1,67 @@
+# ATENÇÃO: no .gitignore os comentários precisam ficar em linhas separadas.
+# (Um comentário no fim da linha faz parte do padrão e o arquivo NÃO é ignorado.)
+
+# Dados pessoais e segredos (use os arquivos *.example.json como modelo)
+config.json
+profiles.json
+blocked_emails.json
+# Cliente OAuth do app no Google Cloud (o instalador leva; o repositório não)
+cliente_google.json
+*.pdf
+*.docx
+*.corrompido
+
+# Banco de candidaturas (funil, respostas, cache do currículo)
+candidaturas.db
+candidaturas.db-wal
+candidaturas.db-shm
+
+# Logs de envio (contêm e-mails de recrutadores)
+log_envios.csv
+log_envios.csv.*
+log_emails_enviados.txt
+*.log
+*.log.1
+*.bak
+backups/
+
+# Ambiente virtual e cache do Python
+.venv/
+.venv*/
+venv/
+__pycache__/
+*.pyc
+
+# Build do PyInstaller e o instalador gerado (scripts/gerar_instalador.py)
+build/
+dist/
+instalador/saida/
+
+# Perfil do navegador usado pelo Selenium (contém a sessão do WhatsApp!)
+whatsapp-profile/
+
+# Drivers baixados manualmente (o Selenium Manager baixa automaticamente)
+drivers/
+
+# Backups locais
+_backup_original/
+_backup_versoes/
+*.zip
+
+# Modelos de e-mail que você editou (podem ter a sua assinatura) e a lista particular da faxina
+email_templates.json
+faxina_privado.txt
+
+# Arquivos .ics das suas entrevistas (data, empresa e contato do recrutador)
+agenda/
+
+# Fotografias limpas das páginas reais, para ajustar os robôs (sem mensagens, mas ficam só no seu PC)
+diagnosticos/
+linkedin-profile/
+curriculos_por_vaga/
+registro_envios/
+pacotes_entrevista/
+
+# Estado do guardião (quando o app fechou por vontade sua e quando foi reaberto): só serve para este PC
+guardiao.json
+guardiao.json.tmp

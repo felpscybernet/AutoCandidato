@@ -1,0 +1,18 @@
+# Faxina (python faxina.py --verificar): o que pode ir para o GitHub mesmo parecendo dado pessoal.
+# Uma linha por item:
+#   valor                  o texto pode aparecer em qualquer arquivo (um exemplo que não é de ninguém)
+#   caminho::valor         só naquele arquivo
+#   arquivo <padrão>       o arquivo inteiro pode ir (imagem, PDF ou documento que você conferiu)
+# A lista particular (o seu nome, a sua família, outros e-mails seus) fica em faxina_privado.txt, que não vai para o GitHub.
+
+# Ícone do app e prints do README feitos com dados inventados (Theta, Acme, perfil "Maria")
+arquivo assets/autocandidato.png
+arquivo docs/tela_candidaturas_claro.png
+arquivo docs/tela_candidaturas_escuro.png
+
+# Exemplos de texto na interface e na documentação
+seu_email@gmail.com
+vagas@opah.com.br
+rh@empresa.com.br
+vagas@outraempresa.com
+nome@empresa.com

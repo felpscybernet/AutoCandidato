@@ -1,0 +1,173 @@
+"""Recrutador que escreve de outro número (ou chama no WhatsApp depois de receber o seu e-mail). O app reconhece pelos contatos da candidatura:
+o WhatsApp que estava no anúncio, o telefone na assinatura do e-mail do recrutador e o número ou e-mail que você confirmou. Para quem não está
+em lugar nenhum, olha só a prévia da lista de conversas (ou o assunto do e-mail): se ela tem cara de recrutador, vira uma sugestão para você
+dizer de qual vaga é. Antes disso a conversa não é aberta nem vai para a IA, e o robô de respostas não responde."""
+import difflib
+import re
+
+from .utils import extrair_telefones, linha_unica, remover_acentos
+import modules.candidaturas as cand_db
+
+JANELA_DIAS = 60  # Candidaturas mais antigas que isso não entram na comparação
+PONTOS_PARA_SUGERIR = 4
+FOLGA_PARA_ESCOLHER = 2  # A vaga sugerida precisa ganhar da segunda com esta folga; senão, você escolhe
+SELECAO = re.compile(r"\b(?:curriculo|curriculos|cv|vaga|vagas|entrevista|processo seletivo|selecao|recrutamento|recrutadora?|rh|recursos humanos|"
+                     r"candidatura|candidato|candidata|perfil|oportunidade|contratacao|admissao|dinamica)\b")
+ASSUNTO_DE_SELECAO = re.compile(r"(?i)vaga|entrevista|processo seletivo|sele[cç][aã]o|candidatura|curr[ií]culo|recrutamento|oportunidade")
+EMPRESAS_GENERICAS = {"", "confidencial", "empresa confidencial", "empresa", "nao informada", "nao informado", "sigilosa", "sigiloso"}
+PALAVRAS_SEM_PESO = {"de", "da", "do", "das", "dos", "e", "em", "para", "com", "a", "o", "as", "os", "vaga", "jovem", "aprendiz"}
+VINCULADO, NAO_E = "vinculado", "nao_e"
+# Quem está selecionando você falando com você (não um anúncio): 'Recebemos seu currículo e gostaríamos de convidá-lo para uma entrevista',
+# 'Por gentileza, confirme o recebimento e sua disponibilidade'. Em 04, 13 e 18/11/2026 três convites assim viraram vaga 'Sem contato'
+_FALA_COM_VOCE = re.compile(r"recebemos (o )?seu curriculo|seu curriculo (foi|esta|chegou)|gostariamos de convid|convida l[oa]\b|"
+                            r"para (participar de )?(uma|a|sua) entrevista|confirm\w* (o )?(recebimento|sua presenca|sua disponibilidade|"
+                            r"sua participacao|presenca)|voce foi (pre )?(selecionad|aprovad|convidad)|seu perfil (foi|chamou)|agendar (uma|a|sua) entrevista|"
+                            r"entrevista (esta )?(agendada|marcada)|voce (nos )?(encaminhou|enviou|mandou) (um |o |seu )?curriculo")
+
+
+def _comparavel(texto):
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", remover_acentos(texto or "").lower()).split())
+
+def celulares(texto):
+    """Os celulares que aparecem no texto (DDD + 9 + 8 dígitos): é o que pode ser WhatsApp."""
+    return [n for n in extrair_telefones(texto or "") if len(n) == 11 and n[2] == "9"]
+
+def contatos_conhecidos(candidaturas, guardados):
+    """{número: candidatura}: o WhatsApp do anúncio de cada candidatura aberta e os contatos guardados (assinatura do e-mail, confirmados por você).
+    Um contato guardado vale mais que o número do anúncio."""
+    por_id = {c["id"]: c for c in candidaturas}
+    contatos = {}
+    for c in candidaturas:
+        for numero in celulares(c.get("texto_vaga")):
+            contatos.setdefault(numero, c)
+    for guardado in guardados:
+        if guardado["tipo"] == "whatsapp" and guardado["candidatura_id"] in por_id:
+            contatos[guardado["valor"]] = por_id[guardado["candidatura_id"]]
+        elif guardado["tipo"] == "nome_whatsapp" and guardado["candidatura_id"] in por_id:  # Contato salvo no celular: a conversa tem o nome
+            contatos["nome:" + guardado["valor"]] = por_id[guardado["candidatura_id"]]
+    return contatos
+
+def emails_conhecidos(candidaturas, guardados):
+    por_id = {c["id"]: c for c in candidaturas}
+    return {g["valor"]: por_id[g["candidatura_id"]] for g in guardados if g["tipo"] == "email" and g["candidatura_id"] in por_id}
+
+def _parecido(palavra, alvo):
+    return palavra == alvo or (len(alvo) >= 4 and difflib.SequenceMatcher(None, palavra, alvo).ratio() >= 0.8)  # "Felipe" para "Filipe"
+
+def _pontos_da_vaga(texto, palavras, candidatura):
+    """Quanto o texto cita a empresa e o cargo dessa candidatura."""
+    pontos, motivos = 0, []
+    empresa = _comparavel(candidatura.get("empresa"))
+    if empresa not in EMPRESAS_GENERICAS and len(empresa) >= 4:
+        tamanho = len(empresa.split())
+        janelas = [" ".join(palavras[i:i + tamanho]) for i in range(max(1, len(palavras) - tamanho + 1))]
+        if f" {empresa} " in f" {texto} " or any(difflib.SequenceMatcher(None, janela, empresa).ratio() >= 0.85 for janela in janelas):
+            pontos += 4
+            motivos.append(f"cita a empresa {candidatura.get('empresa')}")
+    cargo = _comparavel(candidatura.get("vaga"))
+    termos = [p for p in cargo.split() if len(p) >= 4 and p not in PALAVRAS_SEM_PESO]
+    if cargo and f" {cargo} " in f" {texto} ":
+        pontos += 3
+        motivos.append(f"cita o cargo {candidatura.get('vaga')}")
+    elif termos:
+        achados = [t for t in termos if any(_parecido(p, t) for p in palavras)]
+        if achados:
+            pontos += min(3, len(achados))
+            motivos.append(f"cita {', '.join(achados)}")
+    return pontos, motivos
+
+def fala_com_voce(texto, meus_nomes=(), so_com_voce=False):
+    """A mensagem é de quem está selecionando você (convite de entrevista, 'recebemos seu currículo'), não um anúncio de vaga. so_com_voce:
+    a conversa é só entre você e quem escreveu (não um grupo), e aí o convite basta, mesmo sem 'você' nem o seu nome."""
+    limpo = _comparavel(texto)
+    if not _FALA_COM_VOCE.search(limpo):
+        return False
+    if so_com_voce:
+        return True
+    palavras = limpo.split()
+    nome = any(_parecido(p, n) for n in meus_nomes if len(n) >= 3 for p in palavras[:60])
+    return nome or bool(re.search(r"\bvoce\b|\bte\b|\bseu curriculo\b|\bsua candidatura\b|\bconvida l[oa]\b", limpo))
+
+def pontuar(previa, candidaturas, meus_nomes, convite=False):
+    """A prévia de uma conversa (ou o começo de um e-mail) de quem não recebeu currículo tem cara de recrutador? Retorna None (não parece) ou
+    {'candidatura': a vaga mais provável ou None, 'pontos': n, 'motivo': texto}."""
+    texto = _comparavel(previa)
+    palavras = texto.split()
+    if len(texto) < 8:
+        return None
+    nome = any(_parecido(p, n) for n in meus_nomes if len(n) >= 3 for p in palavras)
+    selecao = bool(SELECAO.search(texto))
+    notas = sorted((_pontos_da_vaga(texto, palavras, c) + (c,) for c in candidaturas), key=lambda nota: -nota[0])
+    melhor, motivos_da_vaga, vaga = notas[0] if notas else (0, [], None)
+    segunda = notas[1][0] if len(notas) > 1 else 0
+    if not (selecao and (nome or melhor >= 4)) and melhor < 6:
+        return None
+    pontos = (2 if nome else 0) + (2 if selecao else 0) + melhor
+    if pontos < PONTOS_PARA_SUGERIR:
+        return None
+    motivos = (["cita o seu nome"] if nome else []) + (["fala de currículo, vaga ou seleção"] if selecao else []) + motivos_da_vaga
+    # Num convite de entrevista ('Vaga de Arte-Finalista / Marketing'), o cargo inteiro da candidatura basta, se ninguém mais chega perto
+    escolhida = vaga if (melhor >= 4 or (convite and melhor >= 3)) and melhor - segunda >= FOLGA_PARA_ESCOLHER else None
+    if convite and escolhida is None:  # Só uma candidatura com o cargo inteiro (de duas palavras ou mais) escrito na mensagem: é ela
+        inteiras = [nota[2] for nota in notas if any(m.startswith("cita o cargo") for m in nota[1])
+                    and len([p for p in _comparavel(nota[2].get("vaga")).split() if len(p) >= 4 and p not in PALAVRAS_SEM_PESO]) >= 2]
+        if len(inteiras) == 1:
+            escolhida = inteiras[0]
+    return {"candidatura": escolhida, "pontos": pontos, "motivo": "; ".join(motivos)}
+
+def nomes_do_dono(dados_perfil):
+    """Os seus nomes como um recrutador escreveria (primeiro nome e nome completo, sem acento)."""
+    nomes = {_comparavel(dados_perfil.get("seu_primeiro_nome")), *(_comparavel(dados_perfil.get("seu_nome_completo")).split()[:1])}
+    return {n for n in nomes if n}
+
+def sugerir(canal, contato, numero, previa, candidaturas, meus_nomes):
+    """Guarda a sugestão de vínculo, se a prévia tem cara de recrutador e essa conversa ainda não foi sugerida. Retorna a sugestão ou None."""
+    if cand_db.possivel_recrutador_do_contato(canal, contato):
+        return None
+    achado = pontuar(previa, candidaturas, meus_nomes)
+    if not achado:
+        return None
+    candidatura = achado["candidatura"]
+    registro_id = cand_db.possivel_recrutador_salvar(canal=canal, contato=contato, numero=numero or "", previa=linha_unica(previa)[:500],
+                                                     candidatura_id=candidatura["id"] if candidatura else None, pontos=achado["pontos"], motivo=achado["motivo"])
+    return cand_db.possivel_recrutador_obter(registro_id)
+
+def confirmar(registro_id, candidatura_id, origem="você confirmou"):
+    """Você disse de qual vaga é: o número (ou e-mail) entra nos contatos da candidatura, e a próxima verificação lê a conversa como resposta.
+    Contato salvo no seu celular aparece pelo nome, sem número: o nome dele fica guardado no lugar."""
+    sugestao = cand_db.possivel_recrutador_obter(registro_id)
+    if not sugestao or not cand_db.obter(candidatura_id):
+        return False
+    tipo, valor = ("whatsapp", sugestao["numero"]) if sugestao["canal"] == "WhatsApp" else ("email", sugestao["contato"].lower())
+    if not valor and sugestao["canal"] == "WhatsApp" and sugestao["contato"]:
+        tipo, valor = "nome_whatsapp", remover_acentos(sugestao["contato"]).lower().strip()
+    if valor:
+        cand_db.contato_salvar(candidatura_id, tipo, valor, origem)
+    cand_db.possivel_recrutador_decidir(registro_id, VINCULADO, candidatura_id)
+    quem = "confirmado por você" if origem == "você confirmou" else f"ligado sozinho ({origem})"
+    cand_db.adicionar_nota_evento(candidatura_id, f"Contato novo {quem} ({sugestao['canal']}): {sugestao['contato']}")
+    return True
+
+def reconhecer_convite(canal, contato, numero, texto, candidaturas, meus_nomes):
+    """Convite ou resposta de quem está selecionando você, de um contato que o app não conhecia. Com a vaga clara, o contato entra na
+    candidatura sozinho (o robô de respostas lê a conversa como resposta); sem ela, vira a sugestão '🔎 Recrutador novo?'. Retorna
+    (candidatura ligada ou None, sugestão nova ou None). Contato que você já decidiu (ou já sugerido) não muda nem avisa de novo."""
+    existente = cand_db.possivel_recrutador_do_contato(canal, contato)
+    if existente and existente.get("decisao"):
+        return None, None
+    achado = pontuar(texto, candidaturas, meus_nomes, convite=True) or {"candidatura": None, "pontos": 0, "motivo": "convite de entrevista"}
+    candidatura = achado["candidatura"]
+    nova = None
+    if not existente:
+        registro_id = cand_db.possivel_recrutador_salvar(canal=canal, contato=contato, numero=numero or "", previa=linha_unica(texto)[:500],
+                                                         candidatura_id=candidatura["id"] if candidatura else None, pontos=achado["pontos"],
+                                                         motivo=achado["motivo"] or "convite de entrevista")
+        existente = nova = cand_db.possivel_recrutador_obter(registro_id) if registro_id else None
+    if candidatura and existente:
+        confirmar(existente["id"], candidatura["id"], origem="o app reconheceu o convite")
+        return candidatura, None
+    return None, nova
+
+def recusar(registro_id):
+    """Não é recrutador: essa conversa nunca mais vira sugestão."""
+    cand_db.possivel_recrutador_decidir(registro_id, NAO_E, None)

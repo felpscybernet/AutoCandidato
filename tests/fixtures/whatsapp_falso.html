@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>WhatsApp (página falsa para testes)</title>
+<style>
+  body { font-family: sans-serif; display: flex; gap: 20px; }
+  #side { width: 300px; } #main { flex: 1; }
+  [role="listitem"] { padding: 6px; cursor: pointer; border-bottom: 1px solid #ddd; }
+  .previa-conversa { color: #666; font-size: 12px; }
+  #main-container { flex: 1; min-width: 0; }
+  /* Como no WhatsApp de verdade: a bolha tem o tamanho do texto (até 65% da conversa), as suas à direita e as do contato à esquerda */
+  .message-in, .message-out, .bolha { margin: 6px; padding: 6px; border-radius: 6px; width: fit-content; max-width: 65%; }
+  .message-in, .bolha { background: #eee; } .message-out, .bolha.minha { background: #cfc; margin-left: auto; }
+  .bolha.sistema { margin: 6px auto; background: #ffd; }
+  footer { display: flex; gap: 8px; border-top: 1px solid #ccc; padding: 6px; }
+  #caixa { flex: 1; border: 1px solid #999; min-height: 20px; }
+  #menu-anexo input { display: none; }  /* Como no WhatsApp: as entradas de arquivo ficam escondidas */
+  #previa { position: fixed; inset: 40px; background: #fff; border: 2px solid #333; padding: 20px; }
+  #legenda { border: 1px solid #999; min-height: 20px; margin: 10px 0; }
+  #sobreposicao { position: fixed; inset: 0; z-index: 999; background: rgba(0, 0, 0, 0.05); }
+  #menu-contexto { position: fixed; top: 60px; left: 60px; background: #fff; border: 1px solid #333; z-index: 50; }
+</style>
+</head>
+<body>
+<!-- Imita a estrutura do WhatsApp Web usada pelo monitor: #pane-side, busca, #main header, [data-id],
+     [data-pre-plain-text], span.selectable-text, botão "Ler mais" e imagens blob:.
+     Envios: a URL ?phone=55...&text=... abre a conversa (com o texto na caixa, se houver), o botão de anexar mostra
+     as entradas de arquivo (fotos e documento), a prévia do anexo tem o campo de legenda e o botão Enviar, e as suas
+     mensagens ficam um tempo no relógio antes do tique. Números terminados em 0000000 não têm WhatsApp.
+     O anexo imita o WhatsApp Web de outubro/2026 (lido do código público dele): o botão "Anexar" abre um menu, o item
+     "Documento" cria na hora um <input type=file> no body e chama .click(), que abriria a janela do Windows; a prévia
+     tem o campo "Adicione uma legenda" e o botão "Enviar 1 item selecionado", desabilitado até processar o arquivo;
+     colar um arquivo na caixa de mensagem também abre a prévia. Ao enviar, a prévia fecha e a mensagem só aparece depois
+     do próximo quadro da tela, como no WhatsApp real. Os tiques não têm mais data-icon: só o rótulo (Pendente, Enviada, Entregue, Lida).
+     Parâmetros da URL: icones=real|antigos|novos|nenhum, legenda=nao, enter=nao (o Enter não envia), demora=ms no
+     relógio, restrita=sim (aviso de conta restrita), anexo=real|antigo (campos de arquivo já no menu)|quebrado (menu sem
+     "Documento": só colar funciona), botao_previa=sem_rotulo (o botão de enviar da prévia mudou), ja_tem=mensagem|pdf|ambos (o que já está na conversa), carrega=ms (quanto as mensagens antigas demoram a aparecer), nome=cortado, cenario=... e
+     respostas=sim (conversas de recrutadores com mensagens não lidas), todas=sim (várias conversas: amigo com link do
+     LinkedIn, grupo de vagas, família, foto de uma prima e uma mensagem sua), historico=sim (mensagens de 11 a 19 dias atrás
+     na conversa da Rainha, que só aparecem ao subir a conversa, de 8 em 8, com uma foto que só baixa quando aparece na tela)
+     ou historico=foto_presa (a mesma conversa, mas a foto nunca termina de baixar), janela=N (como o WhatsApp Web de 03/11/2026: só N
+     mensagens perto da tela ficam na página; subir ou descer até a ponta troca as de cima pelas de baixo, de 8 em 8) e rajada=N (N vagas
+     encaminhadas de uma vez, 3 s depois de abrir). -->
+<div id="side">
+  <div id="busca" contenteditable="true" role="textbox" title="Pesquisar" style="border:1px solid #999;min-height:20px"></div>
+</div>
+<div id="main-container"></div>
+<div id="menu-anexo"></div>
+<input type="file" accept="image/*" style="display:none">  <!-- O WhatsApp de verdade deixa um campo assim na página -->
+<script>
+const LIMITE_VISIVEL = 280;
+const conversas = { "Lucas": [], "Rainha": [] };
+const naoLidas = {};
+const rascunhos = {};
+const parametros = new URLSearchParams(location.search);
+const ICONES = parametros.get("icones") || "real";
+const ANEXO = parametros.get("anexo") || "real";
+const JA_TEM = parametros.get("ja_tem") || "";
+const COM_LEGENDA = parametros.get("legenda") !== "nao";
+const DEMORA_ENVIO = Number(parametros.get("demora") || 400);
+const CARREGA_CONVERSA = Number(parametros.get("carrega") || 0);
+const ABERTURA_LENTA = Number(parametros.get("abertura") || 0);  // Primeira conversa aberta depois de carregar: o cabeçalho troca na hora e as mensagens demoram
+const carregando = new Set();
+const HISTORICO = parametros.get("historico") || "";
+const JANELA = Number(parametros.get("janela") || 0);
+const PREVIA_MARCADA = parametros.get("previa_marcada") === "sim";
+const LER_MAIS_SEM_PAPEL = parametros.get("lermais") === "sem_papel";  // O 'Ler mais' como um span sem role="button"  // Como no WhatsApp de 03/11/2026: a prévia de toda mensagem vem entre U+202A e U+202C
+const LOTE = 8;
+const inicioDa = {}, seguindo = {};  // Por conversa: a primeira mensagem na página e se a tela está acompanhando as mais novas
+function faixaVisivel(nome) {
+  const total = conversas[nome].length;
+  if (!JANELA || total <= JANELA) return [0, total];
+  if (inicioDa[nome] === undefined || seguindo[nome] !== false) inicioDa[nome] = total - JANELA;
+  inicioDa[nome] = Math.max(0, Math.min(inicioDa[nome], total - JANELA));
+  return [inicioDa[nome], inicioDa[nome] + JANELA];
+}
+const historicoRainha = [];  // As mensagens anteriores, que o WhatsApp Web só carrega quando a conversa sobe até o topo
+let carregandoHistorico = false, rolagemDepois = null, rolagemAntes = null;
+let conversaAtual = null, contador = 0;
+window.enviados = [];  // O que foi enviado nesta página (lido pelos testes)
+window.abertas = [];  // Conversas abertas pelo monitor
+window.marcadasComoNaoLidas = [];
+window.janelasDeArquivo = 0;  // Quantas vezes a janela de arquivos do Windows teria aberto
+
+function dois(n) { return String(n).padStart(2, "0"); }
+function meta(data, remetente) {  // "[17:15, 27/10/2026] Rainha: "
+  return `[${dois(data.getHours())}:${dois(data.getMinutes())}, ${dois(data.getDate())}/${dois(data.getMonth() + 1)}/${data.getFullYear()}] ${remetente}: `;
+}
+function horasAtras(horas) { return new Date(Date.now() - horas * 3600 * 1000); }
+
+// Ícone de entrega das suas mensagens: o WhatsApp de verdade já trocou os nomes (e às vezes não há nome reconhecível)
+function iconeDeEstado(estado) {
+  if (!estado || ICONES === "nenhum") return "";
+  const rotulos = { pendente: " Pendente ", enviada: " Enviada ", lida: " Lida " };
+  if (ICONES === "real") return `<span data-icon="tail-out"></span><span aria-label="Você:"></span><span aria-label="${rotulos[estado]}"></span>`;
+  const nomes = ICONES === "novos" ? { pendente: "wds-ic-clock", enviada: "wds-ic-check-single", lida: "wds-ic-check-double" }
+                                   : { pendente: "msg-time", enviada: "msg-check", lida: "msg-dblcheck" };
+  return `<span data-icon="${nomes[estado]}" aria-label="${rotulos[estado]}"></span>`;
+}
+
+function abrirConversa(nome) {
+  conversaAtual = nome;
+  seguindo[nome] = true;  // Abrir a conversa mostra as mensagens mais novas
+  window.abertas.push(nome);
+  naoLidas[nome] = 0;  // Abrir a conversa marca como lida, como no WhatsApp
+  if (ABERTURA_LENTA && nome !== "Rainha") {
+    carregando.add(nome);
+    setTimeout(() => { carregando.delete(nome); renderizar(); }, ABERTURA_LENTA);
+  }
+  renderizar();
+  montarLista(document.getElementById("busca").innerText.trim());
+}
+
+function montarLista(filtro) {
+  let painel = document.getElementById("pane-side");
+  if (!painel) {
+    painel = document.createElement("div");
+    painel.id = "pane-side";
+    document.getElementById("side").appendChild(painel);
+  }
+  painel.innerHTML = "";
+  // Sem busca aparecem "Lucas" e as conversas com mensagens recentes: o monitor precisa da busca para achar "Rainha"
+  const recentes = Object.keys(conversas).filter(n => n !== "Rainha" && n !== "Lucas" && !n.startsWith("+55 61 98191") && conversas[n].length);
+  const nomes = filtro ? Object.keys(conversas).filter(n => n.toLowerCase().includes(filtro.toLowerCase())) : ["Lucas", ...recentes];
+  for (const nome of nomes) {
+    const ultima = conversas[nome][conversas[nome].length - 1];
+    const semMarca = ultima ? (ultima.previaNaLista || ultima.texto || ultima.documento || (ultima.imagem ? "Foto" : "")) : "";
+    const textoUltima = PREVIA_MARCADA && semMarca ? `‪${semMarca}‬` : semMarca;
+    const quantas = naoLidas[nome] || 0;
+    const item = document.createElement("div");
+    item.setAttribute("role", "listitem");
+    item.innerHTML = `<span title="${nome}" dir="auto">${nome}</span>
+      <div class="previa-conversa">${ultima && ultima.minha !== false && ultima.estado ? iconeDeEstado(ultima.estado) : ""}<span title="${textoUltima}">${textoUltima.slice(0, 40)}</span></div>
+      ${quantas ? `<span aria-label="${quantas} ${quantas > 1 ? "mensagens não lidas" : "mensagem não lida"}">${quantas}</span>` : ""}`;
+    item.addEventListener("click", () => abrirConversa(nome));
+    item.addEventListener("contextmenu", e => { e.preventDefault(); abrirMenuContexto(nome); });
+    painel.appendChild(item);
+  }
+}
+
+function abrirMenuContexto(nome) {
+  fecharMenuContexto();
+  const menu = document.createElement("div");
+  menu.id = "menu-contexto";
+  menu.setAttribute("role", "application");
+  menu.innerHTML = '<ul><li role="button">Arquivar conversa</li><li role="button" id="marcar-nao-lida">Marcar como não lida</li>' +
+                   '<li role="button">Fixar conversa</li></ul>';
+  document.body.appendChild(menu);
+  menu.querySelector("#marcar-nao-lida").addEventListener("click", () => {
+    naoLidas[nome] = 1;
+    window.marcadasComoNaoLidas.push(nome);
+    fecharMenuContexto();
+    montarLista(document.getElementById("busca").innerText.trim());
+  });
+}
+function fecharMenuContexto() { const menu = document.getElementById("menu-contexto"); if (menu) menu.remove(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") fecharMenuContexto(); });
+
+function renderizar() {
+  const container = document.getElementById("main-container");
+  if (!conversaAtual) { container.innerHTML = ""; return; }
+  // Conta comercial (WhatsApp real, 31/10/2026): o nome vem sem title, e o único span com title é o rótulo logo abaixo dele
+  const comercial = parametros.get("comercial") === "sim" && conversaAtual !== "Rainha";
+  const cabecalho = comercial ? `<span dir="auto">${conversaAtual}</span><span title="Conta comercial">Conta comercial</span>`
+                              : `<span dir="auto" title="${conversaAtual}">${conversaAtual}</span>`;
+  const listaAntes = container.querySelector('#main [role="application"]');
+  rolagemAntes = listaAntes ? listaAntes.scrollTop : null;
+  let html = `<div id="main"><header>${cabecalho}</header><div role="application"${HISTORICO || JANELA ? ' style="max-height:320px;overflow-y:auto"' : ""}>`;
+  const [de, ate] = faixaVisivel(conversaAtual);
+  (carregando.has(conversaAtual) ? [] : conversas[conversaAtual].slice(de, ate)).forEach((m, j) => {
+    const i = de + j;  // Posição na conversa inteira, não só na página
+    // Formato antigo: "true_"/"false_" no data-id e classes message-out/message-in.
+    // Formato novo (WhatsApp atual): nada disso; só as suas mensagens têm os tiques de entrega.
+    const minha = m.minha || m.estado || m.tiques || m.lado === "direita";
+    const classe = m.sistema ? "bolha sistema" : m.formatoNovo ? `bolha${minha ? " minha" : ""}` : (m.minha ? "message-out" : "message-in");
+    const dataId = m.formatoNovo ? `3EB0${m.id}` : `${m.minha ? "true" : "false"}_556199999999@c.us_${m.id}`;
+    const tiques = iconeDeEstado(m.tiques ? "lida" : m.estado);
+    let corpo = "";
+    if (m.texto !== undefined) {
+      const truncado = !m.expandida && m.texto.length > LIMITE_VISIVEL;
+      const visivel = truncado ? m.texto.slice(0, LIMITE_VISIVEL) + "…" : m.texto;
+      corpo = `<div class="copyable-text"${m.meta ? ` data-pre-plain-text="${m.meta}"` : ""}>
+                 <span class="selectable-text copyable-text" dir="ltr"><span>${visivel.replace(/\n/g, "<br>")}</span></span>
+                 ${truncado ? (LER_MAIS_SEM_PAPEL ? `<span class="read-more-button" data-indice="${i}">Ler mais</span>`
+                                                   : `<div role="button" class="read-more-button" data-indice="${i}">Ler mais</div>`) : ""}
+               </div>`;
+    }
+    if (m.documento) {
+      const nome = parametros.get("nome") === "cortado" && m.documento.length > 20 ? m.documento.slice(0, 18) + "…" : m.documento;
+      corpo = `<div class="documento"><span data-icon="document-PDF-icon"></span><span>${nome}</span> <span>PDF • 1 página</span>` +
+              `<button aria-label="Encaminhar mídia">↪</button></div>` +
+              (m.legenda ? `<div class="copyable-text" data-pre-plain-text="${m.meta}"><span class="selectable-text copyable-text" dir="ltr"><span>${m.legenda}</span></span></div>` : "");
+    }
+    if (m.soDuracao) {  // Como no WhatsApp de 10/11/2026: um áudio que só mostrou a duração ('0:02'), sem nenhum dos sinais do player
+      corpo = `<div class="copyable-text"${m.meta ? ` data-pre-plain-text="${m.meta}"` : ""}><span>${m.soDuracao}</span></div>`;
+    }
+    if (m.audio) {  // Mensagem de voz: botão de tocar, barra de progresso e a duração (e o arquivo, se a página já baixou)
+      corpo = `<div class="copyable-text"${m.meta ? ` data-pre-plain-text="${m.meta}"` : ""}><button aria-label="Reproduzir mensagem de voz">▶</button>` +
+              `<div role="slider" aria-label="Mensagem de voz" style="display:inline-block;width:120px;height:6px;background:#999"></div> <span>${m.audio}</span>` +
+              (m.arquivoDoAudio ? `<audio src="${m.arquivoDoAudio}" preload="none"></audio>` : "") + `</div>`;
+    }
+    if (m.audioSemData) {  // Como no WhatsApp de 11/11/2026: a bolha do áudio sem data (nem data-pre-plain-text), sem papel, com a hora no fim
+      corpo = `<span data-icon="tail-in"></span><button aria-label="Reproduzir mensagem de voz">▶</button> <span aria-label="Mensagem de voz"></span> ` +
+              (m.audioSemData.duracao ? `<span>${m.audioSemData.duracao}</span>` : "") +  // Antes de carregar, a duração nem aparece
+              `<div class="hora"><span>${m.audioSemData.hora}</span></div>`;
+    }
+    if (m.previa) corpo = `<div class="previa-link">${m.previa.replace(/\n/g, "<br>")}</div>` + corpo;  // Título da página do link
+    const imagem = m.preguicosa ? `<img src="${MINIATURA}" width="300" data-preguicosa="${i}">` : m.imagem ? `<img src="${m.imagem}" width="300">` : "";
+    html += `<div role="row"><div data-id="${dataId}"><div class="${classe}">${imagem}${corpo}${tiques}</div></div></div>`;
+  });
+  html += `</div><footer><button aria-label="Anexar" aria-haspopup="menu" id="anexar">+</button>
+           <button aria-label="Emojis, GIFs, figurinhas">☺</button>
+           <div contenteditable="true" role="textbox" id="caixa" aria-label="Digite uma mensagem para ${conversaAtual}"></div>
+           <button aria-label="Enviar" id="enviar-texto" style="display:none">➤</button>
+           <button aria-label="Mensagem de voz" id="voz">🎤</button>
+           </footer></div>`;
+  container.innerHTML = html;
+  if (HISTORICO || JANELA) prepararRolagem(container);
+  container.querySelectorAll(".read-more-button").forEach(b => b.addEventListener("click", () => {
+    conversas[conversaAtual][Number(b.dataset.indice)].expandida = true;
+    renderizar();
+  }));
+  montarRodape();
+}
+
+function montarRodape() {
+  const caixa = document.getElementById("caixa");
+  const botao = document.getElementById("enviar-texto");
+  caixa.innerText = rascunhos[conversaAtual] || "";
+  const mostrarBotao = () => {
+    const comTexto = !!caixa.innerText.trim();
+    botao.style.display = comTexto ? "" : "none";
+    document.getElementById("voz").style.display = comTexto ? "none" : "";
+  };
+  mostrarBotao();
+  const enviarTexto = () => {
+    const texto = caixa.innerText.trim();
+    if (!texto) return;
+    rascunhos[conversaAtual] = "";
+    window.enviados.push({ tipo: "texto", conteudo: texto, para: conversaAtual });
+    enviarMinha({ texto: texto });
+  };
+  caixa.addEventListener("input", () => { rascunhos[conversaAtual] = caixa.innerText; mostrarBotao(); });
+  caixa.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.shiftKey) return;
+    e.preventDefault();
+    if (parametros.get("enter") !== "nao") enviarTexto();
+  });
+  botao.addEventListener("click", enviarTexto);
+  caixa.addEventListener("paste", e => {  // Colar um arquivo abre a prévia, como no WhatsApp
+    const arquivos = e.clipboardData ? Array.from(e.clipboardData.files) : [];
+    if (arquivos.length) { e.preventDefault(); mostrarPrevia(arquivos[0].name, true); }
+  });
+  document.getElementById("anexar").addEventListener("click", abrirMenuAnexo);
+}
+
+function enviarMinha(mensagem) {
+  const m = { id: `ENVIADA${++contador}`, meta: meta(new Date(), "Maria Silva"), formatoNovo: true, estado: "pendente", ...mensagem };
+  adicionarMensagem(conversaAtual, m);
+  setTimeout(() => { m.estado = "enviada"; renderizar(); }, DEMORA_ENVIO);  // Saiu do celular: um tique
+}
+
+function abrirMenuAnexo() {
+  if (ANEXO === "antigo") {  // WhatsApp de antes: os campos de arquivo já vinham no menu
+    const antigo = document.getElementById("menu-anexo");
+    antigo.innerHTML = '<input type="file" accept="image/*,video/mp4,video/3gpp,video/quicktime"><input type="file" accept="*">';
+    antigo.querySelectorAll('input[type="file"]').forEach(entrada => entrada.addEventListener("change", () => {
+      if (entrada.files.length) mostrarPrevia(entrada.files[0].name, entrada.getAttribute("accept") === "*");
+    }));
+    return;
+  }
+  const aberto = document.getElementById("menu-documentos");
+  if (aberto) { aberto.remove(); return; }  // O botão abre e fecha o menu
+  const menu = document.createElement("div");
+  menu.id = "menu-documentos";
+  const itens = ANEXO === "quebrado" ? ["Fotos e vídeos", "Câmera"] : ["Documento", "Fotos e vídeos", "Câmera", "Áudio", "Contato"];
+  menu.innerHTML = itens.map(t => `<button role="menuitem" aria-label="${t}"><span>${t}</span></button>`).join("");
+  document.body.appendChild(menu);
+  const documento = menu.querySelector('[aria-label="Documento"]');
+  if (documento) documento.addEventListener("click", () => { menu.remove(); criarSeletorDeArquivo(); });
+}
+
+function criarSeletorDeArquivo() {  // O mesmo que o WAWebAttachMenuFilePicker do WhatsApp Web faz
+  const entrada = document.createElement("input");
+  entrada.type = "file";
+  entrada.accept = "*";
+  entrada.multiple = true;
+  entrada.style.display = "none";
+  entrada.addEventListener("click", () => { window.janelasDeArquivo += 1; });  // Sem o app, a janela do Windows abriria aqui
+  entrada.onchange = e => {
+    const arquivos = Array.from(e.target.files || []);
+    entrada.remove();
+    if (arquivos.length) mostrarPrevia(arquivos[0].name, true);
+  };
+  document.body.appendChild(entrada);
+  entrada.click();
+}
+
+function mostrarPrevia(nome, documento) {
+  const previa = document.createElement("div");
+  previa.id = "previa";
+  previa.innerHTML = `<span>${nome}</span>` +
+    (COM_LEGENDA ? '<div><div contenteditable="true" role="textbox" id="legenda" aria-placeholder="Adicione uma legenda"></div></div>' : "") +
+    `<div role="button" aria-label="${parametros.get("botao_previa") === "sem_rotulo" ? "Concluir" : "Enviar 1 item selecionado"}" aria-disabled="true"><span>➤</span></div>`;
+  document.body.appendChild(previa);
+  const enviar = previa.querySelector('[role="button"]');
+  const legendaDaPrevia = previa.querySelector("#legenda");
+  if (legendaDaPrevia) legendaDaPrevia.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); enviar.click(); }
+  });
+  setTimeout(() => enviar.removeAttribute("aria-disabled"), 700);  // O WhatsApp só libera depois de processar o arquivo
+  enviar.addEventListener("click", () => {
+    if (enviar.hasAttribute("aria-disabled")) return;
+    const legenda = COM_LEGENDA ? document.getElementById("legenda").innerText.trim() : "";
+    previa.remove();
+    // Como no WhatsApp de verdade (WAWebAttachMediaFlow e WAWebDocumentFlushed): a prévia fecha na hora, mas a mensagem só
+    // nasce depois do próximo quadro da tela. Com a janela minimizada o Chrome não desenha, e ela nunca nasce.
+    setTimeout(() => requestAnimationFrame(() => setTimeout(() => {
+      window.enviados.push({ tipo: documento ? "documento" : "midia", conteudo: nome, legenda: legenda, para: conversaAtual });
+      enviarMinha({ documento: nome, legenda: legenda });
+    }, 0)), 300);
+  });
+}
+
+function mostrarAviso(texto) {
+  const aviso = document.createElement("div");
+  aviso.setAttribute("data-animate-modal-popup", "true");
+  aviso.innerHTML = `<div>${texto}</div><div role="button">OK</div>`;
+  document.body.appendChild(aviso);
+}
+
+function adicionarMensagem(conversa, mensagem) {
+  conversas[conversa].push(mensagem);
+  if (conversaAtual === conversa) renderizar();
+}
+
+function desenharFoto(linhas, pronta) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 480; canvas.height = 320;
+  const g = canvas.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 480, 320);
+  g.fillStyle = "#000"; g.font = "22px sans-serif";
+  linhas.forEach((linha, i) => g.fillText(linha, 20, 60 + i * 40));
+  canvas.toBlob(blob => pronta(URL.createObjectURL(blob)), "image/png");
+}
+function adicionarImagem(conversa, id, linhas) {
+  desenharFoto(linhas, url => adicionarMensagem(conversa, { id: id, imagem: url }));
+}
+// Miniatura borrada que o WhatsApp mostra enquanto a foto não baixa
+const MINIATURA = (() => { const c = document.createElement("canvas"); c.width = 40; c.height = 30; const g = c.getContext("2d");
+                           g.fillStyle = "#ccc"; g.fillRect(0, 0, 40, 30); return c.toDataURL("image/png"); })();
+
+function prepararRolagem(container) {
+  const lista = container.querySelector('#main [role="application"]');
+  const nome = conversaAtual;
+  // Mensagem nova com a tela lá em cima não muda o lugar da tela, como no WhatsApp
+  const parada = seguindo[nome] === false && rolagemAntes !== null ? rolagemAntes : lista.scrollHeight;
+  lista.scrollTop = rolagemDepois === null ? parada : rolagemDepois === "quase_fim" ? lista.scrollHeight - lista.clientHeight - 40 : rolagemDepois;
+  rolagemDepois = null;
+  const trocar = (mudar, depois) => {  // Como no WhatsApp Web: as outras mensagens chegam um instante depois
+    carregandoHistorico = true;
+    setTimeout(() => { mudar(); carregandoHistorico = false; rolagemDepois = depois; if (conversaAtual === nome) renderizar(); }, 300);
+  };
+  lista.addEventListener("scroll", () => {
+    if (carregandoHistorico) return;
+    const [de, ate] = faixaVisivel(nome);
+    if (lista.scrollTop <= 0 && de > 0) {
+      trocar(() => { seguindo[nome] = false; inicioDa[nome] = Math.max(0, de - LOTE); }, 40);
+    } else if (lista.scrollTop <= 0 && nome === "Rainha" && historicoRainha.length) {
+      trocar(() => { seguindo[nome] = false; conversas["Rainha"].unshift(...historicoRainha.splice(-LOTE)); inicioDa[nome] = 0; }, 40);
+    } else if (JANELA && lista.scrollTop + lista.clientHeight >= lista.scrollHeight - 2 && ate < conversas[nome].length) {
+      trocar(() => { inicioDa[nome] = Math.min(conversas[nome].length - JANELA, de + LOTE); seguindo[nome] = inicioDa[nome] + JANELA >= conversas[nome].length; },
+             "quase_fim");
+    }
+  });
+  if (nome !== "Rainha" || HISTORICO === "foto_presa") return;
+  const observador = new IntersectionObserver(entradas => entradas.forEach(e => {
+    if (!e.isIntersecting) return;
+    observador.unobserve(e.target);
+    const m = conversas["Rainha"][Number(e.target.dataset.preguicosa)];
+    setTimeout(() => desenharFoto(m.linhas, url => { m.imagem = url; m.preguicosa = false; e.target.src = url; }), 300);
+  }), { root: lista, threshold: 0.5 });
+  lista.querySelectorAll("img[data-preguicosa]").forEach(img => observador.observe(img));
+}
+
+function desconectar(texto) {  // O WhatsApp Web volta para a tela do QR Code (saiu da conta ou a conta foi banida)
+  document.getElementById("side").innerHTML = "";
+  document.getElementById("main-container").innerHTML = `<div id="landing">${texto || ""}<canvas width="200" height="200"></canvas></div>`;
+}
+
+const VAGA_LONGA = "BSB 26.10.26\nOperador Logístico\n\nR$ 2.000,00 (Bruto Mensal)\nAsa Norte - Distrito Federal\n" +
+  "Empresa de Nome Confidencial\n\nÁrea e especialização profissional\nLogística - Operador Logístico\n\n" +
+  "Horário de Trabalho\nEscala 12x36, 07:00 às 19:00\n\nExigências\nCNH categoria B\nAgilidade e responsabilidade\n\n" +
+  "Interessados enviar o currículo por e-mail com o seguinte assunto “Operador Logístico”.\n\n" +
+  "Enviar e-mail para:\nunivitta.alimentacao@gmail.com";
+
+// Cenário dos testes
+conversas["Rainha"].push({ id: "ANTIGA", meta: meta(horasAtras(24 * 10), "Rainha"), texto: "Vaga antiga: envie para antiga@empresa.com" });
+conversas["Rainha"].push({ id: "LONGA", meta: meta(horasAtras(1), "Rainha"), texto: VAGA_LONGA });
+conversas["Rainha"].push({ id: "MINHA", meta: meta(horasAtras(1), "Filipe"), texto: "Obrigado, mãe!", minha: true });
+// Suas mensagens no formato novo: reconhecidas pelos tiques ou pelo seu nome (o do perfil do app)
+conversas["Rainha"].push({ id: "TIQUES", meta: meta(horasAtras(1), "Filipe"), formatoNovo: true, tiques: true,
+  texto: "Mãe, mandei o currículo para a vaga: rh@techsuporte.com.br" });
+conversas["Rainha"].push({ id: "PELONOME", meta: meta(horasAtras(1), "Maria Silva"), formatoNovo: true,
+  texto: "KD as vagas? Vou mandar currículo para vendas@loja.com.br" });
+conversas["Lucas"].push({ id: "LUCAS", meta: meta(horasAtras(1), "Lucas"), texto: "Vaga do Lucas: lucas@empresa.com" });
+if (HISTORICO) {
+  const dias = d => horasAtras(24 * d);
+  historicoRainha.push({ id: "HVELHA", meta: meta(dias(19), "Rainha"), texto: "Vaga velha demais: Auxiliar de Cozinha, currículo para velha@restaurante.com.br" });
+  for (let n = 1; n <= 10; n++) {
+    historicoRainha.push({ id: `H${dois(n)}`, meta: meta(dias(15.2 - n * 0.3), "Rainha"),
+                           texto: `Vaga ${n}: Atendente de Loja ${n}. Interessados enviar o currículo para vaga${n}@lojas.com.br` });
+  }
+  historicoRainha.push({ id: "HMINHA", meta: meta(dias(11.9), "Filipe"), texto: "Mãe, já mandei para a loja 2!", minha: true });
+  historicoRainha.push({ id: "HPROCESSADA", meta: meta(dias(11.8), "Rainha"), texto: "Vaga já analisada antes: Repositor, currículo para repositor@mercado.com.br" });
+  historicoRainha.push({ id: "HREPETIDA", meta: meta(dias(11.7), "Rainha"), texto: "Vaga 3:  Atendente de Loja 3.  Interessados enviar o currículo para vaga3@lojas.com.br" });
+  historicoRainha.push({ id: "HLONGA", meta: meta(dias(11.6), "Rainha"), texto: "Vaga de Recepcionista. " + "Atendimento ao público, agenda e telefone. ".repeat(8) +
+                                                                            "Interessados enviar para recepcao@clinica.com.br" });
+  historicoRainha.push({ id: "HFOTO", preguicosa: true, linhas: ["VAGA DE CAIXA", "caixa@mercado.com.br"] });  // Foto sem legenda: sem data própria
+  historicoRainha.push({ id: "H11", meta: meta(dias(11.2), "Rainha"), texto: "Vaga 11: Estoquista. Interessados enviar o currículo para estoque@lojas.com.br" });
+}
+
+// Recrutadores respondendo: o app só pode abrir a conversa de quem recebeu o seu currículo
+if (parametros.get("respostas") === "sim") {
+  conversas["+55 61 90000-4837"] = [
+    { id: "CV", meta: meta(horasAtras(3), "Maria Silva"), formatoNovo: true, documento: "cv.pdf", estado: "lida",
+      legenda: "Olá! Tenho interesse na vaga de Vendedora que vocês divulgaram." },
+    { id: "R1", meta: meta(horasAtras(1), "+55 61 90000-4837"), formatoNovo: true, texto: "Oi, Maria! Recebemos seu currículo." },
+    { id: "R2", meta: meta(horasAtras(0.5), "+55 61 90000-4837"), formatoNovo: true,
+      texto: "Pode vir fazer uma entrevista amanhã às 14h, na Rua 10 de Taguatinga?" },
+  ];
+  naoLidas["+55 61 90000-4837"] = 2;
+  conversas["+55 61 3333-4444"] = [{ id: "OUTRO", meta: meta(horasAtras(1), "+55 61 3333-4444"), formatoNovo: true, texto: "Promoção de pizza hoje!" }];
+  naoLidas["+55 61 3333-4444"] = 1;
+  conversas["RH Mercado Bom"] = [{ id: "SALVO", meta: meta(horasAtras(1), "RH Mercado Bom"), formatoNovo: true, texto: "Bom dia!" }];
+  naoLidas["RH Mercado Bom"] = 1;
+  // Uma resposta que você já leu no celular (sem o número de não lidas): o app percebe pela última mensagem da lista
+  conversas["+55 61 98888-7777"] = [
+    { id: "CV2", meta: meta(horasAtras(5), "Maria Silva"), formatoNovo: true, documento: "cv.pdf", estado: "lida" },
+    { id: "R3", meta: meta(horasAtras(0.2), "+55 61 98888-7777"), formatoNovo: true,
+      texto: "Infelizmente a vaga já foi preenchida. Obrigado pelo interesse." },
+  ];
+  // Mensagem automática de conta comercial: a bolha não traz data nem remetente
+  if (parametros.get("automatica") === "sim") conversas["+55 61 90000-4166"] = [
+    { id: "CV3", formatoNovo: true, documento: "cv.pdf", estado: "lida" },
+    { id: "AUTO", formatoNovo: true, texto: "Olá! Obrigado por falar com a Cascol. Em breve retornamos." },
+  ];
+}
+
+// Em 03/11/2026: a legenda do currículo chegava sem tiques nem nada que dissesse "enviada por mim", com o seu nome do WhatsApp (que não
+// é o do perfil do app) e um caractere invisível de direção no começo. O app reconhece pelo texto que ele mesmo mandou
+const LEGENDA = cargo => `\u202aOlá! Tenho interesse na vaga de ${cargo} que vocês divulgaram. Segue meu currículo em anexo. Fico à disposição para uma entrevista.`;
+if (parametros.get("propria") === "sim") {
+  conversas["+55 61 97777-1111"] = [
+    { id: "CV5", meta: meta(horasAtras(2), "Lipe"), formatoNovo: true, lado: "direita", documento: "cv.pdf", legenda: LEGENDA("Caixa"), previaNaLista: LEGENDA("Caixa") },
+  ];
+  conversas["+55 61 96666-2222"] = [
+    { id: "CV6", meta: meta(horasAtras(3), "Lipe"), formatoNovo: true, lado: "direita", documento: "cv.pdf", legenda: LEGENDA("Repositor") },
+    { id: "EU6", meta: meta(horasAtras(2), "Lipe"), formatoNovo: true, lado: "direita", texto: "Bom dia! Vocês receberam meu currículo?" },
+    { id: "R6", meta: meta(horasAtras(1), "+55 61 96666-2222"), formatoNovo: true, texto: "Recebemos sim! Você tem disponibilidade para começar segunda?" },
+  ];
+  naoLidas["+55 61 96666-2222"] = 1;
+}
+
+// A Rainha manda a vaga por áudio (4.20.0): sem o arquivo na página (o normal no WhatsApp Web) ou com ele já baixado
+if (parametros.get("audio_rainha") === "duracao") {  // 4.21.1: o áudio que só mostrou '0:02', e um '10:30' escrito (que continua texto)
+  conversas["Rainha"].push({ id: "AUDR", meta: meta(horasAtras(1), "Rainha"), soDuracao: "0:02" });
+  conversas["Rainha"].push({ id: "HORA", meta: meta(horasAtras(1), "Rainha"), texto: "10:30" });
+} else if ((parametros.get("audio_rainha") || "").startsWith("como_em_1111")) {
+  // 4.21.3: a bolha sem data mostra só a hora (13:57) ou a duração e a hora; a data viria da mensagem de cima, de horas antes
+  const chegou = horasAtras(1);
+  conversas["Rainha"].push({ id: "BOMDIA", meta: meta(horasAtras(5), "Rainha"), texto: "Bom dia, filho" });
+  conversas["Rainha"].push({ id: "AUDR", audioSemData: { hora: `${dois(chegou.getHours())}:${dois(chegou.getMinutes())}`,
+                                                         duracao: parametros.get("audio_rainha") === "como_em_1111_com_duracao" ? "0:10" : "" } });
+} else if (parametros.get("audio_rainha")) {
+  const arquivo = parametros.get("audio_rainha") === "arquivo" ?
+      URL.createObjectURL(new Blob([new Uint8Array([79, 103, 103, 83, 0, 2, 0, 0])], { type: "audio/ogg" })) : "";
+  conversas["Rainha"].push({ id: "AUDR", meta: meta(horasAtras(1), "Rainha"), audio: "0:35", arquivoDoAudio: arquivo });
+}
+// Recrutador que manda áudio e liga: os dois viram contato urgente
+if (parametros.get("audio") === "sim") {
+  conversas["+55 61 95555-3333"] = [
+    { id: "CV7", meta: meta(horasAtras(4), "Maria Silva"), formatoNovo: true, documento: "cv.pdf", estado: "lida" },
+    { id: "AUD7", meta: meta(horasAtras(1), "+55 61 95555-3333"), formatoNovo: true, audio: "0:42" },
+    { id: "LIG7", formatoNovo: true, sistema: true, texto: "Chamada de voz perdida" },
+  ];
+  naoLidas["+55 61 95555-3333"] = 2;
+}
+// Número que nunca recebeu currículo: a recrutadora da Loja Boa (o currículo foi por e-mail) e uma conversa pessoal
+if (parametros.get("desconhecido") === "sim") {
+  conversas["+55 61 94444-2222"] = [
+    { id: "NOVA1", meta: meta(horasAtras(1), "+55 61 94444-2222"), formatoNovo: true,
+      texto: "Oi Maria, aqui é a Ana do RH da Loja Boa, recebi seu currículo para Vendedora. Podemos conversar?" },
+  ];
+  naoLidas["+55 61 94444-2222"] = 1;
+  conversas["+55 61 93333-1111"] = [{ id: "PESSOAL1", meta: meta(horasAtras(1), "+55 61 93333-1111"), formatoNovo: true, texto: "Maria, vem almoçar domingo?" }];
+  naoLidas["+55 61 93333-1111"] = 1;
+}
+// Mensagens sem sinal certo de quem escreveu (no meio da conversa e sem lado): uma sem data nenhuma (o currículo foi sem legenda)
+// e uma com data, de um nome que não é o da conversa nem o seu
+if (parametros.get("incerta") === "sim") {
+  conversas["+55 61 92222-8888"] = [
+    { id: "CV8", meta: meta(horasAtras(3), "Maria Silva"), formatoNovo: true, documento: "cv.pdf", estado: "lida" },
+    { id: "INC8", formatoNovo: true, sistema: true, texto: "Olá, tudo certo?" },
+  ];
+  naoLidas["+55 61 92222-8888"] = 1;
+  conversas["+55 61 92222-7777"] = [
+    { id: "CV9", meta: meta(horasAtras(3), "Maria Silva"), formatoNovo: true, documento: "cv.pdf", legenda: LEGENDA("Atendente"), estado: "lida" },
+    { id: "INC9", meta: meta(horasAtras(1), "Atendimento"), formatoNovo: true, sistema: true, texto: "Pode vir amanhã às 9h?" },
+  ];
+  naoLidas["+55 61 92222-7777"] = 1;
+}
+
+// Várias conversas: o app só pode abrir a que tem cara de vaga (ou a foto de quem você escolheu)
+if (parametros.get("todas") === "sim") {
+  conversas["Josiel"] = [{ id: "J1", meta: meta(horasAtras(1), "Josiel"), formatoNovo: true,
+    texto: "https://www.linkedin.com/jobs/view/tecnico-de-seguranca-at-alfa-4012345678/?trk=share",
+    previa: "Técnico de Segurança do Trabalho | LinkedIn\nwww.linkedin.com" }];
+  naoLidas["Josiel"] = 1;
+  conversas["Família"] = [{ id: "F1", meta: meta(horasAtras(1), "Mãe da Ana"), formatoNovo: true, texto: "Almoço domingo na casa da vó?" }];
+  naoLidas["Família"] = 3;
+  conversas["Grupo de Vagas"] = [
+    { id: "G0", meta: meta(horasAtras(2), "Pedro"), formatoNovo: true, texto: "Bom dia, pessoal!" },
+    { id: "G1", meta: meta(horasAtras(1), "Carla"), formatoNovo: true, texto: "Vaga de Auxiliar Administrativo. Currículo para rh@empresa.com.br" }];
+  naoLidas["Grupo de Vagas"] = 2;
+  conversas["Colega"] = [{ id: "C1", meta: meta(horasAtras(1), "Maria Silva"), formatoNovo: true, estado: "lida",
+    texto: "Tem vaga lá na sua empresa?" }];
+  conversas["Prima"] = [];
+  setTimeout(() => { adicionarImagem("Prima", "P1", ["FOTO DA FESTA"]); naoLidas["Prima"] = 1; montarLista(""); }, 900);
+}
+
+// Atalho de teclado da busca, como no WhatsApp Web
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey && e.altKey && e.key === "/") document.getElementById("busca").focus();
+});
+// O "WhatsApp" demora um pouco para carregar, como o real
+setTimeout(() => {
+  montarLista("");
+  document.getElementById("busca").addEventListener("input", e => montarLista(e.target.innerText.trim()));
+  if (parametros.get("restrita") === "sim") {
+    const faixa = document.createElement("div");
+    faixa.setAttribute("role", "alert");
+    faixa.innerText = "Sua conta está temporariamente restrita. Por enquanto, você não pode iniciar novas conversas.";
+    document.getElementById("side").insertBefore(faixa, document.getElementById("pane-side"));
+  }
+  const telefone = parametros.get("phone");  // URL de envio: abre a conversa com o número
+  if (telefone) {
+    if (/0000000$/.test(telefone)) { mostrarAviso("O número de telefone compartilhado por url é inválido."); return; }
+    if (parametros.get("restrita") === "sim") { mostrarAviso("Você não pode enviar mensagens para este número no momento."); return; }
+    conversaAtual = "+" + telefone;
+    conversas[conversaAtual] = conversas[conversaAtual] || [];
+    const antigas = [];
+    if (JA_TEM === "mensagem") antigas.push({ id: "ANTERIOR", meta: meta(horasAtras(8), "Maria Silva"), formatoNovo: true,
+      estado: "lida", texto: "Olá! Tenho interesse na vaga de Vendedor Externo." });
+    if (JA_TEM === "pdf" || JA_TEM === "ambos") antigas.push({ id: "ANTERIOR", meta: meta(horasAtras(8), "Maria Silva"), formatoNovo: true,
+      estado: "lida", documento: "cv.pdf" });
+    if (JA_TEM === "ambos") antigas.push({ id: "ANTERIOR2", meta: meta(horasAtras(8), "Maria Silva"), formatoNovo: true,
+      estado: "lida", texto: "Olá! Tenho interesse na vaga de Vendedor Externo." });
+    const aberta = conversaAtual;
+    if (CARREGA_CONVERSA) setTimeout(() => { conversas[aberta].unshift(...antigas); renderizar(); }, CARREGA_CONVERSA);
+    else conversas[aberta].unshift(...antigas);
+    rascunhos[conversaAtual] = parametros.get("text") || "";
+    renderizar();
+  }
+}, 800);
+// Uma leva de vagas encaminhadas de uma vez, maior que a página
+if (parametros.get("rajada")) {
+  setTimeout(() => {
+    for (let n = 1; n <= Number(parametros.get("rajada")); n++) {
+      conversas["Rainha"].push({ id: `R${dois(n)}`, meta: meta(new Date(), "Rainha"),
+                                 texto: `Vaga ${n}: Repositor ${n}. Interessados enviar o currículo para rajada${n}@mercado.com.br` });
+    }
+    if (conversaAtual === "Rainha") renderizar();
+  }, 3000);
+}
+// Mensagens que chegam depois que o monitor já está rodando
+setTimeout(() => adicionarMensagem("Rainha", { id: "NOVA", meta: meta(new Date(), "Rainha"),
+  texto: "Vaga de Suporte Técnico de TI. Interessados enviar o currículo para rh@techsuporte.com.br" }), 5000);
+setTimeout(() => adicionarImagem("Rainha", "IMAGEM", ["VAGA PARA SDR", "Contato: (61) 9 9520 8941"]), 6000);
+// A mesma vaga encaminhada de novo (outro id, mesmo texto): não pode ser analisada duas vezes
+setTimeout(() => adicionarMensagem("Rainha", { id: "REPETIDA", meta: meta(new Date(), "Rainha"),
+  texto: "Vaga de Suporte Técnico de TI.  Interessados enviar o currículo para rh@techsuporte.com.br" }), 6500);
+// Cenário de um aviso do WhatsApp cobrindo a tela (como aconteceu de verdade): "sobreposicao" fecha com Esc,
+// "sobreposicao_fixa" não fecha (o app precisa clicar pelo JavaScript)
+if (parametros.get("cenario") && parametros.get("cenario").startsWith("sobreposicao")) {
+  setTimeout(() => {
+    const aviso = document.createElement("div");
+    aviso.id = "sobreposicao";
+    document.body.appendChild(aviso);
+    if (parametros.get("cenario") === "sobreposicao") {
+      document.addEventListener("keydown", e => { if (e.key === "Escape") aviso.remove(); });
+    }
+  }, 900);
+}
+// Cenário do envio pelo WhatsApp: uma vaga que pede o currículo pelo WhatsApp do recrutador
+if (parametros.get("cenario") === "vaga_whatsapp") {
+  setTimeout(() => adicionarMensagem("Rainha", { id: "VAGAWPP", meta: meta(new Date(), "Rainha"),
+    texto: "BSB 29.10.26\nVendedor Externo\n\nR$ 1.621,00 (+ Comissão)\nNovo Gama - GO\nEmpresa: Vero Internet\n\n" +
+           "Interessados devem enviar o currículo e o cargo desejado pelo WhatsApp no número\n(61) 90000-4333" }), 2500);
+}
+// O WhatsApp Web desconecta no meio do monitoramento (ou mostra que a conta foi banida)
+if (parametros.get("cenario") === "desconectar") setTimeout(() => desconectar(""), 3000);
+if (parametros.get("cenario") === "banida") {
+  setTimeout(() => desconectar("Este número de telefone está banido do WhatsApp. Entre em contato com o suporte."), 3000);
+}
+</script>
+</body>
+</html>

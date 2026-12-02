@@ -1,0 +1,9 @@
+{
+  "Principal": {
+    "email_usuario": "seu_email@gmail.com",
+    "email_senha": "",
+    "seu_nome_completo": "Seu Nome Completo",
+    "seu_primeiro_nome": "Seu Nome",
+    "curriculo_path": "meu_curriculo.pdf"
+  }
+}

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Faxina antes de cada commit: nenhum dado pessoal nem segredo vai para o GitHub.
+# Para ligar (uma vez, depois do git init): git config core.hooksPath .githooks
+PY=python
+[ -x .venv/Scripts/python.exe ] && PY=.venv/Scripts/python.exe
+[ -x .venv/bin/python ] && PY=.venv/bin/python
+"$PY" faxina.py --verificar || {
+  echo "Commit cancelado pela faxina: resolva os itens acima (ou libere o que for exemplo em faxina_permitidos.txt)."
+  exit 1
+}

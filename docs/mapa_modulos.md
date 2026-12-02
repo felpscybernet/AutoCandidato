@@ -1,0 +1,574 @@
+# Mapa dos módulos
+
+Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
+São 120 módulos e 533 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+
+```mermaid
+graph LR
+  subgraph Interface
+    bandeja
+    barra_de_copia
+    busca_gui
+    candidaturas_gui
+    central_gui
+    empresas_gui
+    ficha_gui
+    laboratorio_gui
+    logs_gui
+    lote_gui
+    post_gui
+    processo_gui
+    rede_gui
+    revisao_gui
+    robo_gui
+    ui_tema
+    whatsapp_gui
+  end
+  subgraph Automação
+    agencias_trabalhador
+    automacoes
+    energia
+    fontes_de_vagas
+    gmail_oauth
+    inbox_monitor
+    leitor_de_links
+    linkedin_alertas
+    linkedin_api
+    linkedin_automacao
+    newsletters_vagas
+    notificacoes
+    post_automatico
+    post_navegador
+    revisita_links
+    telegram_bot
+    whatsapp_automation
+    whatsapp_seguranca
+  end
+  subgraph IA
+    camada_ia
+    claude_api
+    curriculo_ia
+    gemini_api
+    ia_cliente
+    ia_processing
+    laboratorio_ia
+    treino_falado
+  end
+  subgraph Regras
+    agenda
+    analise_curriculo
+    analise_da_busca
+    atalho_global
+    audio_vaga
+    auditoria_ambiente
+    autoria_mensagem
+    categorias_vaga
+    checklist_envio
+    condicoes_vaga
+    conferencia_contato
+    conversa_de_volta
+    curriculo_por_vaga
+    dados_com_validade
+    diagnostico
+    divergencias_oferta
+    email_manager
+    entrevistas
+    experimentos
+    explicar_decisao
+    ficha_pdf
+    filtro_golpe
+    followup
+    fotografia_pagina
+    guardiao
+    inicio_windows
+    injetor_teclado
+    inscricoes_por_email
+    inteligencia_salarial
+    logistica_vaga
+    lote_presencial
+    manutencao
+    melhor_horario
+    microfone
+    modo_demo
+    modo_inscricao
+    modo_urgente
+    motor
+    noticias_ti
+    objecoes
+    pacote_entrevista
+    painel_da_busca
+    portfolio
+    post_linkedin
+    post_redes
+    prazos_vaga
+    prioridade_vagas
+    processo_seletivo
+    prontidao
+    provas
+    proximas_acoes
+    qualidade_mensagem
+    rede_contatos
+    relatorios
+    relatorios_laboratorio
+    respostas_rapidas
+    robo_respostas
+    salario_liquido
+    servidor_mobile
+    silencio
+    supervisor
+    temperatura
+    textos_prontos
+    vagas_whatsapp
+    verificacao_empresa
+    versao_nova
+    vinculo_recrutador
+  end
+  subgraph Dados
+    busca_rapida
+    candidaturas
+    cofre_documentos
+    config_manager
+    diario_busca
+    documentos
+    envio_seguro
+    profile_manager
+    registro_envios
+    utils
+  end
+  agencias_trabalhador --> candidaturas
+  agencias_trabalhador --> categorias_vaga
+  agencias_trabalhador --> config_manager
+  agencias_trabalhador --> notificacoes
+  agenda --> candidaturas
+  agenda --> notificacoes
+  analise_da_busca --> candidaturas
+  analise_da_busca --> logistica_vaga
+  analise_da_busca --> vagas_whatsapp
+  audio_vaga --> candidaturas
+  automacoes --> agencias_trabalhador
+  automacoes --> candidaturas
+  automacoes --> config_manager
+  automacoes --> conversa_de_volta
+  automacoes --> energia
+  automacoes --> envio_seguro
+  automacoes --> followup
+  automacoes --> fontes_de_vagas
+  automacoes --> inbox_monitor
+  automacoes --> linkedin_alertas
+  automacoes --> linkedin_automacao
+  automacoes --> manutencao
+  automacoes --> melhor_horario
+  automacoes --> newsletters_vagas
+  automacoes --> post_automatico
+  automacoes --> post_linkedin
+  automacoes --> revisita_links
+  automacoes --> robo_respostas
+  automacoes --> silencio
+  automacoes --> supervisor
+  automacoes --> vagas_whatsapp
+  bandeja --> config_manager
+  barra_de_copia --> config_manager
+  barra_de_copia --> modo_inscricao
+  barra_de_copia --> ui_tema
+  busca_gui --> busca_rapida
+  busca_gui --> candidaturas
+  busca_gui --> candidaturas_gui
+  busca_gui --> ui_tema
+  busca_gui --> whatsapp_gui
+  busca_rapida --> candidaturas
+  candidaturas_gui --> agenda
+  candidaturas_gui --> automacoes
+  candidaturas_gui --> candidaturas
+  candidaturas_gui --> categorias_vaga
+  candidaturas_gui --> config_manager
+  candidaturas_gui --> conversa_de_volta
+  candidaturas_gui --> curriculo_ia
+  candidaturas_gui --> email_manager
+  candidaturas_gui --> entrevistas
+  candidaturas_gui --> followup
+  candidaturas_gui --> melhor_horario
+  candidaturas_gui --> notificacoes
+  candidaturas_gui --> pacote_entrevista
+  candidaturas_gui --> processo_gui
+  candidaturas_gui --> registro_envios
+  candidaturas_gui --> relatorios
+  candidaturas_gui --> respostas_rapidas
+  candidaturas_gui --> revisao_gui
+  candidaturas_gui --> robo_respostas
+  candidaturas_gui --> silencio
+  candidaturas_gui --> temperatura
+  candidaturas_gui --> ui_tema
+  candidaturas_gui --> whatsapp_automation
+  central_gui --> automacoes
+  central_gui --> barra_de_copia
+  central_gui --> candidaturas
+  central_gui --> candidaturas_gui
+  central_gui --> config_manager
+  central_gui --> diagnostico
+  central_gui --> energia
+  central_gui --> fontes_de_vagas
+  central_gui --> ia_cliente
+  central_gui --> inbox_monitor
+  central_gui --> laboratorio_gui
+  central_gui --> painel_da_busca
+  central_gui --> post_automatico
+  central_gui --> post_gui
+  central_gui --> processo_gui
+  central_gui --> proximas_acoes
+  central_gui --> rede_gui
+  central_gui --> revisao_gui
+  central_gui --> robo_gui
+  central_gui --> ui_tema
+  central_gui --> whatsapp_automation
+  central_gui --> whatsapp_gui
+  central_gui --> whatsapp_seguranca
+  checklist_envio --> conferencia_contato
+  checklist_envio --> email_manager
+  claude_api --> config_manager
+  cofre_documentos --> candidaturas
+  conferencia_contato --> candidaturas
+  conversa_de_volta --> candidaturas
+  conversa_de_volta --> config_manager
+  curriculo_ia --> candidaturas
+  curriculo_ia --> categorias_vaga
+  curriculo_ia --> config_manager
+  curriculo_ia --> ia_cliente
+  curriculo_por_vaga --> analise_curriculo
+  curriculo_por_vaga --> candidaturas
+  curriculo_por_vaga --> config_manager
+  curriculo_por_vaga --> documentos
+  curriculo_por_vaga --> ia_cliente
+  dados_com_validade --> candidaturas
+  diario_busca --> candidaturas
+  divergencias_oferta --> condicoes_vaga
+  divergencias_oferta --> inteligencia_salarial
+  email_manager --> candidaturas
+  email_manager --> categorias_vaga
+  email_manager --> config_manager
+  email_manager --> gmail_oauth
+  email_manager --> profile_manager
+  email_manager --> registro_envios
+  email_manager --> ui_tema
+  empresas_gui --> candidaturas
+  empresas_gui --> ui_tema
+  energia --> config_manager
+  entrevistas --> candidaturas
+  entrevistas --> categorias_vaga
+  entrevistas --> ia_cliente
+  envio_seguro --> candidaturas
+  experimentos --> candidaturas
+  experimentos --> config_manager
+  explicar_decisao --> candidaturas
+  explicar_decisao --> categorias_vaga
+  explicar_decisao --> condicoes_vaga
+  explicar_decisao --> config_manager
+  explicar_decisao --> email_manager
+  explicar_decisao --> filtro_golpe
+  explicar_decisao --> prazos_vaga
+  explicar_decisao --> whatsapp_seguranca
+  ficha_gui --> config_manager
+  ficha_gui --> ficha_pdf
+  ficha_gui --> ui_tema
+  followup --> candidaturas
+  followup --> config_manager
+  followup --> email_manager
+  followup --> ia_cliente
+  fontes_de_vagas --> candidaturas
+  fontes_de_vagas --> categorias_vaga
+  fontes_de_vagas --> condicoes_vaga
+  fontes_de_vagas --> config_manager
+  fontes_de_vagas --> curriculo_ia
+  fontes_de_vagas --> filtro_golpe
+  fontes_de_vagas --> ia_cliente
+  fontes_de_vagas --> leitor_de_links
+  fontes_de_vagas --> notificacoes
+  fontes_de_vagas --> prioridade_vagas
+  fontes_de_vagas --> vagas_whatsapp
+  gemini_api --> config_manager
+  gmail_oauth --> config_manager
+  gmail_oauth --> profile_manager
+  ia_cliente --> camada_ia
+  ia_cliente --> claude_api
+  ia_cliente --> config_manager
+  ia_cliente --> gemini_api
+  ia_processing --> categorias_vaga
+  ia_processing --> config_manager
+  ia_processing --> curriculo_ia
+  ia_processing --> email_manager
+  ia_processing --> filtro_golpe
+  ia_processing --> ia_cliente
+  ia_processing --> lote_gui
+  ia_processing --> profile_manager
+  ia_processing --> ui_tema
+  ia_processing --> vagas_whatsapp
+  inbox_monitor --> agenda
+  inbox_monitor --> candidaturas
+  inbox_monitor --> config_manager
+  inbox_monitor --> conversa_de_volta
+  inbox_monitor --> entrevistas
+  inbox_monitor --> gmail_oauth
+  inbox_monitor --> ia_cliente
+  inbox_monitor --> inscricoes_por_email
+  inbox_monitor --> notificacoes
+  inbox_monitor --> profile_manager
+  inbox_monitor --> provas
+  inbox_monitor --> temperatura
+  inbox_monitor --> vinculo_recrutador
+  injetor_teclado --> config_manager
+  inteligencia_salarial --> condicoes_vaga
+  laboratorio_gui --> candidaturas
+  laboratorio_gui --> ia_cliente
+  laboratorio_gui --> laboratorio_ia
+  laboratorio_gui --> manutencao
+  laboratorio_gui --> ui_tema
+  laboratorio_ia --> candidaturas
+  laboratorio_ia --> categorias_vaga
+  laboratorio_ia --> condicoes_vaga
+  laboratorio_ia --> curriculo_ia
+  laboratorio_ia --> entrevistas
+  laboratorio_ia --> ia_cliente
+  laboratorio_ia --> post_linkedin
+  laboratorio_ia --> prazos_vaga
+  laboratorio_ia --> vagas_whatsapp
+  linkedin_alertas --> candidaturas
+  linkedin_alertas --> config_manager
+  linkedin_alertas --> inbox_monitor
+  linkedin_alertas --> notificacoes
+  linkedin_alertas --> profile_manager
+  linkedin_alertas --> vagas_whatsapp
+  linkedin_api --> candidaturas
+  linkedin_api --> config_manager
+  linkedin_api --> gmail_oauth
+  linkedin_api --> profile_manager
+  linkedin_automacao --> candidaturas
+  linkedin_automacao --> config_manager
+  linkedin_automacao --> fotografia_pagina
+  linkedin_automacao --> notificacoes
+  linkedin_automacao --> vagas_whatsapp
+  linkedin_automacao --> whatsapp_automation
+  logistica_vaga --> condicoes_vaga
+  logistica_vaga --> config_manager
+  logs_gui --> diagnostico
+  logs_gui --> ui_tema
+  lote_gui --> ui_tema
+  lote_gui --> vagas_whatsapp
+  lote_presencial --> documentos
+  manutencao --> candidaturas
+  manutencao --> diagnostico
+  manutencao --> documentos
+  manutencao --> linkedin_automacao
+  manutencao --> whatsapp_automation
+  melhor_horario --> candidaturas
+  modo_demo --> candidaturas
+  modo_inscricao --> candidaturas
+  modo_inscricao --> config_manager
+  modo_urgente --> candidaturas
+  modo_urgente --> config_manager
+  motor --> config_manager
+  newsletters_vagas --> candidaturas
+  newsletters_vagas --> categorias_vaga
+  newsletters_vagas --> config_manager
+  newsletters_vagas --> fontes_de_vagas
+  newsletters_vagas --> leitor_de_links
+  newsletters_vagas --> linkedin_alertas
+  noticias_ti --> candidaturas
+  noticias_ti --> config_manager
+  noticias_ti --> fontes_de_vagas
+  noticias_ti --> leitor_de_links
+  notificacoes --> bandeja
+  notificacoes --> config_manager
+  objecoes --> config_manager
+  pacote_entrevista --> candidaturas
+  pacote_entrevista --> condicoes_vaga
+  pacote_entrevista --> documentos
+  pacote_entrevista --> entrevistas
+  pacote_entrevista --> leitor_de_links
+  painel_da_busca --> analise_da_busca
+  painel_da_busca --> candidaturas
+  painel_da_busca --> condicoes_vaga
+  painel_da_busca --> config_manager
+  painel_da_busca --> documentos
+  painel_da_busca --> processo_seletivo
+  painel_da_busca --> ui_tema
+  painel_da_busca --> vagas_whatsapp
+  portfolio --> candidaturas
+  post_automatico --> candidaturas
+  post_automatico --> config_manager
+  post_automatico --> ia_cliente
+  post_automatico --> linkedin_api
+  post_automatico --> notificacoes
+  post_automatico --> post_linkedin
+  post_automatico --> post_navegador
+  post_gui --> candidaturas
+  post_gui --> linkedin_api
+  post_gui --> post_automatico
+  post_gui --> post_linkedin
+  post_gui --> post_navegador
+  post_gui --> post_redes
+  post_gui --> ui_tema
+  post_linkedin --> candidaturas
+  post_linkedin --> config_manager
+  post_linkedin --> ia_cliente
+  post_linkedin --> noticias_ti
+  post_linkedin --> notificacoes
+  post_navegador --> bandeja
+  post_navegador --> fotografia_pagina
+  post_navegador --> linkedin_automacao
+  post_navegador --> whatsapp_automation
+  prioridade_vagas --> candidaturas
+  prioridade_vagas --> categorias_vaga
+  prioridade_vagas --> config_manager
+  prioridade_vagas --> logistica_vaga
+  prioridade_vagas --> prazos_vaga
+  processo_gui --> candidaturas
+  processo_gui --> config_manager
+  processo_gui --> curriculo_ia
+  processo_gui --> email_manager
+  processo_gui --> ia_cliente
+  processo_gui --> processo_seletivo
+  processo_gui --> ui_tema
+  processo_seletivo --> candidaturas
+  processo_seletivo --> condicoes_vaga
+  processo_seletivo --> entrevistas
+  processo_seletivo --> ia_cliente
+  profile_manager --> config_manager
+  profile_manager --> ui_tema
+  prontidao --> candidaturas
+  prontidao --> config_manager
+  provas --> candidaturas
+  provas --> prazos_vaga
+  proximas_acoes --> agenda
+  proximas_acoes --> candidaturas
+  proximas_acoes --> config_manager
+  proximas_acoes --> conversa_de_volta
+  proximas_acoes --> dados_com_validade
+  proximas_acoes --> followup
+  proximas_acoes --> inscricoes_por_email
+  proximas_acoes --> linkedin_api
+  proximas_acoes --> manutencao
+  proximas_acoes --> notificacoes
+  proximas_acoes --> post_automatico
+  proximas_acoes --> post_linkedin
+  proximas_acoes --> prazos_vaga
+  proximas_acoes --> processo_seletivo
+  proximas_acoes --> provas
+  proximas_acoes --> rede_contatos
+  proximas_acoes --> silencio
+  proximas_acoes --> temperatura
+  proximas_acoes --> vagas_whatsapp
+  rede_contatos --> candidaturas
+  rede_gui --> candidaturas
+  rede_gui --> profile_manager
+  rede_gui --> rede_contatos
+  rede_gui --> ui_tema
+  registro_envios --> candidaturas
+  relatorios --> candidaturas
+  relatorios --> documentos
+  relatorios --> registro_envios
+  relatorios_laboratorio --> candidaturas
+  relatorios_laboratorio --> config_manager
+  respostas_rapidas --> candidaturas
+  respostas_rapidas --> config_manager
+  respostas_rapidas --> email_manager
+  revisao_gui --> candidaturas
+  revisao_gui --> checklist_envio
+  revisao_gui --> cofre_documentos
+  revisao_gui --> condicoes_vaga
+  revisao_gui --> diario_busca
+  revisao_gui --> logistica_vaga
+  revisao_gui --> prazos_vaga
+  revisao_gui --> textos_prontos
+  revisao_gui --> ui_tema
+  revisao_gui --> vagas_whatsapp
+  revisita_links --> candidaturas
+  revisita_links --> condicoes_vaga
+  revisita_links --> config_manager
+  revisita_links --> leitor_de_links
+  robo_gui --> candidaturas
+  robo_gui --> config_manager
+  robo_gui --> ui_tema
+  robo_respostas --> camada_ia
+  robo_respostas --> candidaturas
+  robo_respostas --> condicoes_vaga
+  robo_respostas --> config_manager
+  robo_respostas --> dados_com_validade
+  robo_respostas --> email_manager
+  robo_respostas --> ia_cliente
+  robo_respostas --> inbox_monitor
+  robo_respostas --> notificacoes
+  servidor_mobile --> candidaturas
+  silencio --> candidaturas
+  silencio --> config_manager
+  telegram_bot --> candidaturas
+  telegram_bot --> config_manager
+  telegram_bot --> notificacoes
+  temperatura --> candidaturas
+  textos_prontos --> config_manager
+  textos_prontos --> ia_cliente
+  textos_prontos --> robo_respostas
+  vagas_whatsapp --> agenda
+  vagas_whatsapp --> camada_ia
+  vagas_whatsapp --> candidaturas
+  vagas_whatsapp --> categorias_vaga
+  vagas_whatsapp --> checklist_envio
+  vagas_whatsapp --> condicoes_vaga
+  vagas_whatsapp --> conferencia_contato
+  vagas_whatsapp --> config_manager
+  vagas_whatsapp --> conversa_de_volta
+  vagas_whatsapp --> curriculo_ia
+  vagas_whatsapp --> curriculo_por_vaga
+  vagas_whatsapp --> email_manager
+  vagas_whatsapp --> entrevistas
+  vagas_whatsapp --> envio_seguro
+  vagas_whatsapp --> experimentos
+  vagas_whatsapp --> filtro_golpe
+  vagas_whatsapp --> ia_cliente
+  vagas_whatsapp --> inbox_monitor
+  vagas_whatsapp --> leitor_de_links
+  vagas_whatsapp --> notificacoes
+  vagas_whatsapp --> prazos_vaga
+  vagas_whatsapp --> prioridade_vagas
+  vagas_whatsapp --> profile_manager
+  vagas_whatsapp --> provas
+  vagas_whatsapp --> qualidade_mensagem
+  vagas_whatsapp --> registro_envios
+  vagas_whatsapp --> temperatura
+  vagas_whatsapp --> verificacao_empresa
+  vagas_whatsapp --> whatsapp_automation
+  vagas_whatsapp --> whatsapp_seguranca
+  vinculo_recrutador --> candidaturas
+  whatsapp_automation --> autoria_mensagem
+  whatsapp_automation --> candidaturas
+  whatsapp_automation --> config_manager
+  whatsapp_automation --> fotografia_pagina
+  whatsapp_automation --> vinculo_recrutador
+  whatsapp_automation --> whatsapp_seguranca
+  whatsapp_gui --> analise_curriculo
+  whatsapp_gui --> analise_da_busca
+  whatsapp_gui --> barra_de_copia
+  whatsapp_gui --> candidaturas
+  whatsapp_gui --> categorias_vaga
+  whatsapp_gui --> checklist_envio
+  whatsapp_gui --> cofre_documentos
+  whatsapp_gui --> condicoes_vaga
+  whatsapp_gui --> config_manager
+  whatsapp_gui --> curriculo_por_vaga
+  whatsapp_gui --> email_manager
+  whatsapp_gui --> laboratorio_gui
+  whatsapp_gui --> logistica_vaga
+  whatsapp_gui --> prazos_vaga
+  whatsapp_gui --> profile_manager
+  whatsapp_gui --> registro_envios
+  whatsapp_gui --> revisao_gui
+  whatsapp_gui --> ui_tema
+  whatsapp_gui --> vagas_whatsapp
+  whatsapp_gui --> whatsapp_automation
+  whatsapp_gui --> whatsapp_seguranca
+  whatsapp_seguranca --> candidaturas
+  whatsapp_seguranca --> config_manager
+  whatsapp_seguranca --> notificacoes
+```
+
+## Ciclos de import
+
+Nenhum: os imports que formariam ciclo ficam dentro das funções.

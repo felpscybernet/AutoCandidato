@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Feed falso do LinkedIn</title>
+<!-- Imitação simples do feed e da caixa de publicação. A primeira versão foi feita de memória; o cenário "nativo" segue a fotografia limpa
+     do LinkedIn de verdade tirada pelo robô em 06/11/2026.
+     Parâmetros da URL: cenario=simples (botão Começar publicação), sem_botao (a caixa só abre pelo endereço com shareActive=true),
+     verificacao (pede prova de que não é robô), sem_confirmacao (publica, mas não mostra o aviso), recusa (a caixa continua aberta com erro),
+     voce_publica (a pessoa clica em Publicar logo depois do texto aparecer), voce_fecha (a pessoa fecha a caixa sem publicar),
+     ignora_colar (o editor recusa texto colado e só aceita tecla por tecla), sombra (o botão diz "Comece uma publicação" dentro de spans e a
+     caixa abre dentro de uma área isolada da página, o shadow DOM), botao_morto (o botão não abre nada; só o endereço abre a caixa),
+     vazio (nem botão nem caixa), hidrata (o botão do começo ainda não funciona e é trocado por outro 1,2 s depois, como a página que termina
+     de montar), nativo (como o LinkedIn de 06/11/2026: a caixa é um <dialog> nativo com um editor TipTap sem rótulo, o campo é trocado no
+     primeiro foco, como a página que se remonta, e o aviso de publicado fica numa seção sem role; também abre pelo endereço com shareActive,
+     e com botao=nao o feed não tem o botão). -->
+<style>[role="dialog"], dialog { border: 1px solid #999; padding: 12px; margin: 12px; } [contenteditable] { min-height: 80px; border: 1px solid #ccc; }</style>
+</head>
+<body>
+<header>Início Minha rede Vagas Mensagens Notificações</header>
+<div id="topo"></div>
+<article>Dica do dia: ative a verificação de segurança em duas etapas e evite ter a conta restrita.</article>
+<div id="dialogos"></div>
+<div id="interop-outlet"></div>
+<div id="avisos"></div>
+<script>
+const parametros = new URLSearchParams(location.search);
+const cenario = parametros.get("cenario") || "simples";
+window.publicados = [];
+const topo = document.getElementById("topo"), dialogos = document.getElementById("dialogos"), avisos = document.getElementById("avisos");
+
+function abrirCaixa() {
+  if (cenario === "nativo") return abrirDialogoNativo();
+  if (cenario !== "sombra") return abrirCaixaEm(dialogos);
+  const lugar = document.getElementById("interop-outlet");
+  abrirCaixaEm(lugar.shadowRoot || lugar.attachShadow({mode: "open"}));
+}
+
+function abrirCaixaEm(dialogos) {
+  dialogos.innerHTML = `<div role="dialog" aria-label="Criar publicação">
+      <button aria-label="Fechar">x</button>
+      <div contenteditable="true" role="textbox" aria-label="Editor de texto para criar conteúdo"></div>
+      <button aria-label="Agendar publicação">Agendar</button>
+      <button class="publicar" disabled>Publicar</button>
+    </div>`;
+  const editor = dialogos.querySelector("[contenteditable]"), botao = dialogos.querySelector(".publicar");
+  let agendado = null;
+  if (cenario === "ignora_colar") {
+    editor.addEventListener("beforeinput", e => { if (e.inputType === "insertText" && (e.data || "").length > 1) e.preventDefault(); });
+  }
+  editor.addEventListener("input", () => {
+    botao.disabled = !editor.innerText.trim();
+    if (cenario === "voce_publica" || cenario === "voce_fecha") {
+      // A pessoa clica (ou fecha) 1,5 s depois de o texto parar de mudar, como quem lê antes de publicar. Antes o relógio começava na
+      // primeira letra: com o PC ocupado, o clique caía no meio da escrita do robô e o teste falhava (10/11/2026)
+      clearTimeout(agendado);
+      agendado = setTimeout(() => cenario === "voce_publica" ? botao.click() : (dialogos.innerHTML = ""), 1500);
+    }
+  });
+  dialogos.querySelector('[aria-label="Fechar"]').addEventListener("click", () => { dialogos.innerHTML = ""; });
+  botao.addEventListener("click", () => {
+    if (cenario === "recusa") {
+      dialogos.querySelector('[role="dialog"]').insertAdjacentHTML("beforeend", '<p role="alert">Algo deu errado. Tente de novo.</p>');
+      return;
+    }
+    window.publicados.push(editor.innerText);
+    dialogos.innerHTML = "";
+    if (cenario !== "sem_confirmacao") avisos.innerHTML = '<div role="alert">Publicação realizada. <a href="#">Ver publicação</a></div>';
+  });
+}
+
+function abrirDialogoNativo() {
+  if (document.querySelector("dialog[open]")) return;
+  const janela = document.createElement("dialog");
+  janela.setAttribute("data-testid", "dialog");
+  janela.setAttribute("aria-labelledby", "dialog-header");
+  janela.innerHTML = `<button type="button" aria-label="Fechar">x</button>
+    <h2 id="dialog-header">Criar publicação</h2>
+    <div role="button" tabindex="0" aria-expanded="false"><div aria-label="Publicar para qualquer pessoa"><p><span>Publicar para qualquer pessoa</span></p></div></div>
+    <div role="status"></div>
+    <div data-testid="ui-core-tiptap-text-editor-wrapper"><div class="lugar"></div></div>
+    <a aria-label="Agendar publicação" aria-haspopup="dialog">Agendar</a>
+    <button type="button" class="publicar" disabled><span><span>Publicar</span></span></button>`;
+  document.body.prepend(janela);
+  const lugar = janela.querySelector(".lugar"), botao = janela.querySelector(".publicar");
+  let remontou = false;
+  const novoEditor = () => {
+    lugar.innerHTML = '<div contenteditable="true" role="textbox" tabindex="0" class="tiptap ProseMirror"><p class="is-empty is-editor-empty" data-placeholder="Sobre o que você quer falar?"><br></p></div>';
+    const editor = lugar.firstElementChild;
+    editor.addEventListener("focus", () => { if (!remontou) { remontou = true; novoEditor(); } });  // No primeiro foco, o campo é trocado por outro
+    editor.addEventListener("input", () => { botao.disabled = !editor.innerText.trim(); });
+  };
+  novoEditor();
+  janela.querySelector('[aria-label="Fechar"]').addEventListener("click", () => { janela.close(); janela.remove(); });
+  botao.addEventListener("click", () => {
+    window.publicados.push(lugar.firstElementChild.innerText);
+    janela.close();
+    janela.remove();
+    document.body.insertAdjacentHTML("beforeend", '<section><h2 data-testid="toasts-title">1 notificação</h2><div><p>Publicação feita.</p><a href="#">Ver publicação</a></div></section>');
+  });
+  janela.showModal();
+}
+
+if (cenario === "verificacao") {
+  document.body.innerHTML = "<h1>Vamos fazer uma verificação de segurança</h1><p>Mostre que você não é um robô.</p>";
+} else if (cenario === "sem_botao" || cenario === "botao_morto" || cenario === "vazio") {
+  if (cenario === "botao_morto") topo.innerHTML = '<button class="share-box-feed-entry__trigger">Começar publicação</button>';
+  if (cenario !== "vazio" && parametros.get("shareActive") === "true") abrirCaixa();
+} else if (cenario === "sombra") {
+  topo.innerHTML = '<div class="share-box"><button class="artdeco-button"><span><strong>Comece uma publicação</strong></span></button></div>';
+  topo.querySelector("button").addEventListener("click", abrirCaixa);
+} else if (cenario === "hidrata") {
+  topo.innerHTML = '<button class="share-box-feed-entry__trigger">Começar publicação</button>';  // A página ainda não terminou de montar: nada ligado
+  setTimeout(() => {
+    topo.innerHTML = '<button class="share-box-feed-entry__trigger">Começar publicação</button>';
+    topo.querySelector("button").addEventListener("click", abrirCaixa);
+  }, 1200);
+} else {
+  if (cenario !== "nativo") topo.innerHTML = '<button class="share-box-feed-entry__trigger">Começar publicação</button>';
+  else if (parametros.get("botao") !== "nao") topo.innerHTML = '<div class="share-box"><div role="button" tabindex="0">Começar publicação</div></div>';
+  const comecar = topo.querySelector('[role="button"], button');
+  if (comecar) comecar.addEventListener("click", abrirCaixa);
+  if (cenario === "nativo" && parametros.get("shareActive") === "true") abrirCaixa();
+}
+</script>
+</body>
+</html>

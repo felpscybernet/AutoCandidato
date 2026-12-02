@@ -1,0 +1,12 @@
+customtkinter>=5.2
+yagmail>=0.15
+requests>=2.31
+Pillow>=10.0
+pypdf>=4.0
+pytesseract>=0.3.10
+selenium>=4.11
+keyring>=24.0
+pystray>=0.19
+anthropic>=2.0
+# Dependência do anthropic: a DLL do jiter 0.18.0 foi bloqueada pelo Controle de Aplicativo do Windows; a 0.17 carrega.
+jiter<0.18

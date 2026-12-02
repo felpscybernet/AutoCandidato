@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vaga falsa do LinkedIn</title>
+<!-- Imitação simples de uma página de vaga, feita de memória: nunca foi comparada com o LinkedIn de verdade.
+     Parâmetros da URL: cenario=simples (um clique envia), passos (avançar, revisar, enviar), pergunta (campo obrigatório vazio),
+     sem_botao (só candidatura no site da empresa), verificacao (pede prova de que não é robô), trava (o botão Avançar não muda a tela),
+     sem_confirmacao (envia, mas a página não confirma). -->
+<style>[role="dialog"] { border: 1px solid #999; padding: 12px; margin: 12px; }</style>
+</head>
+<body>
+<h1>Analista de Sistemas</h1>
+<div id="acoes"></div>
+<div id="dialogos"></div>
+<script>
+const cenario = new URLSearchParams(location.search).get("cenario") || "simples";
+window.enviadas = 0;
+window.descartadas = 0;
+const acoes = document.getElementById("acoes"), dialogos = document.getElementById("dialogos");
+
+function abrir(passo) {
+  dialogos.innerHTML = "";
+  const d = document.createElement("div");
+  d.setAttribute("role", "dialog");
+  const fechar = '<button aria-label="Fechar">x</button>';
+  if (cenario === "simples") {
+    d.innerHTML = `${fechar}<p>Seu telefone: <input required value="61900004333"></p><button aria-label="Enviar candidatura">Enviar candidatura</button>`;
+  } else if (cenario === "sem_confirmacao") {
+    d.innerHTML = `${fechar}<button aria-label="Enviar candidatura">Enviar candidatura</button>`;
+  } else if (cenario === "trava") {
+    d.innerHTML = `${fechar}<p>Passo 1</p><button aria-label="Avançar para próxima etapa">Avançar</button>`;
+  } else if (cenario === "pergunta") {
+    d.innerHTML = `${fechar}<p>Quantos anos de experiência?</p><input required value=""><button aria-label="Avançar para próxima etapa">Avançar</button>`;
+  } else if (passo === 1) {
+    d.innerHTML = `${fechar}<p>Passo 1: contato</p><input aria-required="true" value="maria@gmail.com"><button aria-label="Avançar para próxima etapa">Avançar</button>`;
+  } else if (passo === 2) {
+    d.innerHTML = `${fechar}<p>Passo 2: currículo</p><button aria-label="Revise sua candidatura">Revisar</button>`;
+  } else {
+    d.innerHTML = `${fechar}<p>Passo 3: revisão</p><button aria-label="Enviar candidatura">Enviar candidatura</button>`;
+  }
+  dialogos.appendChild(d);
+  d.querySelector('[aria-label="Fechar"]').addEventListener("click", () => {
+    dialogos.innerHTML = '<div role="dialog"><p>Descartar candidatura?</p><button>Descartar</button></div>';
+    dialogos.querySelector("button").addEventListener("click", () => { window.descartadas += 1; dialogos.innerHTML = ""; });
+  });
+  const avancar = d.querySelector('[aria-label^="Avançar"], [aria-label^="Revise"]');
+  if (avancar && cenario !== "trava") avancar.addEventListener("click", () => {
+    const vazio = d.querySelector("input[required]");
+    if (vazio && !vazio.value) return;
+    abrir(passo + 1);
+  });
+  const enviar = d.querySelector('[aria-label="Enviar candidatura"]');
+  if (enviar) enviar.addEventListener("click", () => {
+    window.enviadas += 1;
+    dialogos.innerHTML = cenario === "sem_confirmacao" ? "" : '<div role="dialog"><p>Sua candidatura foi enviada</p><button aria-label="Fechar">x</button></div>';
+  });
+}
+
+if (cenario === "verificacao") {
+  document.body.innerHTML = "<h1>Vamos fazer uma verificação de segurança</h1><p>Mostre que você não é um robô.</p>";
+} else if (cenario === "sem_botao") {
+  acoes.innerHTML = '<button aria-label="Candidatar-se no site da empresa">Candidatar-se</button>';
+} else {
+  acoes.innerHTML = '<button aria-label="Candidatura simplificada à vaga de Analista de Sistemas">Candidatura simplificada</button>';
+  acoes.querySelector("button").addEventListener("click", () => abrir(1));
+}
+</script>
+</body>
+</html>

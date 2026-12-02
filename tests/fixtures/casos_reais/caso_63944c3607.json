@@ -1,0 +1,12 @@
+{
+ "data": "2026-10-31",
+ "texto": "AGENTE ATENDIMENTO II - BRASILIA/DF - AEROPORTO\nAtendimento presencial ao cliente. Encantar o cliente no processo de vendas, ofertando serviços adicionais. Realizar aberturas, renovações e encerramentos de contratos no sistema. Conferir e acompanhar as reservas no sistema. Classificar, separar, organizar documentos relativos aos processos administrativos da loja.",
+ "esperado": {
+  "prazo": "",
+  "urgente": "",
+  "tipo": "Atendimento",
+  "salario": "",
+  "contrato": "",
+  "modalidade": "Presencial"
+ }
+}
