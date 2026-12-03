@@ -450,3 +450,6 @@ Enquanto o Google não verificar o app, até 100 pessoas podem entrar, e elas ve
 ## 📄 Licença
 MIT: pode usar, copiar e modificar, mantendo o aviso do arquivo [LICENSE](LICENSE). O app automatiza contas suas (Gmail, WhatsApp, LinkedIn):
 os termos desses serviços valem para quem usa, e o risco de bloqueio da conta também.
+
+## Branch Develop
+Teste commit na branch develop
