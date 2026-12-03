@@ -67,7 +67,7 @@ CPF_FORMATADO = re.compile(r"(?<![\d.])(\d{3})\.(\d{3})\.(\d{3})-(\d{2})(?![\d])
 CPF_SEM_PONTOS = re.compile(r"(?<![\w])(\d{11})(?![\w])")
 CAMINHO_DO_SEU_PC = re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+([^\\/\s\"']+)", re.I)
 
-PASTAS_PROIBIDAS = ("whatsapp-profile", "linkedin-profile", "backups", "agenda", "_backup_versoes", "_backup_original", "registro_envios",
+PASTAS_PROIBIDAS = ("whatsapp-profile", "linkedin-profile", "facebook-profile", "backups", "agenda", "_backup_versoes", "_backup_original", "registro_envios",
                     "curriculos_por_vaga", "pacotes_entrevista", "diagnosticos", ".venv", ".venv2", "venv")
 ARQUIVOS_PROIBIDOS = ("config.json", "profiles.json", "blocked_emails.json", "email_templates.json", PRIVADO, "log_envios.csv*",
                       "log_emails_enviados.txt", "*.db", "*.db-wal", "*.db-shm", "*.sqlite", "*.sqlite3", "*.bak", "*.log", "*.log.1", "*.corrompido")
@@ -159,8 +159,13 @@ def _git(raiz, *argumentos):
     return resultado.stdout if resultado.returncode == 0 else None
 
 def e_repositorio(raiz):
+    """A pasta é a raiz de um repositório git. Compara a pasta no disco, não o texto do caminho: no Windows a mesma pasta pode ter nome curto
+    (RUNNER~1, no GitHub Actions) e o git devolve o nome longo."""
     saida = _git(raiz, "rev-parse", "--show-toplevel")
-    return bool(saida) and os.path.normcase(os.path.abspath(saida.decode("utf-8", "replace").strip())) == os.path.normcase(os.path.abspath(raiz))
+    try:
+        return bool(saida) and os.path.samefile(saida.decode("utf-8", "replace").strip(), raiz)
+    except OSError:
+        return False
 
 def _regras_do_gitignore(raiz):
     regras = []

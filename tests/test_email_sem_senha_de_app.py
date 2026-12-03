@@ -161,6 +161,18 @@ class TestBoasVindas(unittest.TestCase):
         mostrar.assert_called_once_with("perfis")
         self.assertIn("Entrar com o Google", mensagem.call_args.args[1])
 
+    def test_diz_que_ja_procura_vagas_no_df_e_onde_trocar_a_cidade(self):
+        """Um amigo instalou sem currículo, viu vagas novas e achou que eram dados do dono do app: são as fontes públicas padrão do DF."""
+        import modules.config_manager as config_mgr
+        _, mensagem = self._abrir("seu_email@gmail.com")
+        texto = mensagem.call_args.args[1]
+        self.assertIn("Brasília e do Entorno", texto)
+        nomes = " | ".join(f"{secao} | " + " | ".join(campo[1] for campo in campos) for secao, campos in config_mgr.SECOES_CONFIG)
+        for trecho in ("Listas de vagas e feeds RSS", "Sites de vagas e alertas por e-mail", "Regiões preferidas", "Fila e prioridade das vagas",
+                       "Agências do Trabalhador do DF"):
+            self.assertIn(trecho, texto)
+            self.assertIn(trecho, nomes)  # O nome que a mensagem manda procurar existe nas Configurações
+
     def test_perfil_preenchido_nao_mostra_nada(self):
         mostrar, mensagem = self._abrir("pessoa@gmail.com")
         mostrar.assert_not_called()

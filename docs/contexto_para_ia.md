@@ -154,7 +154,7 @@ Depois eu vou mandar as que eu escolher para o Claude Code, que programa direto 
 - **yagmail/SMTP** para enviar e **IMAP** para ler o Gmail (senha de app).
 - **Gemini REST API** (respostas em JSON com schema) e **SDK oficial do Claude**, atrás de uma camada única.
 - Threads para tudo que é rede; os resultados voltam para a interface por uma fila (Tkinter não é thread-safe).
-- **1729 testes automatizados** (unittest, também no GitHub Actions) com SMTP, IMAP, API do Claude e uma **página falsa do WhatsApp Web**
+- **1767 testes automatizados** (unittest, também no GitHub Actions) com SMTP, IMAP, API do Claude e uma **página falsa do WhatsApp Web**
   (Chrome invisível) para testar o monitor e o envio sem usar a minha conta. O banco tem versão e migração automática
   (com cópia de segurança antes de mudar a estrutura).
 

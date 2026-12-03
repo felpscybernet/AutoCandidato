@@ -1,5 +1,6 @@
 import unittest
 from datetime import date, datetime, timedelta
+from email.utils import format_datetime
 
 from apoio import AmbienteDeTeste
 
@@ -9,7 +10,7 @@ import modules.inbox_monitor as inbox
 
 def _email(remetente, assunto, corpo, data, message_id, in_reply_to="", extras=""):
     cabecalho = (f"From: Recrutadora <{remetente}>\r\nTo: eu@gmail.com\r\nSubject: {assunto}\r\n"
-                 f"Date: {data:%a, %d %b %Y %H:%M:%S} -0300\r\nMessage-ID: {message_id}\r\n"
+                 f"Date: {format_datetime(data.astimezone())}\r\nMessage-ID: {message_id}\r\n"  # Fuso do computador: o GitHub roda em UTC
                  + (f"In-Reply-To: {in_reply_to}\r\nReferences: {in_reply_to}\r\n" if in_reply_to else "") + extras
                  + "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n")
     return cabecalho.encode("utf-8") + b"\r\n" + corpo.encode("utf-8")

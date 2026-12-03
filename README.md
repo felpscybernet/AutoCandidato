@@ -83,7 +83,8 @@ flowchart LR
 - Todo dia o app escolhe uma notícia de TI nos feeds RSS, escreve um rascunho na sua voz e confere o texto: número que não está na notícia, trecho copiado e vivência inventada viram aviso e a IA escreve de novo.
 - **Por padrão, quem publica é você.** O robô pode abrir o LinkedIn no Chrome e escrever o post na caixa de publicação, e a pessoa só clica em Publicar. O Contrato do Usuário do LinkedIn (8.2) e os Termos da API (3.1, item 26) proíbem automatizar postagens. Para quem decidir correr esse risco na própria conta, há uma chave, desligada por padrão, que publica sozinha pelo robô no Chrome, com o login da própria pessoa, ou pela API oficial: um post por dia, em horário fixo, só com texto aprovado nas conferências.
 - Três caminhos: copiar e colar, agendar a semana no agendador do próprio LinkedIn, ou publicar com um clique pela API oficial (`w_member_social`, opcional).
-- **No X e no Facebook, sem robô e sem chave.** *Abrir no X* abre a caixa de postar com um resumo de até 280 caracteres (frases inteiras, as hashtags que couberem e o link da notícia); *Copiar e abrir o Facebook* copia o post e abre o site para você colar. Quem publica é você: desde fevereiro de 2026 a API do X cobra por post, e a do Facebook só publica em Páginas, nunca no perfil pessoal.
+- **No X, de graça ou pela API oficial.** *Abrir no X* abre a caixa de postar com um resumo de até 280 caracteres (frases inteiras, as hashtags que couberem e o link da notícia), e quem clica em Postar é você. Com o X conectado pela API oficial (*🔗 Conectar o X*: OAuth 2.0 com PKCE, app do tipo *Native App*, sem segredo), *🚀 Postar no X* posta depois da sua confirmação, e uma chave opcional posta o post do dia sozinho, no mesmo horário e com as mesmas conferências do LinkedIn. O X permite publicar pela API e cobra por post dos créditos comprados no console.x.com: em 12/2026, US$ 0,015, ou US$ 0,20 com link. Por isso o texto da API vai sem o link, com o nome da fonte. O token de renovação fica no Gerenciador de Credenciais do Windows.
+- **No Facebook, o robô escreve e você publica.** A API do Facebook só publica em Páginas, nunca no perfil pessoal. *🤖 Escrever no Facebook* abre o Facebook numa janela própria do Chrome (perfil `facebook-profile`, com o login que a pessoa faz nela), clica em *No que você está pensando?* e escreve o post. O robô nunca clica em Publicar, não se disfarça e para ao ver uma verificação; se ele não conseguir, o texto vai copiado e o Facebook abre no navegador.
 
 **Depois da resposta**
 - **Etapas do processo seletivo** por candidatura, com modelos, datas e funil sincronizado sem voltar atrás.
@@ -125,7 +126,7 @@ flowchart LR
 - **Abrir junto com o Windows**, minimizado. Uma trava impede duas cópias do app abertas.
 
 **Vagas dos sites e alertas por e-mail**
-- **Busca nos sites de vagas**: de 3 em 3 horas, o app lê as listas públicas de vagas do DF na Gupy, Vagas.com, Catho, BNE, Empregos.com e InfoJobs, sem login. Ele respeita o `robots.txt` de cada site, faz pausa entre as páginas e deixa de fora o tipo de vaga que você não procura, os níveis acima do seu, vagas velhas, vencidas, de outras regiões ou repetidas. A vaga boa vira uma tarefa com o link: quem se inscreve no site é você.
+- **Busca nos sites de vagas**: de 3 em 3 horas, o app lê as listas públicas de vagas do DF na Gupy, Vagas.com, Catho, BNE, Empregos.com e InfoJobs, sem login. Ele respeita o `robots.txt` de cada site, faz pausa entre as páginas e deixa de fora o tipo de vaga que você não procura, os níveis acima do seu, vagas velhas, vencidas, de outras regiões ou repetidas. A vaga boa vira uma tarefa com o link: quem se inscreve no site é você. Para outra cidade, troque *Listas de vagas e feeds RSS* e *Regiões preferidas* em *Configurações* (a mensagem de boas-vindas avisa).
 - **Agências do Trabalhador do DF**: quase todo dia a Sedet-DF divulga as vagas das agências (operador de caixa, repositor, atendente...). O app lê o feed público das notícias (o `robots.txt` deixa), pega a tabela por ocupação e por região e cria uma tarefa de comparecimento só com as ocupações que combinam com os seus tipos de vaga, com o lembrete de chegar cedo (algumas vagas são preenchidas no mesmo dia) e de que também dá para se candidatar pelo app Carteira de Trabalho Digital.
 - **Feeds RSS**: qualquer feed RSS ou Atom pode entrar na mesma lista. Os sites brasileiros de vagas testados não têm feed; os que funcionam são de vagas remotas internacionais.
 - **Alertas por e-mail**: o app lê os alertas de vagas dos domínios da sua lista (Gupy, InfoJobs, Catho...), sem marcar nada como lido, e nenhum outro e-mail é aberto.
@@ -229,7 +230,9 @@ modules/
 ├── linkedin_api.py          # API oficial do LinkedIn: login e publicação
 ├── post_automatico.py       # Publicação sem clique: opcional, desligada por padrão, pelo robô no Chrome ou pela API oficial
 ├── post_navegador.py        # Robô que escreve o post no LinkedIn pelo Chrome (janela à vista, diagnóstico no log); clica em Publicar só com a chave ligada
-├── post_redes.py            # O post no X (resumo de até 280 caracteres) e no Facebook: abre a rede com o texto pronto
+├── post_redes.py            # Texto do X (resumo de até 280 caracteres, com ou sem o link) e o endereço que abre a caixa de postar
+├── x_api.py                 # API oficial do X: login OAuth 2.0 com PKCE (Native App), renovação do token e publicação
+├── post_facebook.py         # Robô que escreve o post no Facebook pelo Chrome (perfil próprio); nunca clica em Publicar
 ├── post_gui.py              # Tela do post: revisar, copiar, publicar e agendar
 ├── processo_seletivo.py     # Etapas, diário das entrevistas e propostas
 ├── divergencias_oferta.py   # Anúncio x entrevista x proposta: o que mudou
@@ -329,7 +332,7 @@ modules/
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
 ├── versao_nova.py           # Aviso de versão nova no programa instalado (só lê o número da versão no GitHub)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 1729 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 1767 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar
 instalador/                  # Script do Inno Setup: instala sem administrador e não apaga dados ao desinstalar

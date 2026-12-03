@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 120 módulos e 533 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 122 módulos e 545 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -98,6 +98,7 @@ graph LR
     pacote_entrevista
     painel_da_busca
     portfolio
+    post_facebook
     post_linkedin
     post_redes
     prazos_vaga
@@ -122,6 +123,7 @@ graph LR
     verificacao_empresa
     versao_nova
     vinculo_recrutador
+    x_api
   end
   subgraph Dados
     busca_rapida
@@ -399,13 +401,20 @@ graph LR
   post_automatico --> notificacoes
   post_automatico --> post_linkedin
   post_automatico --> post_navegador
+  post_automatico --> post_redes
+  post_automatico --> x_api
+  post_facebook --> fotografia_pagina
+  post_facebook --> whatsapp_automation
   post_gui --> candidaturas
+  post_gui --> config_manager
   post_gui --> linkedin_api
   post_gui --> post_automatico
+  post_gui --> post_facebook
   post_gui --> post_linkedin
   post_gui --> post_navegador
   post_gui --> post_redes
   post_gui --> ui_tema
+  post_gui --> x_api
   post_linkedin --> candidaturas
   post_linkedin --> config_manager
   post_linkedin --> ia_cliente
@@ -567,6 +576,9 @@ graph LR
   whatsapp_seguranca --> candidaturas
   whatsapp_seguranca --> config_manager
   whatsapp_seguranca --> notificacoes
+  x_api --> config_manager
+  x_api --> gmail_oauth
+  x_api --> profile_manager
 ```
 
 ## Ciclos de import

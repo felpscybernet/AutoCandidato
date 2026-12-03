@@ -1,10 +1,11 @@
-"""O post do dia também no X e no Facebook, sem robô e sem chave: o app abre a rede com o texto pronto, e quem publica é você.
+"""O post do dia também no X e no Facebook. Este módulo só monta o texto e o endereço: não abre navegador nem chama a internet.
 
-- X: desde fevereiro de 2026 a API do X cobra por post e pede conta de desenvolvedor. O endereço oficial de compartilhar
-  (x.com/intent/tweet) abre a caixa de postar já preenchida, de graça. O X aceita 280 caracteres e conta todo link como 23: vão as
-  primeiras frases inteiras do post, as hashtags que couberem e o link da notícia.
-- Facebook: a API do Facebook só publica em Páginas, nunca no perfil pessoal, e o endereço de compartilhar não aceita texto pronto.
-  O app copia o post e abre o Facebook: você cola com Ctrl+V e clica em Publicar."""
+- X: o endereço oficial de compartilhar (x.com/intent/tweet) abre a caixa de postar já preenchida, de graça, e quem clica em Postar é
+  você. Com o X conectado pela API oficial (x_api), o app publica sozinho, mas o X cobra por post: US$ 0,015, ou US$ 0,20 se o post
+  tiver link. Por isso o texto da API vai com o nome da fonte, sem o link. O X aceita 280 caracteres e conta todo link como 23: vão as
+  primeiras frases inteiras do post, as hashtags que couberem e o link (ou a fonte).
+- Facebook: a API do Facebook só publica em Páginas, nunca no perfil pessoal, e o endereço de compartilhar não aceita texto pronto. O
+  robô do post_facebook escreve o post na caixa de publicação; se ele não conseguir, o app copia o post e abre o Facebook."""
 import re
 from urllib.parse import quote, urlencode
 
@@ -47,10 +48,23 @@ def _cortar(frase, limite):
         palavras.pop()
     return " ".join(palavras)
 
-def texto_para_x(texto):
-    """O post no tamanho do X: as primeiras frases inteiras, as hashtags que couberem e, no fim, o link da notícia."""
+def _nome_da_fonte(texto):
+    """'TI Inside' do parágrafo 'Fonte: TI Inside' com o link embaixo, ou ''."""
+    for paragrafo in re.split(r"\n\s*\n", (texto or "").strip()):
+        if paragrafo.strip().startswith("Fonte:"):
+            return _LINK.sub("", paragrafo.strip()[len("Fonte:"):]).strip().split("\n")[0].strip()
+    return ""
+
+def texto_para_x(texto, com_link=True):
+    """O post no tamanho do X: as primeiras frases inteiras, as hashtags que couberem e, no fim, o link da notícia. Sem o link (com_link=False,
+    o texto da API oficial), vai o nome da fonte, e link no meio do texto sai: pela API, post com link custa 13 vezes mais."""
     corpo, link, hashtags = partes(texto)
-    fim = f"\n\n{link}" if link else ""
+    if com_link:
+        fim = f"\n\n{link}" if link else ""
+    else:
+        corpo = [p for p in (_LINK.sub("", p).strip() for p in corpo) if p]
+        fonte = _nome_da_fonte(texto)
+        fim = f"\n\nFonte: {fonte}" if fonte else ""
     espaco = LIMITE_DO_X - tamanho_no_x(fim)
     escolhidos = []
     for paragrafo in corpo:

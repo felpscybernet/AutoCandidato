@@ -80,7 +80,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.0"
+APP_VERSAO = "5.0.1"
 
 # (chave, texto no menu, título da página)
 PAGINAS = [
@@ -755,7 +755,10 @@ BOAS_VINDAS = ("Para o app trabalhar para você, falta o seu perfil. São 3 pass
                "1. Escreva o seu nome e o seu e-mail do Gmail.\n"
                "2. Clique em 'Entrar com o Google' (ou crie uma senha de app, com o passo a passo do botão ao lado).\n"
                "3. Escolha o seu currículo em PDF e clique em 'Salvar perfil'.\n\n"
-               "Depois, em Configurações, dá para colocar a chave grátis da IA (Gemini) e ligar o WhatsApp.")
+               "Depois, em Configurações, dá para colocar a chave grátis da IA (Gemini) e ligar o WhatsApp.\n\n"
+               "O app já procura vagas em sites públicos de Brasília e do Entorno do DF: as vagas que aparecem antes do seu currículo vêm de lá, "
+               "e não de dados de outra pessoa. Mora em outra cidade? Em Configurações, troque 'Listas de vagas e feeds RSS' (em Sites de vagas "
+               "e alertas por e-mail) e 'Regiões preferidas' (em Fila e prioridade das vagas), e desligue as Agências do Trabalhador do DF.")
 
 
 def _boas_vindas_se_novo(root):

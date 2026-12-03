@@ -1,4 +1,5 @@
-"""O post do dia no X e no Facebook: o resumo cabe no X, o link e as hashtags vão junto, e quem publica é sempre você."""
+"""O post do dia no X e no Facebook: o resumo cabe no X, o link e as hashtags vão junto, e os botões da tela do post (X pela API só depois da
+sua confirmação; o robô do Facebook só escreve e, se falhar, o texto vai copiado)."""
 import ast
 import os
 import tkinter
@@ -10,9 +11,11 @@ from urllib.parse import parse_qs, urlsplit
 from apoio import AmbienteDeTeste
 
 import modules.candidaturas as cand_db
+import modules.config_manager as config_mgr
 import modules.post_gui as post_gui
 import modules.post_linkedin as post
 import modules.post_redes as redes
+import modules.x_api as x_api
 
 FRASE = "Um vazamento grande sempre traz uma pergunta simples: quem cuida dos dados de quem compra online?"
 LINK = "https://tiinside.com.br/vazamento"
@@ -51,8 +54,8 @@ class TestResumoParaOX(unittest.TestCase):
         self.assertEqual(parse_qs(partes.query)["text"], ["Bom dia\n#TI"])
         self.assertNotIn("+", partes.query)  # Espaço vai como %20
 
-    def test_x_e_facebook_sem_robo_e_sem_internet(self):
-        """Quem publica no X e no Facebook é você: o módulo só monta texto e endereço, sem navegador controlado e sem chamar a internet."""
+    def test_o_modulo_so_monta_texto_e_endereco(self):
+        """Sem navegador controlado e sem internet aqui: o robô do Facebook fica em post_facebook, e a API do X em x_api."""
         with open(os.path.join(os.path.dirname(redes.__file__), "post_redes.py"), encoding="utf-8") as arquivo:
             arvore = ast.parse(arquivo.read())
         importados = {n.name for no in ast.walk(arvore) if isinstance(no, ast.Import) for n in no.names} | {
@@ -94,6 +97,78 @@ class TestBotoesDasRedes(unittest.TestCase):
         self.assertEqual(refs["dialogo"].clipboard_get(), POST)
         self.assertIn("Ctrl+V", refs["status"].cget("text"))
         self.assertFalse(cand_db.meta_obter(f"post_copiado:{date.today().isoformat()}"))
+
+    def _na_hora(self):
+        return mock.patch.multiple(post_gui, executar_em_thread=lambda f, *a: f(*a), na_ui=lambda f, *a: f(*a))
+
+    def test_postar_no_x_pela_api_vai_sem_link_depois_da_confirmacao(self):
+        with mock.patch.object(x_api, "conectado", return_value=True):
+            refs = post_gui.abrir(self.root)
+        self.assertEqual(refs["botao_postar_no_x"].winfo_manager(), "pack")
+        with mock.patch.object(post_gui.messagebox, "askyesno", return_value=True) as pergunta, \
+                mock.patch.object(x_api, "publicar", return_value="99") as publicar, self._na_hora():
+            refs["postar_no_x"]()
+        resumo = redes.texto_para_x(POST, com_link=False)
+        publicar.assert_called_once_with(resumo)
+        self.assertNotIn(LINK, resumo)
+        self.assertIn(resumo, pergunta.call_args.args[1])
+        self.assertTrue(cand_db.meta_obter(f"post_x:{date.today().isoformat()}"))  # O automático do X não repete o post do dia
+        self.assertIn("Postado", refs["status"].cget("text"))
+
+    def test_sem_login_do_x_o_botao_some_e_sem_confirmar_nada_sai(self):
+        refs = post_gui.abrir(self.root)
+        self.assertEqual(refs["botao_postar_no_x"].winfo_manager(), "")
+        with mock.patch.object(post_gui.messagebox, "askyesno", return_value=False), mock.patch.object(x_api, "publicar") as publicar:
+            refs["postar_no_x"]()
+        publicar.assert_not_called()
+
+    def test_erro_do_x_aparece_na_tela(self):
+        refs = post_gui.abrir(self.root)
+        with mock.patch.object(post_gui.messagebox, "askyesno", return_value=True), \
+                mock.patch.object(x_api, "publicar", side_effect=x_api.ErroX(x_api.SEM_CREDITOS)), self._na_hora():
+            refs["postar_no_x"]()
+        self.assertEqual(refs["status"].cget("text"), x_api.SEM_CREDITOS)
+        self.assertEqual(refs["botao_postar_no_x"].cget("state"), "normal")
+
+    def test_robo_do_facebook_escreve_e_avisa_quando_esta_pronto(self):
+        refs = post_gui.abrir(self.root)
+        vistos = []
+
+        def robo(texto, pronto=None):
+            vistos.append(texto)
+            pronto()
+            vistos.append(refs["status"].cget("text"))
+            return True, ""
+        with mock.patch.object(post_gui.post_facebook, "escrever", side_effect=robo), mock.patch.object(post_gui.webbrowser, "open") as abrir, self._na_hora():
+            refs["escrever_no_facebook"]()
+        self.assertEqual(vistos[0], POST)
+        self.assertIn("clique em Publicar", vistos[1])
+        abrir.assert_not_called()
+        self.assertIn("Facebook", refs["status"].cget("text"))
+        self.assertEqual(refs["botao_facebook"].cget("state"), "normal")
+
+    def test_robo_do_facebook_que_falha_copia_e_abre_o_site(self):
+        refs = post_gui.abrir(self.root)
+        with mock.patch.object(post_gui.post_facebook, "escrever", return_value=(False, "não achei a caixa de publicação do Facebook")), \
+                mock.patch.object(post_gui.webbrowser, "open") as abrir, self._na_hora():
+            refs["escrever_no_facebook"]()
+        abrir.assert_called_once_with(redes.URL_DO_FACEBOOK)
+        self.assertEqual(refs["dialogo"].clipboard_get(), POST)
+        texto = refs["status"].cget("text")
+        self.assertIn("não achei a caixa", texto)
+        self.assertIn("Ctrl+V", texto)
+
+    def test_janela_do_x_guarda_o_client_id_e_a_chave_do_automatico(self):
+        refs = post_gui.abrir(self.root)
+        janela = refs["janela_do_x"]()
+        janela["campo"].insert(0, "  cliente-123 ")
+        with mock.patch.object(x_api, "conectar", side_effect=x_api.ErroX("O tempo para autorizar no navegador acabou.")), self._na_hora():
+            janela["conectar"]()
+        self.assertEqual(config_mgr.get_config()["x_client_id"], "cliente-123")
+        self.assertIn("tempo", janela["situacao"].cget("text"))
+        janela["caixa_sozinho"].toggle()
+        self.assertIs(config_mgr.get_config()["post_x_sozinho"], True)
+        janela["janela"].destroy()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
-"""Tela do post do dia: os rascunhos de cada dia, o texto para conferir e os caminhos para publicar no LinkedIn, no X e no Facebook. O robô do
-Chrome chamado daqui só escreve: quem clica em Publicar, na janela do LinkedIn, é você. No X e no Facebook não há robô: a rede abre com o texto."""
+"""Tela do post do dia: os rascunhos de cada dia, o texto para conferir e os caminhos para publicar no LinkedIn, no X e no Facebook. Os robôs
+do Chrome chamados daqui (LinkedIn e Facebook) só escrevem: quem clica em Publicar é você. No X, a caixa de postar abre com o resumo, ou o
+app posta pela API oficial do X, depois da sua confirmação."""
 import webbrowser
 from datetime import date
 from tkinter import END, TclError, messagebox
@@ -8,16 +9,20 @@ import customtkinter as ctk
 
 from .utils import executar_em_thread, na_ui, print_log
 import modules.candidaturas as cand_db
+import modules.config_manager as config_mgr
 import modules.linkedin_api as linkedin_api
 import modules.post_automatico as post_automatico
+import modules.post_facebook as post_facebook
 import modules.post_linkedin as post_linkedin
 import modules.post_navegador as post_navegador
 import modules.post_redes as post_redes
 import modules.ui_tema as tema
+import modules.x_api as x_api
 
 AJUDA = ("O app escreve e você decide. Em 🤖 Escrever no LinkedIn, o Chrome abre com o texto já na caixa de publicação, e você só clica em Publicar. "
          "Para deixar a semana pronta: prepare os rascunhos, cole cada um no LinkedIn e clique no relógio ao lado de Publicar, que é o agendador do próprio LinkedIn. "
-         "No X, um resumo de até 280 caracteres já vai na caixa de postar; no Facebook, o texto vai copiado para você colar. Quem publica é sempre você.")
+         "Em Abrir no X, um resumo de até 280 caracteres já vai na caixa de postar; com 🔗 Conectar o X, o app posta pela API oficial do X. "
+         "Em 🤖 Escrever no Facebook, o Chrome do robô escreve o post, e quem clica em Publicar é você.")
 AJUDA_AUTOMATICO = ("Publicação automática ligada: o post de hoje sai sozinho a partir das {hora}h, {rota}, se passar nas conferências. Para impedir, clique em Descartar. "
                     "Os termos do LinkedIn proíbem isso, e o risco de restrição é da sua conta.")
 PELA_ROTA = {"Navegador": "pelo robô no Chrome", "API oficial": "pela API oficial"}
@@ -30,6 +35,16 @@ PASSOS_DA_API = ("Publicar pelo app, sem colar (opcional)\n\n"
                  "6. Para o post sair sem clique pela API, ligue 'Publicar sozinho' em Configurações > LinkedIn e escolha 'API oficial' em 'Publicar sozinho por'. "
                  "Os termos do LinkedIn proíbem isso: a decisão e o risco são seus.\n\n"
                  "O login vale 60 dias. Antes de vencer, o app avisa em O que fazer hoje.")
+PASSOS_DO_X = ("Postar no X pelo app (opcional; o X cobra por post dos créditos que você comprar)\n\n"
+               "1. Entre em console.x.com com a sua conta do X e crie um app.\n"
+               "2. Em User authentication settings, escolha App permissions 'Read and write' e Type of App 'Native App'. "
+               f"Em Callback URI, coloque {x_api.ENDERECO_DE_RETORNO}; em Website URL, qualquer site seu (pode ser o seu LinkedIn).\n"
+               "3. Copie o Client ID (OAuth 2.0) e cole aqui embaixo. O Client Secret não é usado.\n"
+               "4. Em Billing, compre créditos. Em 12/2026, cada post custava uns US$ 0,015, e US$ 0,20 com link: por isso o app posta sem o link, "
+               "com o nome da fonte.\n"
+               "5. Clique em Conectar e autorize na página do X. O app não vê a sua senha.\n"
+               "6. Para o post de todo dia sair sozinho no X, marque a caixa abaixo. Sem ela, use 🚀 Postar no X, na tela do post.\n\n"
+               "O login fica no Gerenciador de Credenciais do Windows e se renova sozinho por uns 6 meses.")
 
 
 def _rotulo_do_dia(dia):
@@ -168,6 +183,63 @@ def abrir(root, modal=False):
         webbrowser.open(post_redes.URL_DO_FACEBOOK)
         status.configure(text="Texto copiado. No Facebook, clique em 'No que você está pensando?', cole com Ctrl+V e clique em Publicar.")
 
+    def postar_no_x():
+        """Pela API oficial do X, depois da sua confirmação: o resumo sem o link (com link, o X cobra 13 vezes mais por post)."""
+        if not estado["post"]:
+            return
+        guardar()
+        dia, resumo = estado["post"]["dia"], post_redes.texto_para_x(texto_atual(), com_link=False)
+        if not messagebox.askyesno("Postar no X", f"Postar agora no seu X, para todos verem?\n\n{resumo}", parent=dialogo):
+            return
+        botao_postar_no_x.configure(state="disabled")  # Dois cliques seriam dois posts
+        status.configure(text="Postando no X...")
+        cand_db.meta_salvar(f"post_x:{dia}", cand_db.agora())  # O automático do X não repete o post do dia
+
+        def concluir(erro):
+            try:
+                botao_postar_no_x.configure(state="normal")
+                status.configure(text=erro or "Postado no seu X.")
+            except TclError:
+                pass  # A janela foi fechada
+
+        def trabalhar():
+            try:
+                x_api.publicar(resumo)
+                na_ui(concluir, "")
+            except x_api.ErroX as e:
+                na_ui(concluir, str(e))
+        executar_em_thread(trabalhar)
+
+    def escrever_no_facebook():
+        """O robô abre o Facebook no Chrome dele e escreve o post; quem clica em Publicar é você. Se ele não conseguir, o texto vai copiado
+        e o Facebook abre no seu navegador."""
+        if not estado["post"]:
+            return
+        guardar()
+        texto = texto_atual()
+        botao_facebook.configure(state="disabled")
+        status.configure(text="Abrindo o Facebook no Chrome do robô... Na primeira vez, entre na sua conta na janela que abrir.")
+
+        def avisar(texto_do_status):
+            try:
+                status.configure(text=texto_do_status)
+            except TclError:
+                pass  # A janela do post foi fechada
+
+        def concluir(resultado):
+            escreveu, motivo = resultado
+            try:
+                botao_facebook.configure(state="normal")
+            except TclError:
+                return  # A janela do post foi fechada
+            if escreveu:
+                avisar("A janela do Facebook fechou. Se você clicou em Publicar, o post saiu.")
+            else:
+                copiar_e_abrir_facebook()
+                avisar(f"O robô não escreveu ({motivo}). {status.cget('text')}")
+        aviso = "Pronto: o post está escrito na janela do Chrome. Confira e clique em Publicar."
+        executar_em_thread(lambda: na_ui(concluir, post_facebook.escrever(texto, pronto=lambda: na_ui(avisar, aviso))))
+
     def marcar(situacao):
         if estado["post"]:
             guardar()
@@ -253,6 +325,54 @@ def abrir(root, modal=False):
                       command=lambda: (linkedin_api.desconectar(), atualizar_botoes(), situacao.configure(text="Desconectado deste computador."))).pack(side="left", padx=8)
         ctk.CTkButton(barra, text="Fechar", width=90, height=36, command=janela.destroy).pack(side="right")
 
+    def janela_do_x():
+        janela = tema.criar_dialogo(dialogo, "X (antigo Twitter): API oficial", 660, 560)
+        tema.texto_ajuda(janela, PASSOS_DO_X, wraplength=620).pack(fill="both", expand=True, padx=16, pady=(14, 6))
+        linha = ctk.CTkFrame(janela, fg_color="transparent")
+        linha.pack(fill="x", padx=16)
+        ctk.CTkLabel(linha, text="Client ID:").pack(side="left")
+        campo = ctk.CTkEntry(linha, width=440)
+        campo.insert(0, x_api.cliente())
+        campo.pack(side="left", padx=8)
+        sozinho = ctk.BooleanVar(value=post_automatico.x_ligado())
+        caixa_sozinho = ctk.CTkCheckBox(janela, text=f"Postar sozinho no X todo dia, a partir das {post_automatico.hora()}h (o post do dia, sem o link)",
+                                        variable=sozinho, command=lambda: config_mgr.definir_valor("post_x_sozinho", bool(sozinho.get())))
+        caixa_sozinho.pack(anchor="w", padx=16, pady=8)
+        situacao = ctk.CTkLabel(janela, text="Conectado." if x_api.conectado() else "", anchor="w", justify="left", wraplength=620)
+        situacao.pack(fill="x", padx=16)
+
+        def conectar():
+            config_mgr.definir_valor("x_client_id", campo.get().strip())
+            situacao.configure(text="Autorize na página do X que abriu no navegador...")
+
+            def concluir(erro):
+                try:
+                    situacao.configure(text=erro or "Conectado. Use 🚀 Postar no X, na tela do post, ou marque a caixa acima.")
+                    atualizar_botoes()
+                except TclError:
+                    pass
+
+            def trabalhar():
+                try:
+                    x_api.conectar()
+                    na_ui(concluir, "")
+                except x_api.ErroX as e:
+                    na_ui(concluir, str(e))
+            executar_em_thread(trabalhar)
+
+        def desconectar():
+            x_api.desconectar()
+            atualizar_botoes()
+            situacao.configure(text="Desconectado deste computador.")
+
+        barra = ctk.CTkFrame(janela, fg_color="transparent")
+        barra.pack(fill="x", padx=16, pady=12)
+        ctk.CTkButton(barra, text="🔗 Conectar", width=130, height=36, command=conectar).pack(side="left")
+        ctk.CTkButton(barra, text="Desconectar", width=120, height=36, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
+                      command=desconectar).pack(side="left", padx=8)
+        ctk.CTkButton(barra, text="Fechar", width=90, height=36, command=janela.destroy).pack(side="right")
+        return {"janela": janela, "campo": campo, "caixa_sozinho": caixa_sozinho, "situacao": situacao, "conectar": conectar, "desconectar": desconectar}
+
     secundario = dict(height=34, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"))
     for texto, largura, comando in (("🗓 Preparar a semana", 170, preparar_semana), ("✍ Preparar o post de hoje", 190, preparar_hoje)):
         ctk.CTkButton(topo, text=texto, width=largura, command=comando, **secundario).pack(side="right", padx=(6, 0))
@@ -282,14 +402,22 @@ def abrir(root, modal=False):
     redes = ctk.CTkFrame(dialogo, fg_color="transparent")
     redes.grid(row=5, column=0, columnspan=2, sticky="ew", padx=16, pady=(2, 4))
     ctk.CTkLabel(redes, text="Também no:", font=tema.fonte(13, True)).pack(side="left", padx=(0, 8))
-    ctk.CTkButton(redes, text="Abrir no X", width=130, command=abrir_no_x, **secundario).pack(side="left")
-    ctk.CTkButton(redes, text="📋 Copiar e abrir o Facebook", width=220, command=copiar_e_abrir_facebook, **secundario).pack(side="left", padx=(6, 0))
+    botao_abrir_no_x = ctk.CTkButton(redes, text="Abrir no X", width=110, command=abrir_no_x, **secundario)
+    botao_abrir_no_x.pack(side="left")
+    botao_postar_no_x = ctk.CTkButton(redes, text="🚀 Postar no X", width=130, command=postar_no_x, **secundario)
+    ctk.CTkButton(redes, text="🔗 Conectar o X", width=140, command=janela_do_x, **secundario).pack(side="left", padx=(6, 0))
+    botao_facebook = ctk.CTkButton(redes, text="🤖 Escrever no Facebook", width=200, command=escrever_no_facebook, **secundario)
+    botao_facebook.pack(side="left", padx=(16, 0))
 
     def atualizar_botoes():
         if linkedin_api.conectado():
             botao_publicar.pack(side="left", padx=(6, 0))
         else:
             botao_publicar.pack_forget()
+        if x_api.conectado():
+            botao_postar_no_x.pack(side="left", padx=(6, 0), after=botao_abrir_no_x)
+        else:
+            botao_postar_no_x.pack_forget()
 
     ajuda = tema.texto_ajuda(dialogo, AJUDA_AUTOMATICO.format(hora=post_automatico.hora(), rota=PELA_ROTA[post_automatico.rota()]) if post_automatico.ligado() else AJUDA,
                              wraplength=960)
@@ -299,7 +427,9 @@ def abrir(root, modal=False):
     atualizar_botoes()
     recarregar()
     refs = {"dialogo": dialogo, "tabela": tabela, "caixa": caixa, "avisos": avisos, "status": status, "ajuda": ajuda, "estado": estado, "botao_publicar": botao_publicar, "marcar": marcar,
-            "copiar_e_abrir": copiar_e_abrir, "abrir_no_x": abrir_no_x, "copiar_e_abrir_facebook": copiar_e_abrir_facebook, "publicar": publicar, "escrever_no_linkedin": escrever_no_linkedin, "botao_robo": botao_robo, "recarregar": recarregar, "guardar": guardar, "mostrar_avisos": mostrar_avisos}
+            "copiar_e_abrir": copiar_e_abrir, "abrir_no_x": abrir_no_x, "copiar_e_abrir_facebook": copiar_e_abrir_facebook, "publicar": publicar,
+            "postar_no_x": postar_no_x, "botao_postar_no_x": botao_postar_no_x, "janela_do_x": janela_do_x, "escrever_no_facebook": escrever_no_facebook,
+            "botao_facebook": botao_facebook, "escrever_no_linkedin": escrever_no_linkedin, "botao_robo": botao_robo, "recarregar": recarregar, "guardar": guardar, "mostrar_avisos": mostrar_avisos}
     if modal:
         tema.exibir_modal(dialogo)
     return refs

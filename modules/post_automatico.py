@@ -1,7 +1,9 @@
 """Publicação do post do dia sem clique: opcional e desligada por padrão. O LinkedIn proíbe automatizar postagens (Termos da API, seção 3.1, item 26, e Contrato do Usuário,
 seção 8.2), e quem liga a chave assume o risco na própria conta: o LinkedIn pode bloquear o app ou restringir o perfil. O post sai pelo robô no Chrome, com o seu login
 (post_navegador), ou pela API oficial, no máximo um por dia, em horário fixo, e só o texto que passou em todas as conferências. O texto chega antes no celular, e dá para
-descartar até a hora marcada."""
+descartar até a hora marcada.
+O post também sai no X, pela API oficial (que o X permite), com a chave própria 'post_x_sozinho': no mesmo horário, com as mesmas
+conferências, uma vez por dia e sem o link da notícia (pela API, post com link custa 13 vezes mais)."""
 import json
 from datetime import datetime, timedelta
 
@@ -13,6 +15,8 @@ import modules.linkedin_api as linkedin_api
 import modules.notificacoes as notificacoes
 import modules.post_linkedin as post_linkedin
 import modules.post_navegador as post_navegador
+import modules.post_redes as post_redes
+import modules.x_api as x_api
 
 NAVEGADOR, API = "Navegador", "API oficial"
 ESPERA_DEPOIS_DO_RASCUNHO = timedelta(hours=1)  # Sempre sobra tempo para ler e descartar, mesmo se o app abrir depois do horário
@@ -41,11 +45,11 @@ def motivos_para_segurar(post):
     graves = [texto for nivel, texto in post_linkedin.conferir(corpo, post) if nivel == post_linkedin.GRAVE]
     return graves + [a for a in json.loads(post["avisos"] or "[]") if a.startswith(post_linkedin.PREFIXO_DO_FATO)]
 
-def _avisar_uma_vez(dia, motivo, titulo, texto):
+def _avisar_uma_vez(dia, motivo, titulo, texto, rede="LinkedIn"):
     chave = f"post_aviso:{motivo}:{dia}"
     if not cand_db.meta_obter(chave):
         cand_db.meta_salvar(chave, cand_db.agora())
-        print_log(f"Post do LinkedIn: {texto}")
+        print_log(f"Post do {rede}: {texto}")
         notificacoes.notificar(titulo, texto, chave=chave)
 
 def _tentar_outra_noticia(post):
@@ -116,3 +120,36 @@ def publicar_o_do_dia(momento=None):
     print_log(f"Post do LinkedIn: publicado sozinho {'pela API oficial' if pela_api else 'pelo robô no Chrome'} ({post['noticia_titulo'][:70]}).")
     notificacoes.notificar("✅ Post publicado no LinkedIn", post["texto"][:300], chave=f"post_publicado:{dia}")
     return post["id"]
+
+def x_ligado(cfg=None):
+    return bool((cfg or config_mgr.get_config()).get("post_x_sozinho"))
+
+def publicar_no_x_o_do_dia(momento=None):
+    """O post de hoje no X, pela API oficial: no horário do post e com as conferências do LinkedIn, com ou sem a chave do LinkedIn. Uma
+    tentativa por dia: erro de rede pode ter publicado. Retorna o id do post no X, ou None."""
+    momento = momento or datetime.now()
+    cfg = config_mgr.get_config()
+    post = cand_db.post_do_dia(momento.date().isoformat())  # O descartado não conta; o publicado no LinkedIn também vai para o X
+    if not (x_ligado(cfg) and post and (post["texto"] or "").strip() and hora(cfg) <= momento.hour < HORA_LIMITE):
+        return None
+    dia = post["dia"]
+    if cand_db.meta_obter(f"post_x:{dia}") or momento - converter_data(post["criado_em"]) < ESPERA_DEPOIS_DO_RASCUNHO:
+        return None
+    if not x_api.conectado():
+        _avisar_uma_vez(dia, "x_sem_login", "⚠ Post de hoje não saiu no X", x_api.NAO_CONECTADO, rede="X")
+        return None
+    if motivos_para_segurar(post):
+        if not _tentar_outra_noticia(post):
+            _avisar_uma_vez(dia, "segurado", "⚠ Post de hoje precisa de você", "O texto não passou nas conferências e ficou como rascunho. Abra o Post do dia para ver o motivo.")
+        return None
+    cand_db.meta_salvar(f"post_x:{dia}", cand_db.agora())
+    resumo = post_redes.texto_para_x(post["texto"], com_link=False)
+    try:
+        id_no_x = x_api.publicar(resumo)
+    except x_api.ErroX as e:
+        _avisar_uma_vez(dia, "erro_x", "⚠ Post de hoje não saiu no X", str(e), rede="X")
+        return None
+    cand_db.meta_salvar(f"post_x_id:{dia}", id_no_x)
+    print_log(f"Post no X: publicado sozinho pela API oficial ({post['noticia_titulo'][:70]}).")
+    notificacoes.notificar("✅ Post publicado no X", resumo, chave=f"post_x_publicado:{dia}")
+    return id_no_x

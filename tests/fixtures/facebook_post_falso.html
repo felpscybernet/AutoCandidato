@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Feed falso do Facebook</title>
+<!-- Imitação simples do feed do Facebook e da caixa 'Criar publicação', feita de memória: o robô nunca é testado na conta real.
+     Parâmetros da URL: cenario=simples (botão 'No que você está pensando, Ana?' e a caixa com o campo editável e o Publicar), voce_publica
+     (a pessoa clica em Publicar 1,5 s depois de o texto parar de mudar), avancar (a caixa tem Avançar, que leva a uma segunda tela sem o
+     campo; a pessoa clica em Publicar 2 s depois), login (tela de entrar; a pessoa entra 2 s depois), nunca_entra (a tela de entrar fica),
+     verificacao (pede para confirmar a identidade), vazio (nem botão nem caixa). -->
+<style>[role="dialog"] { border: 1px solid #999; padding: 12px; margin: 12px; } [contenteditable] { min-height: 60px; border: 1px solid #ccc; }</style>
+</head>
+<body>
+<div id="raiz"></div>
+<script>
+const cenario = new URLSearchParams(location.search).get("cenario") || "simples";
+const raiz = document.getElementById("raiz");
+window.publicados = [];
+window.mexeuNoLogin = false;
+window.textoDaCaixa = () => { const c = document.querySelector('[role="dialog"] [contenteditable]'); return c ? c.innerText : null; };
+window.comentario = () => { const c = document.querySelector('article [contenteditable]'); return c ? c.innerText.trim() : null; };
+
+function abrirCaixa() {
+  const botaoFinal = cenario === "avancar" ? "Avançar" : "Publicar";
+  const janela = document.createElement("div");
+  janela.setAttribute("role", "dialog");
+  janela.setAttribute("aria-label", "Criar publicação");
+  janela.innerHTML = `<h2>Criar publicação</h2><div role="button" aria-label="Fechar">x</div>
+    <div contenteditable="true" role="textbox" aria-label="No que você está pensando, Ana?" data-lexical-editor="true"></div>
+    <div role="button" class="final" aria-label="${botaoFinal}" aria-disabled="true">${botaoFinal}</div>`;
+  document.body.appendChild(janela);
+  const campo = janela.querySelector("[contenteditable]"), botao = janela.querySelector(".final");
+  let agendado = null;
+  campo.addEventListener("input", () => {
+    botao.setAttribute("aria-disabled", campo.innerText.trim() ? "false" : "true");
+    if (cenario === "voce_publica" || cenario === "avancar") {
+      clearTimeout(agendado);  // A pessoa clica 1,5 s depois de o texto parar de mudar, como quem lê antes de publicar
+      agendado = setTimeout(() => botao.click(), 1500);
+    }
+  });
+  janela.querySelector('[aria-label="Fechar"]').addEventListener("click", () => janela.remove());
+  botao.addEventListener("click", () => {
+    if (botao.getAttribute("aria-disabled") === "true") return;
+    const texto = campo.innerText;
+    if (cenario !== "avancar") {
+      window.publicados.push(texto);
+      janela.remove();
+      return;
+    }
+    janela.innerHTML = `<h2>Configurações da publicação</h2><div role="button" aria-label="Voltar">←</div>
+      <div>Quem pode ver sua publicação? Público</div><div role="button" aria-label="Publicar">Publicar</div>`;
+    setTimeout(() => { window.publicados.push(texto); janela.remove(); }, 2000);  // A pessoa confere o público e clica em Publicar
+  });
+}
+
+function feed() {
+  const composer = cenario === "vazio" ? "" : `<div class="composer"><div role="button" tabindex="0"><span>No que você está pensando, Ana?</span></div>
+      <div role="button" tabindex="0">Foto/vídeo</div></div>`;
+  raiz.innerHTML = `<div role="navigation">Página inicial Amigos Marketplace Grupos</div>
+    <div role="main">${composer}
+      <article><h3>Bia</h3><p>Dica: ative a verificação de segurança em duas etapas para não ter a conta bloqueada.</p>
+        <div contenteditable="true" role="textbox" aria-label="Escreva um comentário…"></div></article>
+    </div>`;
+  const pensando = raiz.querySelector('.composer [role="button"]');
+  if (pensando) pensando.addEventListener("click", abrirCaixa);
+}
+
+if (cenario === "verificacao") {
+  raiz.innerHTML = "<h1>Confirme sua identidade</h1><p>Para continuar, mostre que é você.</p>";
+} else if (cenario === "login" || cenario === "nunca_entra") {
+  raiz.innerHTML = `<h2>O Facebook ajuda você a se conectar e compartilhar com as pessoas que fazem parte da sua vida.</h2>
+    <form><input name="email" placeholder="Email ou telefone"><input type="password" name="pass" placeholder="Senha"><button type="button">Entrar</button></form>`;
+  raiz.querySelectorAll("input").forEach(campo => campo.addEventListener("input", () => { window.mexeuNoLogin = true; }));
+  if (cenario === "login") setTimeout(feed, 2000);  // A pessoa entra na conta
+} else {
+  feed();
+}
+</script>
+</body>
+</html>

@@ -148,6 +148,7 @@ def _executar(manual):
                 raise _Adiado()
             resultado["post_id"] = post_linkedin.preparar_do_dia()
             resultado["post_publicado"] = post_automatico.publicar_o_do_dia()  # Só faz algo se você ligou a chave
+            resultado["post_no_x"] = post_automatico.publicar_no_x_o_do_dia()  # Só com o X conectado e a chave do X ligada
         except _Adiado:
             pass  # O post fica para quando o notebook voltar à tomada
         except Exception as e:

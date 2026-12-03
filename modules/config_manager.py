@@ -174,6 +174,8 @@ DEFAULT_CONFIG = {
     "post_publicar_por": "Navegador",        # Navegador: robô no Chrome com o seu login. API oficial: precisa do app de desenvolvedor do LinkedIn
     "linkedin_client_id": "",                # Opcional: API oficial, para publicar com um clique dentro do app
     "linkedin_client_secret": "",
+    "post_x_sozinho": False,                 # Publica o post do dia no X pela API oficial (o X permite), no mesmo horário do LinkedIn
+    "x_client_id": "",                       # Client ID do seu app do X (console.x.com, tipo Native App)
     "curriculo_por_vaga_ativo": False,       # Reordena o currículo para cada vaga, sem criar nada (gera um PDF simples)
     "gmail_oauth_client_id": "",
     "gmail_oauth_client_secret": "",
@@ -371,6 +373,8 @@ SECOES_CONFIG = [
         ("post_palavras_fora", "Assuntos que não entram (separados por vírgula)", "texto", None),
         ("linkedin_client_id", "API oficial (opcional): Client ID do seu app no LinkedIn", "texto", None),
         ("linkedin_client_secret", "API oficial (opcional): Client Secret", "segredo", None),
+        ("post_x_sozinho", "Publicar sozinho no X também, pela API oficial e no mesmo horário (o X permite; cada post usa uns US$ 0,015 dos seus créditos do X)", "bool", None),
+        ("x_client_id", "X: Client ID do seu app no console.x.com (o passo a passo está em Post do dia > 🔗 Conectar o X)", "texto", None),
     ]),
     ("Currículo por vaga", [
         ("curriculo_por_vaga_ativo", "Gerar um currículo para cada vaga: reordena as suas seções, sem criar nada (PDF simples)", "bool", None),
