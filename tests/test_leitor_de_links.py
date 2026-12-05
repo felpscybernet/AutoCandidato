@@ -119,6 +119,13 @@ class TestVagaPeloLink(unittest.TestCase):
         self.assertEqual((resultado["decisao"], resultado["email"]), (vagas.ENVIADA, "vagas@techdf.com.br"))
         self.assertEqual(len(self.smtp.enviados), 1)
 
+    def test_whatsapp_da_pagina_para_o_curriculo_vira_o_contato(self):
+        """30/11/2026: a página pedia 'encaminhem o currículo para: WhatsApp: (61) 9...' e a vaga virou tarefa de link."""
+        pagina = COM_JSON.replace("Enviar currículo para vagas@techdf.com.br", "Encaminhem o currículo para: WhatsApp: (61) 98765-4338")
+        with mock.patch.object(leitor.requests, "get", return_value=_Resposta(pagina, url="https://empresa.gupy.io/jobs/1")):
+            resultado, = vagas.processar_mensagem("https://empresa.gupy.io/jobs/1", origem="Rainha")
+        self.assertEqual((resultado["decisao"], resultado["whatsapp"], resultado["contato_origem"]), (vagas.VIA_WHATSAPP, "61987654338", vagas.DA_PAGINA))
+
     def test_pagina_fora_do_ar_continua_como_tarefa(self):
         with mock.patch.object(leitor.requests, "get", side_effect=requests.ConnectionError("sem rede")):
             resultado, = vagas.processar_mensagem(LINK, origem="Josiel")

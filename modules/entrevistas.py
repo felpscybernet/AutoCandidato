@@ -15,6 +15,9 @@ _DIA_DA_SEMANA = re.compile(r"\b(segunda|terca|quarta|quinta|sexta|sabado|doming
 # Hora: "14h", "8h30", "9:30" ou "às 9". Número solto (salário, escala 12x36, "44 horas") não é hora.
 _HORA = re.compile(r"(?P<prefixo>\b(?:as|a partir das)\s+)?\b(?P<h>\d{1,2})\s*(?P<sep>h|:|horas\b)?\s*(?P<m>\d{2})?(?!\d)(?!\s*/)")
 JANELA_DA_ENTREVISTA = 100  # Caracteres depois de 'entrevista' onde costumam estar o dia e a hora dela
+# Convite em duas mensagens ('Amanhã você pode vir aqui?' e, 2 minutos depois, 'Pode vir as 8h?', em 03/12/2026): a parte que chegou
+# primeiro espera a outra por este tempo
+HORAS_PARA_JUNTAR = 3
 _FIM_DA_FRASE = re.compile(r"[.!?](?=\s|$)|\n")
 
 
@@ -82,22 +85,41 @@ def _sugerir_data(texto, agora=None):
             break
     return dia, hora
 
+def _juntar_com_a_anterior(candidatura_id, dia, hora, recebida_em):
+    """Só o dia ou só a hora: junta com a parte que veio numa mensagem anterior da mesma candidatura (até HORAS_PARA_JUNTAR horas antes)
+    ou guarda esta parte esperando a outra. Com dia e hora na mesma mensagem (ou sem nenhum dos dois), nada muda."""
+    if bool(dia) == bool(hora):
+        return dia, hora
+    chave = f"entrevista_parcial:{candidatura_id}"
+    guardada = (cand_db.meta_obter(chave) or "").split("|")
+    if len(guardada) == 3 and guardada[0] >= f"{recebida_em - timedelta(hours=HORAS_PARA_JUNTAR):%Y-%m-%d %H:%M:%S}":
+        dia = dia or (date.fromisoformat(guardada[1]) if guardada[1] else None)
+        hora = hora or (time.fromisoformat(guardada[2]) if guardada[2] else None)
+    cand_db.meta_salvar(chave, "" if dia and hora else
+                        f"{recebida_em:%Y-%m-%d %H:%M:%S}|{dia.isoformat() if dia else ''}|{hora.strftime('%H:%M') if hora else ''}")
+    return dia, hora
+
 def sugerir_entrevista(candidatura_id, texto, recebida_em=None, remetente=""):
-    """Resposta de entrevista com dia e hora escritos: cria a entrevista 'A confirmar' (se ainda não houver uma marcada).
-    Retorna a entrevista criada ou None."""
-    dia, hora = sugerir_data(texto, recebida_em)
+    """Resposta de entrevista com dia e hora escritos (na mesma mensagem ou em duas seguidas): cria a entrevista 'A confirmar' (se ainda
+    não houver uma marcada para depois). Retorna a entrevista criada ou None."""
+    recebida_em = recebida_em or datetime.now()
+    dia, hora = _juntar_com_a_anterior(candidatura_id, *sugerir_data(texto, recebida_em), recebida_em)
     if not (dia and hora):
         return None
     data_hora = datetime.combine(dia, hora)
-    if data_hora < (recebida_em or datetime.now()):
+    if data_hora < recebida_em:
         return None
+    referencia = recebida_em.strftime("%Y-%m-%d %H:%M")  # A que já passou não trava a nova (em 03/12/2026, a 'A confirmar' de 26/11 travava)
     marcadas = [e for e in cand_db.entrevistas_da_candidatura(candidatura_id)
-                if e["status"] in (cand_db.ENTREVISTA_AGENDADA, cand_db.ENTREVISTA_A_CONFIRMAR)]
+                if e["status"] in (cand_db.ENTREVISTA_AGENDADA, cand_db.ENTREVISTA_A_CONFIRMAR) and (e["data_hora"] or "") >= referencia]
     if marcadas:
         return None
     observacoes = f"Sugerida pela resposta de {remetente or 'recrutador'}. Confira o dia, a hora e o local e confirme."
+    # A sugestão antiga que já passou sem ser confirmada vira esta: sem duas 'A confirmar' na mesma candidatura
+    antiga = next((e["id"] for e in cand_db.entrevistas_da_candidatura(candidatura_id)
+                   if e["status"] == cand_db.ENTREVISTA_A_CONFIRMAR and (e["data_hora"] or "") < referencia), None)
     entrevista_id = cand_db.agendar_entrevista(candidatura_id, data_hora, observacoes=observacoes,
-                                               status=cand_db.ENTREVISTA_A_CONFIRMAR)
+                                               status=cand_db.ENTREVISTA_A_CONFIRMAR, entrevista_id=antiga)
     print_log(f"Entrevista sugerida para {data_hora:%d/%m/%Y %H:%M} (confirme em Candidaturas).")
     return {"id": entrevista_id, "data_hora": data_hora}
 

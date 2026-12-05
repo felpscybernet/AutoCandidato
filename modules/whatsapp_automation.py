@@ -38,6 +38,7 @@ MAX_SUBIDAS_HISTORICO = 150  # Cada subida até o topo da conversa traz as mensa
 SUBIDAS_SEM_NOVIDADE = 4  # Subiu e nada novo apareceu algumas vezes: é o começo da conversa (ou do que o WhatsApp Web guarda)
 ESPERA_HISTORICO_SEG = 2.5
 TEMPO_MAX_FOTO_ANTIGA_SEG = 8
+MINUTOS_FOTO_PRESA = 15  # Foto da conversa principal ainda borrada depois disso: uma linha de diagnóstico no log (uma vez por foto)
 MAX_ANTIGAS_POR_CICLO = 3  # As mensagens antigas vão para a análise aos poucos, e o resto do monitor continua rodando
 TEMPO_MAX_ABRIR_CONVERSA_SEG = 60
 TEMPO_MAX_CARREGAR_CONVERSA_SEG = 8  # Logo depois de abrir o Chrome, as mensagens antigas demoram a aparecer
@@ -129,6 +130,8 @@ for (const el of document.querySelectorAll('#main [data-id]')) {
 }
 return resultado;
 """
+# Para o diagnóstico da foto presa: a página está visível e com foco? (minimizada, ela fica 'hidden' e o WhatsApp Web não baixa as fotos)
+_JS_ESTADO_DA_PAGINA = "return document.visibilityState + (document.hasFocus() ? ', com foco' : ', sem foco');"
 # Canário: ao abrir o WhatsApp Web, as partes da página que o app usa estão lá? Só lê, nada clica
 _JS_CANARIO = r"""
 const visivel = e => !!e && e.getClientRects().length > 0;
@@ -807,6 +810,8 @@ class MonitorWhatsApp:
         self._vistas = set()
         self._avisos = set()
         self._esperas_imagem = {}
+        self._fotos_presas = {}  # Conversa principal: message_id -> quando a foto foi vista ainda borrada (time.monotonic)
+        self._fotos_avisadas = set()  # Fotos presas que já foram para o log
         self._primeira_leitura = True
         self._nomes_proprios = _nomes_do_dono() | _nomes_aprendidos()  # "Filipe": o seu nome como aparece nas suas mensagens
         self.ao_responder = ao_responder  # ao_responder(candidatura, texto, data, message_id): resposta de recrutador
@@ -1222,8 +1227,7 @@ class MonitorWhatsApp:
             if self.ja_processada(message_id) or data is None or data < limite:
                 self._vistas.add(message_id)  # Já processada ou antiga demais
                 continue
-            if com_imagens and m.get("imagem_carregando") and self._esperas_imagem.get(message_id, 0) < 3:
-                self._esperas_imagem[message_id] = self._esperas_imagem.get(message_id, 0) + 1
+            if com_imagens and m.get("imagem_carregando") and self._esperar_a_foto(message_id, principal, data, conversa):
                 continue  # A imagem ainda está baixando; tenta no próximo ciclo
             so_com_voce = bool(remetente) and (_normalizar(remetente) == _normalizar(conversa) or bool(
                 normalizar_telefone(remetente) and mesmo_numero(normalizar_telefone(remetente), normalizar_telefone(conversa))))
@@ -1247,10 +1251,35 @@ class MonitorWhatsApp:
             else:
                 imagem_b64, mime_type = self._baixar_imagem(m["imagem"]) if com_imagens and m.get("imagem") else (None, None)
             self._vistas.add(message_id)
+            presa_desde = self._fotos_presas.pop(message_id, None)
+            if imagem_b64 and presa_desde is not None and time.monotonic() - presa_desde >= MINUTOS_FOTO_PRESA * 60:
+                print_log(f"WhatsApp: a foto de '{conversa}' ({data:%d/%m %H:%M}) baixou depois de {int((time.monotonic() - presa_desde) // 60)} minutos.")
             self._entregar(Mensagem(message_id, texto.strip(), data, remetente or conversa, conversa, imagem_b64, mime_type or "image/jpeg", principal))
         if de_outra_pessoa:
             print_log(f"WhatsApp: {de_outra_pessoa} mensagem(ns) com o nome de outra pessoa apareceram na conversa '{conversa}' e ficaram de fora "
                       "(a janela estava em outra conversa?). O texto delas não foi lido.")
+
+    def _esperar_a_foto(self, message_id, principal, data, conversa):
+        """A foto ainda é a miniatura borrada. True: a mensagem espera o próximo ciclo. Numa outra conversa, depois de 3 ciclos ela segue sem
+        a foto, como sempre. Na conversa principal ela espera a foto o tempo que for: até a 5.0.2, depois de 3 ciclos ela era marcada como
+        analisada sem a foto e a vaga nunca era lida (com a janela minimizada, o WhatsApp Web pode levar horas para baixar a foto). Passando
+        de MINUTOS_FOTO_PRESA, uma linha de diagnóstico vai para o log, uma vez por foto."""
+        esperas = self._esperas_imagem[message_id] = self._esperas_imagem.get(message_id, 0) + 1
+        if not principal:
+            return esperas <= 3
+        desde = self._fotos_presas.setdefault(message_id, time.monotonic())
+        if message_id not in self._fotos_avisadas and time.monotonic() - desde >= MINUTOS_FOTO_PRESA * 60:
+            self._fotos_avisadas.add(message_id)
+            print_log(f"WhatsApp (diagnóstico da foto): uma foto de '{conversa}'" + (f" ({data:%d/%m %H:%M})" if data else "")
+                      + f" está há {MINUTOS_FOTO_PRESA} minutos sem baixar (página {self._estado_da_pagina()}" + (", janela minimizada" if self.minimizar else "")
+                      + "). Ela não foi marcada como lida: o app lê a vaga quando a foto baixar.")
+        return True
+
+    def _estado_da_pagina(self):
+        try:
+            return self.driver.execute_script(_JS_ESTADO_DA_PAGINA) or "?"
+        except Exception:
+            return "?"
 
     def _primeiros_nomes(self):
         return {nome.split()[0] for nome in self._nomes_proprios if nome}
@@ -1360,7 +1389,8 @@ class MonitorWhatsApp:
         """Dali para cima não há mensagem nova: a do topo já foi vista ou analisada, ou é antiga demais."""
         if data is None:
             data = interpretar_meta(m.get("meta"))[0]
-        return m.get("id") in self._vistas or self.ja_processada(m.get("id")) or (data is not None and data < limite)
+        return (m.get("id") in self._vistas or self.ja_processada(m.get("id")) or (data is not None and data < limite)
+                or self._esperas_imagem.get(m.get("id"), 0) > 3)  # Foto presa que já foi vista: não precisa subir a conversa por ela
 
     def _juntar_subindo(self, mensagens, chegou):
         """Sobe a conversa juntando as mensagens de cada tela: o WhatsApp Web só deixa na página as que estão perto da tela, e as de baixo

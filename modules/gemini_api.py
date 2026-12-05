@@ -19,6 +19,9 @@ STATUS_TEMPORARIOS = {429, 500, 502, 503, 504}  # Sobrecarga ou limite de uso: v
 MAX_TENTATIVAS = 8           # Erros 503 chegam rápido; quem limita de fato é o tempo total
 TEMPO_MAXIMO_TOTAL = 90      # Segundos somando todas as tentativas
 TIMEOUT_TENTATIVA = 30       # Nenhuma tentativa espera mais que isso (tarefas longas: 45 s)
+# Todos sobrecarregados: espera isso e tenta de novo os que deram 503, se ainda houver tempo. Em 03/12/2026 os cinco deram 503 em 35 s e o
+# app desistia com quase um minuto sobrando; a sobrecarga costuma passar em segundos (um 503 e, 2 s depois, outro modelo respondia)
+ESPERA_PARA_REPETIR = 5
 # Quanto tempo evitar um modelo que falhou: cota esgotada (429) dura bem mais que uma sobrecarga (503)
 PAUSA_APOS_FALHA = {"cota": 15 * 60, "sobrecarga": 2 * 60, "demora": 3 * 60, "aposentado": 24 * 3600}
 
@@ -113,8 +116,15 @@ def _gerar(parts, generation_config=None, timeout=60, api_key=None, modelo=None)
     fila = _fila_de_modelos(principal)
     limite_por_tentativa = min(timeout, 45 if timeout > 90 else TIMEOUT_TENTATIVA)
     principal_aposentado, ultimo_erro, tentativas, inicio = False, "", 0, time.monotonic()
+    repetir = []  # Os que deram sobrecarga: voltam depois de uma espera curta (cota esgotada e demora não voltam)
 
-    while fila and tentativas < MAX_TENTATIVAS and time.monotonic() - inicio < TEMPO_MAXIMO_TOTAL:
+    while tentativas < MAX_TENTATIVAS and time.monotonic() - inicio < TEMPO_MAXIMO_TOTAL:
+        if not fila:
+            if not repetir or time.monotonic() - inicio + ESPERA_PARA_REPETIR >= TEMPO_MAXIMO_TOTAL:
+                break
+            print_log(f"Gemini: todos os modelos estão sobrecarregados. Tentando de novo em {ESPERA_PARA_REPETIR} segundos...")
+            time.sleep(ESPERA_PARA_REPETIR)
+            fila, repetir = repetir, []
         atual = fila.pop(0)
         tentativas += 1
         try:
@@ -153,6 +163,8 @@ def _gerar(parts, generation_config=None, timeout=60, api_key=None, modelo=None)
         if resposta.status_code in STATUS_TEMPORARIOS:
             cota = resposta.status_code == 429
             _pausar(atual, "cota" if cota else "sobrecarga")
+            if not cota:
+                repetir.append(atual)
             ultimo_erro = (f"o modelo '{atual}' atingiu o limite de uso gratuito (HTTP 429)" if cota
                            else f"o modelo '{atual}' está sobrecarregado (HTTP {resposta.status_code})")
             print_log(f"Gemini: {ultimo_erro}. Tentando outro modelo...")

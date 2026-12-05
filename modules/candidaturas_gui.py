@@ -583,11 +583,16 @@ def abrir_entrevista(candidatura_id, modal=True):
     dialogo = tema.criar_dialogo(_refs["root"], f"Entrevista — {nome}", 560, 520)
     dialogo.grid_columnconfigure(1, weight=1)
     data_atual = datetime.strptime(existente["data_hora"], "%Y-%m-%d %H:%M") if existente else None
-    campos = {"data": StringVar(dialogo, value=f"{data_atual:%d/%m/%Y}" if data_atual else ""),
-              "hora": StringVar(dialogo, value=f"{data_atual:%H:%M}" if data_atual else ""),
-              "modalidade": StringVar(dialogo, value=existente["modalidade"] if existente else MODALIDADES[0]),
-              "local": StringVar(dialogo, value=existente["local"] if existente else "")}
-    aviso = ("Sugerida a partir da resposta do recrutador: confira e salve para confirmar."
+    # A que já passou não vem preenchida nem pede confirmação: em 03/12/2026 a 'A confirmar' de 26/11 abria no lugar da nova, de 04/12
+    passou = bool(data_atual and data_atual < datetime.now())
+    atual = None if passou else existente
+    campos = {"data": StringVar(dialogo, value=f"{data_atual:%d/%m/%Y}" if atual else ""),
+              "hora": StringVar(dialogo, value=f"{data_atual:%H:%M}" if atual else ""),
+              "modalidade": StringVar(dialogo, value=atual["modalidade"] if atual else MODALIDADES[0]),
+              "local": StringVar(dialogo, value=atual["local"] if atual else "")}
+    aviso = (f"A entrevista de {data_atual:%d/%m às %H:%M} já passou: marque Já fiz ou Cancelada, lá embaixo. Se marcaram outra, "
+             "preencha a data e a hora da nova e salve." if passou else
+             "Sugerida a partir da resposta do recrutador: confira e salve para confirmar."
              if existente and existente["status"] == cand_db.ENTREVISTA_A_CONFIRMAR else
              "Você recebe um aviso na tela antes da entrevista (Configurações > Tipos de vaga).")
     tema.texto_ajuda(dialogo, f"{c['vaga'] or 'Vaga'}" + (f" — {c['empresa']}" if c["empresa"] else "") + f"\n{aviso}",
@@ -600,7 +605,7 @@ def abrir_entrevista(candidatura_id, modal=True):
     ctk.CTkSegmentedButton(dialogo, values=list(MODALIDADES), variable=campos["modalidade"]).grid(row=4, column=1, sticky="w", pady=5)
     ctk.CTkLabel(dialogo, text="Observações", anchor="nw").grid(row=5, column=0, sticky="nw", padx=(16, 8), pady=5)
     observacoes = ctk.CTkTextbox(dialogo, height=90, wrap="word")
-    observacoes.insert("1.0", existente["observacoes"] if existente else "")
+    observacoes.insert("1.0", atual["observacoes"] if atual else "")
     observacoes.grid(row=5, column=1, sticky="ew", padx=(0, 16), pady=5)
 
     def salvar():
@@ -608,9 +613,11 @@ def abrir_entrevista(candidatura_id, modal=True):
         if not data_hora:
             messagebox.showwarning("Entrevista", "Informe a data (ex.: 31/10/2026) e a hora (ex.: 14:30).", parent=dialogo)
             return False
+        # A sugestão que passou vira a nova; a entrevista marcada que passou fica no histórico, e a nova é outra
+        reaproveitar = existente and not (passou and existente["status"] == cand_db.ENTREVISTA_AGENDADA)
         entrevista_id = cand_db.agendar_entrevista(candidatura_id, data_hora, campos["local"].get().strip(), campos["modalidade"].get(),
                                                    observacoes.get("1.0", END).strip(), cand_db.ENTREVISTA_AGENDADA,
-                                                   existente["id"] if existente else None)
+                                                   existente["id"] if reaproveitar else None)
         link = agenda.entrevista_confirmada(entrevista_id, cand_db.obter(candidatura_id))  # Link do Google Agenda e .ics para o celular
         # Avança o funil para "Entrevista" sem voltar atrás (uma proposta já recebida continua proposta)
         cand_db.alterar_status(candidatura_id, cand_db.ENTREVISTA, automatico=True, descricao="entrevista marcada")
@@ -627,7 +634,7 @@ def abrir_entrevista(candidatura_id, modal=True):
         dialogo.destroy()
 
     responder = None
-    if existente and existente["status"] == cand_db.ENTREVISTA_A_CONFIRMAR and (
+    if atual and atual["status"] == cand_db.ENTREVISTA_A_CONFIRMAR and (
             c["destinatario"].startswith(cand_db.PREFIXO_WHATSAPP) or cand_db.canal_por_email(c["destinatario"])):
         def responder():
             """A resposta pronta 'Confirmar presença' já vem escolhida, com o dia e a hora: quando você envia, a entrevista fica marcada."""

@@ -377,10 +377,17 @@ def completar_pelo_link(vaga):
     if not pagina:
         return vaga
     emails = [e for e in extrair_emails(pagina["descricao"]) if not email_mgr.esta_bloqueado(e)]
+    email = vaga.get("email") or (emails[0] if len(emails) == 1 else "")
+    # Sem e-mail, o celular que a página pede para o currículo (30/11/2026: 'encaminhem o currículo para: WhatsApp: (61) 9...' virou
+    # tarefa de link). Só com 'currículo' no texto ('atendimento via WhatsApp' é tarefa do cargo, e o número seria o da loja) e só com um
+    # único celular: com dois, o app não adivinha qual é o do recrutador
+    pede_o_curriculo_no_whatsapp = _pede_whatsapp(pagina["descricao"]) and "curriculo" in remover_acentos(pagina["descricao"]).lower()
+    celulares = [] if email or not pede_o_curriculo_no_whatsapp else [t for t in extrair_telefones(pagina["descricao"]) if len(t) == 11 and t[2] == "9"]
+    whatsapp = vaga.get("whatsapp") or (celulares[0] if len(celulares) == 1 else "")
     return {**vaga, "cargo": vaga.get("cargo") or pagina["cargo"], "empresa": vaga.get("empresa") or pagina["empresa"],
             "local": vaga.get("local") or pagina["local"], "link": link_canonico(pagina["link"]),
-            "email": vaga.get("email") or (emails[0] if len(emails) == 1 else ""), "publicada": pagina["publicada"], "prazo_site": pagina["prazo"],
-            "contato_origem": vaga.get("contato_origem") or (DA_PAGINA if not vaga.get("email") and len(emails) == 1 else ""),
+            "email": email, "whatsapp": whatsapp, "publicada": pagina["publicada"], "prazo_site": pagina["prazo"],
+            "contato_origem": vaga.get("contato_origem") or (DA_PAGINA if email or whatsapp else ""),
             "texto": f"{vaga.get('texto') or ''}\n{pagina['cargo']}\n{pagina['descricao']}".strip(), "pagina_lida": True}
 
 ADIADA = "adiada"  # A IA não respondeu e o anúncio está na foto: a leitura fica para depois (ver reler_fotos_guardadas)
@@ -967,14 +974,19 @@ def registrar_vaga_do_linkedin(cargo, empresa, local, link):
     return {**vaga, "id": vaga_id, "compatibilidade": nota, "decisao": decisao, "motivo": motivo, "origem": "LinkedIn"}
 
 def registrar_vaga_de_site(vaga, nota):
-    """Vaga lida num site de vagas ou num alerta: quem se inscreve por lá é você. Com um e-mail no anúncio, ela espera o seu 'Enviar agora'."""
+    """Vaga lida num site de vagas ou num alerta: quem se inscreve por lá é você. Com um e-mail ou um WhatsApp para o currículo no anúncio,
+    ela espera o seu 'Enviar agora'."""
     dados = dados_do_anuncio(vaga)
     prioridade, fatores = prioridade_vagas.calcular({**vaga, **dados}, nota)
     if vaga.get("email"):
         decisao, motivo = AGUARDANDO, f"Veio de {vaga['origem']}, com e-mail no anúncio: revise e clique em 'Enviar agora'."
+    elif vaga.get("whatsapp"):  # Como a vaga do grupo que pede o currículo pelo WhatsApp: entra na fila de revisão
+        decisao, motivo = VIA_WHATSAPP, (f"Veio de {vaga['origem']}: o anúncio pede o currículo pelo WhatsApp {formatar_telefone(vaga['whatsapp'])}. "
+                                         "Revise e clique em 'Enviar agora'.")
     else:
         decisao, motivo = INSCRICAO_LINK, f"Inscrição em {cand_db.dominio_do_link(vaga['link'])}: abra, inscreva-se e marque como feita."
     vaga_id = cand_db.registrar_vaga_recebida(origem=vaga["origem"], cargo=vaga.get("cargo"), empresa=vaga.get("empresa"), local=vaga.get("local"), email=vaga.get("email"),
+                                              whatsapp=vaga.get("whatsapp") or "", contato_origem=vaga.get("contato_origem") or "",
                                               link=vaga["link"], texto=vaga["texto"], compatibilidade=nota, decisao=decisao, motivo=motivo, categoria=vaga.get("categoria"),
                                               prioridade=prioridade, fatores_prioridade=fatores, **dados)
     print_log(f"Vaga '{vaga.get('cargo') or 'sem título'}' ({vaga['origem']}): {decisao}. Prioridade {prioridade}.")
@@ -1130,9 +1142,10 @@ def _enviar_revisado(vaga_id, vaga, assunto, corpo, modelo_log):
                                     motivo=motivo + (" (revisado por você)" if decisao == ENVIADA else ""))
     return decisao == ENVIADA, motivo
 
-def concluir_tarefa(vaga_id, comprovante=""):
+def concluir_tarefa(vaga_id, comprovante="", motivo=None):
     """Você fez a inscrição pelo link ou entregou o currículo pessoalmente: a vaga entra no funil (sem follow-up por
-    e-mail) e passa a 'Enviada'. O protocolo da inscrição, se você anotou, fica como comprovante. Retorna (sucesso, detalhe)."""
+    e-mail) e passa a 'Enviada'. O protocolo da inscrição, se você anotou, fica como comprovante. motivo: quando não foi você que
+    marcou (o convite do recrutador mostrou que a inscrição foi feita). Retorna (sucesso, detalhe)."""
     vaga = cand_db.obter_vaga_recebida(vaga_id)
     if not vaga:
         return False, "Vaga não encontrada."
@@ -1148,8 +1161,8 @@ def concluir_tarefa(vaga_id, comprovante=""):
         followup_desativado=True, categoria=vaga["categoria"])
     registro.guardar_envio(candidatura_id, "Inscrição pelo link" if canal == "link" else "Entrega pessoal", cand_db.dominio_do_link(vaga["link"]) or vaga["endereco"],
                            anuncio=vaga["texto"], imagem=vaga["anuncio_imagem"], link=vaga["link"])
-    motivo = ("Inscrição feita pelo link (marcada por você)." if canal == "link"
-              else "Currículo entregue pessoalmente (marcado por você).")
+    motivo = motivo or ("Inscrição feita pelo link (marcada por você)." if canal == "link"
+                        else "Currículo entregue pessoalmente (marcado por você).")
     cand_db.atualizar_vaga_recebida(vaga_id, decisao=ENVIADA, motivo=motivo, candidatura_id=candidatura_id)
     if linha_unica(comprovante):
         cand_db.atualizar(candidatura_id, comprovante=linha_unica(comprovante)[:300])

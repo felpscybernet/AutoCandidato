@@ -285,6 +285,27 @@ class TestLeituraDasFontes(_ComAmbiente):
         vaga, = cand_db.listar_vagas_recebidas()
         self.assertEqual((vaga["decisao"], vaga["email"]), (vagas.AGUARDANDO, "rh@hstern.com.br"))
 
+    def _decisao_com(self, trecho):
+        pagina = _pagina_da_vaga().replace("Salário R$ 1.900,00.", trecho)
+        self._ler({LISTA_VAGAS: PAGINA_VAGAS, "https://www.vagas.com.br/vagas/v1/auxiliar-administrativo": pagina})
+        vaga, = cand_db.listar_vagas_recebidas()
+        return vaga["decisao"], vaga["whatsapp"], vaga["contato_origem"]
+
+    def test_com_whatsapp_para_o_curriculo_espera_o_seu_clique(self):
+        """30/11/2026: um anúncio do InfoJobs pedia o currículo pelo WhatsApp e virou 'Inscrição pelo link'."""
+        self.assertEqual(self._decisao_com("Interessados, encaminhem o currículo para: WhatsApp: (61) 98765-4338."),
+                         (vagas.VIA_WHATSAPP, "61987654338", vagas.DA_PAGINA))
+
+    def test_telefone_de_duvidas_continua_pelo_link(self):
+        self.assertEqual(self._decisao_com("Dúvidas: (61) 98765-4380.")[:2], (vagas.INSCRICAO_LINK, ""))
+
+    def test_whatsapp_como_tarefa_do_cargo_nao_e_o_contato(self):
+        """Muitos anúncios falam de 'atendimento via WhatsApp': o número da loja não é para mandar currículo."""
+        self.assertEqual(self._decisao_com("Atendimento aos clientes pelo WhatsApp da loja: (61) 98765-4380.")[:2], (vagas.INSCRICAO_LINK, ""))
+
+    def test_com_dois_celulares_o_app_nao_adivinha_qual_e_o_do_recrutador(self):
+        self.assertEqual(self._decisao_com("Currículo pelo WhatsApp: (61) 98765-4338 ou (61) 98765-4339.")[:2], (vagas.INSCRICAO_LINK, ""))
+
     def test_limite_por_passada_em_rodizio(self):
         config_mgr._current_config.update(fontes_max_por_ciclo=2)
         novas = self._ler({LISTA_VAGAS: PAGINA_VAGAS, "https://www.vagas.com.br/vagas/v1/auxiliar-administrativo": _pagina_da_vaga(),

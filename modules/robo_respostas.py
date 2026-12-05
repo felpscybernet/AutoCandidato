@@ -53,6 +53,22 @@ _COMPROMISSO = re.compile(r"\b(?:confirmo|confirmad[oa]s?|aceito|aceitamos|aceit
                           r"comeco (?:amanha|hoje|segunda|terca|quarta|quinta|sexta|sabado|domingo))\b")
 _LINK = re.compile(r"https?://\S+|www\.\S+", re.I)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+# O robô não sabe o que você fez fora da conversa: em 26/11/2026 saíram sozinhas 'Já acessei o link e ingressei no grupo' e 'Já estou
+# acessando o link enviado para realizar o preenchimento do formulário'. Que o currículo foi, o app sabe: 'já enviei meu currículo' pode.
+_TAREFA = (r"(?:o |a |os |as |no |na |meu |minha )?(?:link|formulario|cadastro|questionario|testes?|prova|avaliacao|disc|grupo|plataforma|site|"
+           r"documentos?|inscricao|pesquisa|etapa)")
+_JA_FEZ = re.compile(r"\b(?:ja (?:acessei|preenchi|entrei|ingressei|cadastrei|me cadastrei|baixei|instalei|agendei|liguei|"
+                     r"(?:enviei|mandei)(?! (?:o |meu |o meu )?(?:curriculo|cv)\b)|(?:fiz|realizei|respondi|conclui|finalizei) " + _TAREFA + r")"
+                     r"|ingressei|entrei n[oa] grupo|acessei o link|preenchi o (?:formulario|cadastro)"
+                     r"|ja estou (?:acessando|preenchendo|fazendo|realizando|entrando|respondendo|enviando|mandando)"
+                     r"|acabei de (?:acessar|preencher|realizar|fazer|entrar|responder|enviar|mandar))\b")
+# Carro, moto, CNH ou transporte próprio: o robô não sabe se você tem (comparado sem acentos). Em 03/12/2026, num teste com uma mensagem
+# real que perguntava 'possui meio de locomoção?', a IA escreveu 'tenho meio de locomoção próprio' sem isso nos seus dados nem no currículo
+_VEICULO = (r"(?:cnh|carteira de (?:motorista|habilitacao)|habilitad[oa]|habilitacao|carros?|motos?|motocicletas?|veiculos?|locomocao|"
+            r"transporte proprio|conducao propria)\b")
+_DIZ_DO_VEICULO = re.compile(r"\b(?:tenho|possuo|disponho de|conto com|sou)\b[^.!?;\n]{0,40}?\b" + _VEICULO
+                             + r"|\b(?:locomocao|transporte|conducao) propri[ao]\b")
+_VEICULO_NOS_FATOS = re.compile(r"\b(?:cnh|habilita\w*|carros?|motos?|motocicletas?|veiculos?|locomocao|transporte|conducao)\b")
 # O que só encerra a conversa (comparado sem acentos). Em 12/11/2026, o 'Por nada' da recrutadora virou 'a resposta está pronta', sem resposta
 _ENCERRAMENTO = re.compile(r"\b(?:por nada|de nada|nada|disponha|imagina|magina|que isso|nos que agradecemos|eu que agradeco|"
                            r"muito obrigad[oa]s?|obrigad[oa]s?|obg|vlw|valeu|ok|okay|okey|certo|beleza|blz|combinado|perfeito|otimo|show|"
@@ -174,12 +190,18 @@ def montar_pedido(canal, candidatura, mensagem, de, assunto, dados_perfil, curri
             f"Regras:\n- {camada_ia.AVISO_DE_CONTEUDO_EXTERNO}\n"
             f"- Use só os fatos de 'Dados de {primeiro}' e do currículo. Nunca invente experiência, curso, documento, endereço, idade, valor, "
             "data, horário ou link.\n"
+            f"- Nunca diga que {primeiro} já fez algo que a conversa não mostra (acessou um link, entrou num grupo, preencheu um formulário, fez "
+            "um teste, mandou documentos): diga que vai fazer.\n"
             f"- Nunca confirme nem aceite entrevista, horário, salário, proposta ou data de início, e nunca recuse nada: essas decisões são de "
             f"{primeiro}. Escreva em 'precisa_de_voce' o que {primeiro} precisa decidir ou responder.\n"
             "- Pergunta sem resposta nos fatos: não responda essa parte, nem com rodeio (por exemplo, pretensão salarial não informada: não "
-            "fale de salário nem de negociação), e diga em 'precisa_de_voce' o que falta.\n"
-            "- Convite para entrevista, teste ou dinâmica: agradeça, diga que tem interesse e que vai ver a agenda e retornar em seguida "
-            f"(categoria 'entrevista'). Não use 'confirmo', 'confirmado' nem 'aceito': quem confirma é {primeiro}.\n"
+            "fale de salário nem de negociação; carro, moto, CNH ou transporte que não estão nos fatos: não diga que tem nem que não tem), e "
+            "diga em 'precisa_de_voce' o que falta.\n"
+            "- Convite para entrevista, teste ou dinâmica com data, horário ou opções para escolher: agradeça, diga que tem interesse e que vai "
+            f"ver a agenda e retornar em seguida (categoria 'entrevista'). Não use 'confirmo', 'confirmado' nem 'aceito': quem confirma é {primeiro}.\n"
+            f"- Se o recrutador só quer saber se {primeiro} tem interesse ou quer participar do processo seletivo, sem data, horário ou opção para "
+            "escolher: diga que tem interesse, sim (sem 'confirmo'), e que fica no aguardo das informações (categoria 'entrevista'). Não diga que "
+            "vai ver a agenda nem que vai retornar: o próximo passo é do recrutador. Deixe 'precisa_de_voce' vazio.\n"
             "- Pedido de documentos (RG, CPF, carteira de trabalho, comprovante, dados bancários) ou de um áudio ou vídeo se apresentando: diga "
             "que vai mandar em seguida, sem escrever nenhum dado (categoria 'documentos'), e escreva em 'precisa_de_voce' o que mandar.\n"
             "- Pedido do currículo (de novo, em PDF ou atualizado): diga que segue em anexo e marque anexar_curriculo. O app anexa o "
@@ -230,9 +252,17 @@ def problemas_da_resposta(texto, canal, fatos, mensagem=""):
         problemas.append("a resposta ficou longa demais")
     if re.search(r"\{[A-Za-z_]+\}", texto):
         problemas.append("ficou um campo sem preencher")
-    compromisso = _COMPROMISSO.search(remover_acentos(texto).lower())
+    limpo = remover_acentos(texto).lower()
+    compromisso = _COMPROMISSO.search(limpo)
     if compromisso:
         problemas.append(f"parece confirmar ou aceitar algo ('{compromisso.group(0)}')")
+    ja_fez = _JA_FEZ.search(limpo)
+    if ja_fez:
+        problemas.append(f"diz que você já fez algo que o robô não tem como saber ('{ja_fez.group(0)}')")
+    veiculo = _DIZ_DO_VEICULO.search(limpo)
+    if veiculo and not _VEICULO_NOS_FATOS.search(remover_acentos(fatos or "").lower()):
+        problemas.append(f"fala de carro, CNH ou transporte, e isso não está nos seus dados nem no currículo ('{veiculo.group(0)}'): se for "
+                         "verdade, escreva em 'Mais sobre você para o robô', nas Configurações")
     permitidos = set(re.findall(r"\d+", fatos)) | set(re.findall(r"\d+", mensagem or ""))
     estranhos = list(dict.fromkeys(n for n in re.findall(r"\d+", texto) if n not in permitidos))
     if estranhos:

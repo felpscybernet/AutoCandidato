@@ -332,7 +332,7 @@ modules/
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
 ├── versao_nova.py           # Aviso de versão nova no programa instalado (só lê o número da versão no GitHub)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 1767 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 1825 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar
 instalador/                  # Script do Inno Setup: instala sem administrador e não apaga dados ao desinstalar

@@ -4,8 +4,9 @@ em lugar nenhum, olha só a prévia da lista de conversas (ou o assunto do e-mai
 dizer de qual vaga é. Antes disso a conversa não é aberta nem vai para a IA, e o robô de respostas não responde."""
 import difflib
 import re
+from datetime import datetime, timedelta
 
-from .utils import extrair_telefones, linha_unica, remover_acentos
+from .utils import FORMATO_DATA_LOG, extrair_telefones, linha_unica, remover_acentos
 import modules.candidaturas as cand_db
 
 JANELA_DIAS = 60  # Candidaturas mais antigas que isso não entram na comparação
@@ -54,6 +55,21 @@ def emails_conhecidos(candidaturas, guardados):
 def _parecido(palavra, alvo):
     return palavra == alvo or (len(alvo) >= 4 and difflib.SequenceMatcher(None, palavra, alvo).ratio() >= 0.8)  # "Felipe" para "Filipe"
 
+_COMPLEMENTO_DO_CARGO = re.compile(r"\(|\s[-–—|/]\s")  # 'Atendente SDR (Sales Development Representative)', 'Assistente Administrativo - Setor X'
+
+def _cargo_citado(texto, vaga):
+    """O cargo da candidatura escrito no texto (já comparável): o cargo inteiro, ou só a parte antes do complemento, se ela tem duas palavras
+    ou mais. Em 05/11/2026 o convite dizia 'vaga de Atendente SDR' e a candidatura era 'Atendente SDR (Sales Development Representative)':
+    só o cargo inteiro contava, e o convite empatou com as candidaturas 'SDR' e 'Atendente'. Retorna o cargo citado, como está na
+    candidatura, ou ''."""
+    inteiro = (vaga or "").strip()
+    principal = _COMPLEMENTO_DO_CARGO.split(inteiro)[0].strip()
+    for cargo in (inteiro, principal):
+        comparavel = _comparavel(cargo)
+        if comparavel and f" {comparavel} " in f" {texto} " and (cargo == inteiro or len(comparavel.split()) >= 2):
+            return cargo
+    return ""
+
 def _pontos_da_vaga(texto, palavras, candidatura):
     """Quanto o texto cita a empresa e o cargo dessa candidatura."""
     pontos, motivos = 0, []
@@ -66,9 +82,10 @@ def _pontos_da_vaga(texto, palavras, candidatura):
             motivos.append(f"cita a empresa {candidatura.get('empresa')}")
     cargo = _comparavel(candidatura.get("vaga"))
     termos = [p for p in cargo.split() if len(p) >= 4 and p not in PALAVRAS_SEM_PESO]
-    if cargo and f" {cargo} " in f" {texto} ":
+    citado = _cargo_citado(texto, candidatura.get("vaga"))
+    if citado:
         pontos += 3
-        motivos.append(f"cita o cargo {candidatura.get('vaga')}")
+        motivos.append(f"cita o cargo {citado}")
     elif termos:
         achados = [t for t in termos if any(_parecido(p, t) for p in palavras)]
         if achados:
@@ -108,12 +125,56 @@ def pontuar(previa, candidaturas, meus_nomes, convite=False):
     motivos = (["cita o seu nome"] if nome else []) + (["fala de currículo, vaga ou seleção"] if selecao else []) + motivos_da_vaga
     # Num convite de entrevista ('Vaga de Arte-Finalista / Marketing'), o cargo inteiro da candidatura basta, se ninguém mais chega perto
     escolhida = vaga if (melhor >= 4 or (convite and melhor >= 3)) and melhor - segunda >= FOLGA_PARA_ESCOLHER else None
-    if convite and escolhida is None:  # Só uma candidatura com o cargo inteiro (de duas palavras ou mais) escrito na mensagem: é ela
-        inteiras = [nota[2] for nota in notas if any(m.startswith("cita o cargo") for m in nota[1])
-                    and len([p for p in _comparavel(nota[2].get("vaga")).split() if len(p) >= 4 and p not in PALAVRAS_SEM_PESO]) >= 2]
+    if convite and escolhida is None:  # Só uma candidatura com o cargo (de duas palavras ou mais; siglas como SDR e TI contam) escrito na mensagem: é ela
+        inteiras = [nota[2] for nota in notas
+                    if len([p for p in _comparavel(_cargo_citado(texto, nota[2].get("vaga"))).split() if len(p) >= 2 and p not in PALAVRAS_SEM_PESO]) >= 2]
         if len(inteiras) == 1:
             escolhida = inteiras[0]
     return {"candidatura": escolhida, "pontos": pontos, "motivo": "; ".join(motivos)}
+
+def _tarefa_do_convite(texto, candidaturas, agora=None):
+    """A vaga da sua lista de tarefas (inscrição pelo link, entrega pessoal ou perdida por prazo) de que o convite fala: só com a empresa E o
+    cargo escritos na mensagem (4 pontos da empresa e 2 ou mais do cargo), ganhando com folga das candidaturas e das outras tarefas. Em
+    03/12/2026 a DNA Facilities convidou para 'ANALISTA DE SUPORTE JUNIOR', vaga do InfoJobs que estava na lista como 'Inscrição pelo link'
+    (inscrição feita no site, sem marcar no app); as duas candidaturas da DNA no app eram de outros cargos e o convite ficou sem resposta.
+    Retorna (vaga, motivos) ou (None, [])."""
+    import modules.vagas_whatsapp as vagas  # Import local: as vagas usam este módulo
+    limpo = _comparavel(texto)
+    palavras = limpo.split()
+    agora = agora or datetime.now()
+    limite, ate = (agora - timedelta(days=JANELA_DIAS)).strftime(FORMATO_DATA_LOG), agora.strftime(FORMATO_DATA_LOG)
+    notas = []
+    for decisao in (vagas.INSCRICAO_LINK, vagas.PRESENCIAL, vagas.PERDIDA):
+        for tarefa in cand_db.vagas_com_decisao(decisao):
+            empresa = _comparavel(tarefa["empresa"])
+            if tarefa["candidatura_id"] or not limite <= (tarefa["recebida_em"] or "") <= ate:
+                continue
+            if empresa in EMPRESAS_GENERICAS or len(empresa) < 4 or f" {empresa} " not in f" {limpo} ":
+                continue  # Só com o nome inteiro: parecido não basta (25/11/2026: 'Dasa' parecia 'das' no convite da Clínica AME)
+            pontos, motivos = _pontos_da_vaga(limpo, palavras, {"empresa": tarefa["empresa"], "vaga": tarefa["cargo"]})
+            if pontos >= 6:  # O cargo vale no máximo 3: com 6, a empresa está na mensagem
+                notas.append((pontos, motivos, tarefa))
+    if not notas:
+        return None, []
+    notas.sort(key=lambda nota: -nota[0])
+    rivais = [nota[0] for nota in notas[1:2]] + [_pontos_da_vaga(limpo, palavras, c)[0] for c in candidaturas]
+    if notas[0][0] - max(rivais, default=0) < FOLGA_PARA_ESCOLHER:
+        return None, []
+    return notas[0][2], notas[0][1]
+
+MOTIVO_DA_TAREFA = "O recrutador escreveu convidando para esta vaga: ela entrou nas candidaturas (inscrição feita fora do app)."
+
+def _candidatura_da_tarefa(texto, candidaturas):
+    """A tarefa de que o convite fala vira candidatura (como se você a marcasse como feita). Retorna (candidatura, motivos) ou (None, [])."""
+    tarefa, motivos = _tarefa_do_convite(texto, candidaturas)
+    if not tarefa:
+        return None, []
+    import modules.vagas_whatsapp as vagas  # Import local: as vagas usam este módulo
+    ok, _ = vagas.concluir_tarefa(tarefa["id"], motivo=MOTIVO_DA_TAREFA)
+    vaga = cand_db.obter_vaga_recebida(tarefa["id"])
+    if not (ok and vaga and vaga["candidatura_id"]):
+        return None, []
+    return cand_db.obter(vaga["candidatura_id"]), motivos + [f"vaga da sua lista de tarefas ({tarefa['origem'] or 'site'})"]
 
 def nomes_do_dono(dados_perfil):
     """Os seus nomes como um recrutador escreveria (primeiro nome e nome completo, sem acento)."""
@@ -156,7 +217,11 @@ def reconhecer_convite(canal, contato, numero, texto, candidaturas, meus_nomes):
     if existente and existente.get("decisao"):
         return None, None
     achado = pontuar(texto, candidaturas, meus_nomes, convite=True) or {"candidatura": None, "pontos": 0, "motivo": "convite de entrevista"}
-    candidatura = achado["candidatura"]
+    # Uma vaga da lista de tarefas (inscrição feita no site) com a empresa e o cargo na mensagem ganha da candidatura que só tem a empresa
+    da_tarefa, motivos = _candidatura_da_tarefa(texto, candidaturas)
+    candidatura = da_tarefa or achado["candidatura"]
+    if da_tarefa:
+        achado = {**achado, "motivo": "; ".join(motivos)}
     nova = None
     if not existente:
         registro_id = cand_db.possivel_recrutador_salvar(canal=canal, contato=contato, numero=numero or "", previa=linha_unica(texto)[:500],

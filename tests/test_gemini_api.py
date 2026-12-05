@@ -83,11 +83,42 @@ class TestTrocaAutomaticaDeModelo(unittest.TestCase):
         self.assertEqual(len(self.chamados), 1)
 
     def test_todos_sobrecarregados(self):
-        with self._servidor({}):
+        with self._servidor({}), mock.patch.object(gemini.time, "sleep") as espera:
             with self.assertRaisesRegex(gemini.GeminiErro, "sobrecarregados"):
                 gemini.gerar_conteudo([{"text": "oi"}])
-        self.assertEqual(len(self.chamados), min(gemini.MAX_TENTATIVAS, 1 + len(gemini.MODELOS_RESERVA)))
-        self.assertEqual(len(self.chamados), len(set(self.chamados)))  # Cada modelo é tentado uma vez só
+        primeira_volta = 1 + len(gemini.MODELOS_RESERVA)
+        self.assertEqual(len(set(self.chamados[:primeira_volta])), primeira_volta)  # Na primeira volta, cada modelo uma vez
+        self.assertEqual(len(self.chamados), gemini.MAX_TENTATIVAS)  # Depois de uma espera curta, a segunda volta, até o limite
+        espera.assert_called_once_with(gemini.ESPERA_PARA_REPETIR)
+
+    def test_sobrecarga_passageira_responde_na_segunda_volta(self):
+        """03/12/2026, 11:19: os cinco modelos deram 503 seguidos e o app desistiu; segundos depois o Google já respondia."""
+        def post(url, json=None, headers=None, timeout=None):
+            modelo = url.split("/models/")[1].split(":")[0]
+            self.chamados.append(modelo)
+            return _ok("OK") if self.chamados.count(modelo) == 2 else SOBRECARGA
+        with mock.patch.object(gemini.requests, "post", side_effect=post), mock.patch.object(gemini.time, "sleep") as espera:
+            self.assertEqual(gemini.gerar_conteudo([{"text": "oi"}]), "OK")
+        espera.assert_called_once_with(gemini.ESPERA_PARA_REPETIR)
+        self.assertEqual(len(self.chamados), 2 + len(gemini.MODELOS_RESERVA))
+        self.assertEqual(self.chamados[-1], self.chamados[0])  # A segunda volta começa pelo primeiro da fila
+
+    def test_cota_esgotada_e_demora_nao_voltam_na_segunda_volta(self):
+        cota = _erro(429, "Resource has been exhausted (e.g. check quota).", "RESOURCE_EXHAUSTED")
+        with self._servidor({"gemini-2.5-flash": cota, "gemini-3.1-flash-lite": requests.Timeout()}), mock.patch.object(gemini.time, "sleep"):
+            with self.assertRaises(gemini.GeminiErro):
+                gemini.gerar_conteudo([{"text": "oi"}])
+        segunda_volta = self.chamados[1 + len(gemini.MODELOS_RESERVA):]
+        self.assertTrue(segunda_volta)
+        self.assertNotIn("gemini-2.5-flash", segunda_volta)  # Cota esgotada não volta tão cedo
+        self.assertNotIn("gemini-3.1-flash-lite", segunda_volta)  # Nem quem demorou demais (cada demora custa 30 s)
+
+    def test_sem_tempo_para_esperar_desiste_na_hora(self):
+        with self._servidor({}), mock.patch.object(gemini.time, "sleep") as espera, mock.patch.object(gemini, "TEMPO_MAXIMO_TOTAL", 3):
+            with self.assertRaises(gemini.GeminiErro):
+                gemini.gerar_conteudo([{"text": "oi"}])
+        espera.assert_not_called()
+        self.assertEqual(len(self.chamados), 1 + len(gemini.MODELOS_RESERVA))
 
     def test_lembra_do_modelo_com_cota_esgotada_e_vai_direto_ao_que_funciona(self):
         """Antes, toda chamada perdia tempo tentando de novo o modelo com a cota gratuita esgotada."""

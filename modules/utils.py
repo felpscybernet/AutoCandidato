@@ -373,7 +373,9 @@ _ASSUNTO_DOIS_PONTOS = re.compile(r"assunto\s*:\s*([^\n]{3,150})", re.I)
 _ASSUNTO_NOME_DA_VAGA = re.compile(r"no\s+assunto\s+(?:o\s+)?(?:nome\s+da\s+vaga|cargo|t[ií]tulo\s+da\s+vaga)\s*:?\s*([^\n.]{3,100})", re.I)
 
 # Marcas que o anúncio põe no assunto para você trocar: 'Vaga Recepção + seu nome', '[Nome da vaga] - [Seu nome]', 'Currículo - Nome completo'
-_NOME_PEDIDO = (r"(?:o\s+)?(?:seu\s+nome(?:\s+completo|\s+e\s+sobrenome)?|nome\s+completo|nome\s+e\s+sobrenome|"
+# 'nome completo do cargo de interesse' é o nome do cargo (02/12/2026: saiu 'Fulano de Tal do Setor Administrativo')
+_NOME_PEDIDO = (r"(?:o\s+)?(?:seu\s+nome(?:\s+completo|\s+e\s+sobrenome)?|nome\s+completo(?!\s+d[oa]\s+(?:vaga|cargo|fun[çc][ãa]o))|"
+                r"nome\s+e\s+sobrenome|"
                 r"nome\s+do\s*\(?a?\)?\s*candidat[oa](?:\s*\(a\))?)")
 _NOME_NO_ASSUNTO = re.compile(r"\s*(?:\+|-|–|—|/|\||,|\be\b|\bcom\b)?\s*[\[(<{]?\s*" + _NOME_PEDIDO + r"(?:\s*[\])>}])?", re.I)
 _NOME_SOLTO_NO_ASSUNTO = re.compile(r"\s*(?:\+|-|–|—|/|\|)\s*[\[(<{]?\s*nome(?:\s*[\])>}])?(?=\s*$|\s*(?:\+|-|–|—|/|\|))", re.I)
@@ -381,7 +383,7 @@ _NOME_SOLTO_NO_ASSUNTO = re.compile(r"\s*(?:\+|-|–|—|/|\|)\s*[\[(<{]?\s*nome
 # 'vaga de pretenção' (10/11/2026: saiu assim, ao pé da letra, no assunto)
 _DE_INTERESSE = r"(?:\s+(?:d[eo]\s+(?:seu\s+|sua\s+)?(?:interesse|preten[çcs][ãa]o)|pretendid[ao]|desejad[ao]))"
 _VAGA_NO_ASSUNTO = re.compile(r"[\[(<{]\s*(?:o\s+)?(?:nome\s+da\s+vaga|cargo(?:\s+pretendido)?|t[ií]tulo\s+da\s+vaga|vaga)" + _DE_INTERESSE + r"?\s*[\])>}]"
-                              r"|\b(?:o\s+)?nome\s+da\s+vaga" + _DE_INTERESSE + r"?\b|\b(?:vaga|cargo|fun[çc][ãa]o)" + _DE_INTERESSE + r"\b"
+                              r"|\b(?:o\s+)?nome\s+(?:completo\s+)?d[oa]\s+(?:vaga|cargo|fun[çc][ãa]o)" + _DE_INTERESSE + r"?\b|\b(?:vaga|cargo|fun[çc][ãa]o)" + _DE_INTERESSE + r"\b"
                               r"|\bt[ií]tulo\s+da\s+vaga\b", re.I)
 # O que sobra para você preencher depois do nome e do cargo: 'ESTÁGIO MARKETING + seu curso', 'Vaga + sua cidade'
 _MARCA_A_PREENCHER = re.compile(r"\b(?:seu|sua)\s+(?!nome\b)[a-zà-ú]{3,}", re.I)
