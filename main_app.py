@@ -29,11 +29,12 @@ def _redirecionar_saida_sem_console():
     sys.stdout = sys.stdout or arquivo
     sys.stderr = sys.stderr or arquivo
 
-_redirecionar_saida_sem_console()
-
-if "--guardiao" in sys.argv:  # No executável gerado, o guardião é o mesmo .exe: ele só espera o app e não abre janela
+if "--guardiao" in sys.argv:  # No executável gerado, o guardião é o mesmo .exe: ele só espera o app (ou confere se está aberto), sem
+    # janela. Vem antes do log: com o autocandidato.log preso pelo guardião, o app que abre não consegue girar o log de mais de 1 MB
     from modules import guardiao
     sys.exit(guardiao.main(sys.argv[sys.argv.index("--guardiao") + 1:]))
+
+_redirecionar_saida_sem_console()
 if "--limpar-ao-desinstalar" in sys.argv:  # O desinstalador chama o .exe assim: tira o atalho e as tarefas do Windows que apontam para ele
     from modules import inicio_windows
     print(f"Desinstalação: tirei {', '.join(inicio_windows.limpar_ao_desinstalar()) or 'nada'}.")
@@ -63,6 +64,7 @@ import modules.linkedin_automacao as linkedin_automacao
 import modules.logs_gui as logs_gui
 import modules.motor as motor
 import modules.modo_demo as modo_demo
+import modules.painel_da_busca as painel_da_busca
 import modules.versao_nova as versao_nova
 import modules.profile_manager as profile_mgr
 import modules.relatorios as relatorios
@@ -80,7 +82,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.12"
+APP_VERSAO = "5.0.23"
 
 # (chave, texto no menu, título da página)
 PAGINAS = [
@@ -758,7 +760,11 @@ BOAS_VINDAS = ("Para o app trabalhar para você, falta o seu perfil. São 3 pass
                "Depois, em Configurações, dá para colocar a chave grátis da IA (Gemini) e ligar o WhatsApp.\n\n"
                "O app já procura vagas em sites públicos de Brasília e do Entorno do DF: as vagas que aparecem antes do seu currículo vêm de lá, "
                "e não de dados de outra pessoa. Mora em outra cidade? Em Configurações, troque 'Listas de vagas e feeds RSS' (em Sites de vagas "
-               "e alertas por e-mail) e 'Regiões preferidas' (em Fila e prioridade das vagas), e desligue as Agências do Trabalhador do DF.")
+               "e alertas por e-mail) e 'Regiões preferidas' (em Fila e prioridade das vagas), e desligue as Agências do Trabalhador do DF.\n\n"
+               "Privacidade: candidaturas, conversas, senhas e configurações ficam só neste computador. Para escrever e entender os textos, o "
+               "app manda à IA (Gemini ou Claude) o anúncio, o currículo e as mensagens, com e-mails, telefones, CPF, o link do LinkedIn e o seu "
+               "nome trocados por marcas. Na chave grátis do Gemini, o Google pode usar o que recebe para melhorar os produtos dele; com chave "
+               "paga, não.")
 
 
 def _boas_vindas_se_novo(root):
@@ -769,15 +775,82 @@ def _boas_vindas_se_novo(root):
     mostrar_pagina("perfis")
     messagebox.showinfo("Bem-vindo ao AutoCandidato", BOAS_VINDAS, parent=root)
 
+_atualizando = False  # O Atualizar agora já foi clicado e o instalador está sendo baixado
+
 def _avisar_versao_nova(root):
-    """Ao abrir e depois uma vez por dia: se o GitHub tem uma versão mais nova, mostra o aviso com o botão de baixar."""
+    """Ao abrir e depois uma vez por dia: se o GitHub tem uma versão mais nova, mostra o aviso com o botão Atualizar agora."""
     def _conferir():
         nova = versao_nova.conferir(APP_VERSAO)
         if nova:
-            utils.na_ui(tema.mostrar_toast, root, f"⬆ Versão {nova} disponível",
-                        "Baixe o instalador novo e instale por cima: os seus dados continuam.", "info", versao_nova.abrir_pagina, "Baixar", 120000)
+            utils.na_ui(_mostrar_versao_nova, root, nova)
     utils.executar_em_thread(_conferir)
     root.after(24 * 3600 * 1000, _avisar_versao_nova, root)
+
+def _mostrar_versao_nova(root, nova):
+    """O aviso fica na janela até a conferência do dia seguinte. Com o app escondido no ícone, o Windows avisa para abrir."""
+    versao = nova["versao"]
+    if not root.winfo_viewable():
+        bandeja.avisar(f"⬆ Versão {versao} do {APP_NOME}", "Abra o app pelo ícone ao lado do relógio para atualizar: os seus dados continuam.")
+    if nova["instalador"]:
+        tema.mostrar_toast(root, f"⬆ Versão {versao} disponível", "No Atualizar agora, o app baixa a versão nova, fecha, instala e abre de novo "
+                           "sozinho. Os seus dados continuam.", "info", lambda: _atualizar_agora(root, nova), "Atualizar agora", 23 * 3600 * 1000)
+    else:  # Publicada sem o instalador (ou sem a conferência do GitHub): baixa pela página
+        tema.mostrar_toast(root, f"⬆ Versão {versao} disponível", "Baixe o instalador novo e instale por cima: os seus dados continuam.",
+                           "info", versao_nova.abrir_pagina, "Baixar", 23 * 3600 * 1000)
+
+def _atualizar_agora(root, nova):
+    """Baixa o instalador da versão nova (conferindo o SHA-256 publicado no GitHub), fecha o app, instala por cima e abre de novo."""
+    global _atualizando
+    if _atualizando:  # Já está baixando
+        return
+    _atualizando = True
+    versao = nova["versao"]
+    utils.print_log(f"Atualização: baixando a versão {versao} do GitHub.")
+    tema.mostrar_toast(root, f"⬇ Baixando a versão {versao}", "Quando terminar, o app fecha, instala a versão nova e abre de novo sozinho.",
+                       "info", duracao_ms=120000)
+
+    def _baixar():
+        try:
+            instalador = versao_nova.baixar(nova["instalador"])
+        except Exception as erro:
+            utils.na_ui(_atualizacao_falhou, root, versao, f"não deu para baixar a versão {versao} ({erro})")
+            return
+        utils.na_ui(_instalar_e_fechar, root, versao, instalador)
+    utils.executar_em_thread(_baixar)
+
+def _instalar_e_fechar(root, versao, instalador):
+    try:
+        versao_nova.anotar_pendente(BASE_DIR, versao, APP_VERSAO)
+        versao_nova.instalar_e_reabrir(instalador)
+    except Exception as erro:
+        versao_nova.ler_pendente(BASE_DIR)  # Apaga a anotação: nada vai ser instalado
+        _atualizacao_falhou(root, versao, f"não deu para começar a instalação ({erro})")
+        return
+    utils.print_log(f"Atualização: a versão {versao} foi baixada e conferida. O app fecha agora, instala e abre de novo.")
+    root.withdraw()
+    _fechar_quando_a_fila_acabar(root, time.monotonic() + ESPERA_MAXIMA_DA_FILA_SEG)  # Os envios do WhatsApp na fila terminam antes
+
+def _atualizacao_falhou(root, versao, motivo):
+    global _atualizando
+    _atualizando = False
+    utils.print_log(f"Atualização: {motivo}. O app continua na versão {APP_VERSAO}.")
+    tema.mostrar_toast(root, "⚠ Não deu para atualizar agora", f"Baixe o instalador da versão {versao} pela página e instale por cima: os "
+                       "seus dados continuam.", "aviso", versao_nova.abrir_pagina, "Baixar", 120000)
+
+def _conferir_atualizacao(root):
+    """Depois do Atualizar agora: a instalação roda com o app fechado, então é ao abrir de novo que o app diz se a versão nova entrou."""
+    pendente = versao_nova.ler_pendente(BASE_DIR)
+    if not pendente:
+        return
+    versao = pendente["versao"]
+    if versao_nova.mais_nova(APP_VERSAO, versao):
+        utils.print_log(f"Atualização: a versão {versao} não foi instalada (o app continua na {APP_VERSAO}).")
+        tema.mostrar_toast(root, "⚠ A atualização não foi instalada", f"O app continua na versão {APP_VERSAO}. Baixe o instalador da {versao} "
+                           "pela página e instale por cima: os seus dados continuam.", "aviso", versao_nova.abrir_pagina, "Baixar", 600000)
+    else:
+        utils.print_log(f"Atualização: o app foi da versão {pendente.get('de')} para a {APP_VERSAO}.")
+        tema.mostrar_toast(root, f"✅ Atualizado para a versão {APP_VERSAO}", "Os seus dados continuam como estavam.", "sucesso",
+                           versao_nova.abrir_pagina, "O que mudou", 60000)
 
 def construir_app():
     """Cria a janela, carrega os dados e monta a interface (sem iniciar o loop — útil para testes)."""
@@ -838,7 +911,8 @@ def construir_app():
     automacoes.iniciar_aviso(central_gui.avisar_post_pronto)
     if not MODO_DEMO:  # A demonstração não põe ícone ao lado do relógio nem atalho do Windows
         bandeja.iniciar(f"{APP_NOME} v{APP_VERSAO}", ICONE, lambda: _mostrar_janela(root), lambda: _sair_pela_bandeja(root),
-                        extras=[("📋 Analisar a vaga copiada", lambda: _capturar_vaga_copiada(root))], estado=motor.linhas,
+                        extras=[("📋 Analisar a vaga copiada", lambda: _capturar_vaga_copiada(root)),
+                                ("📣 Indicar a um amigo", lambda: painel_da_busca.indicar(root, avisar=bandeja.avisar))], estado=motor.linhas,
                         motor={"pausado": motor.pausado, "pausar": motor.pausar, "retomar": motor.retomar, "verificar": motor.verificar_agora})
         root.after(INTERVALO_DO_MENU_MS, _atualizar_menu_do_icone, root)
         captura = (lambda: _capturar_vaga_copiada(root)) if config_mgr.get_config().get("atalho_captura_ativo", True) else None
@@ -994,10 +1068,13 @@ def main():
     minimizado = inicio_windows.ARGUMENTO_MINIMIZADO in sys.argv
     if _ja_esta_aberto(avisar=not (reaberto or depois_de_entrar or minimizado)):  # Aberto sozinho com o app já aberto: fecha calado
         return
+    if _mutex_instancia:  # Só no app aberto de verdade (pelo main), nunca nos testes nem na demonstração
+        motor.marcar_abertura(BASE_DIR)  # A conferência de 30 em 30 minutos só reabre o app que foi aberto depois do seu último Sair
     root = construir_app()
     if not MODO_DEMO:
         root.after(1500, _boas_vindas_se_novo, root)  # Primeira vez: diz por onde começar
     if getattr(sys, "frozen", False) and not MODO_DEMO:
+        root.after(3000, _conferir_atualizacao, root)  # Aberto de novo depois do Atualizar agora: diz se a versão nova entrou
         root.after(20000, _avisar_versao_nova, root)  # Só no programa instalado: quem roda pelo código atualiza pelo código
     sinal = None if MODO_DEMO else bandeja.criar_sinal(BASE_DIR)
     if sinal:

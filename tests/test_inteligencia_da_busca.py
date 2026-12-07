@@ -214,7 +214,7 @@ class TestLogistica(unittest.TestCase):
 
 
 class TestTesteDoCurriculo(Base):
-    TEXTO = ("Filipe Araujo\nfilipe@gmail.com\n(61) 99999-8888\n\nExperiência\nSuporte técnico em escola por dois anos, com atendimento a usuários e manutenção de computadores.\n\n"
+    TEXTO = ("Tiago Lima\ntiago@gmail.com\n(61) 99999-8888\n\nExperiência\nSuporte técnico em escola por dois anos, com atendimento a usuários e manutenção de computadores.\n\n"
              "Formação\nSistemas de Informação, cursando.\n\nHabilidades\nPython, SQL e atendimento ao público, com boa comunicação e organização.\n")
 
     def _pdf(self, texto, nome="cv.pdf"):

@@ -5,6 +5,7 @@ from .utils import FORMATO_DATA_LOG, converter_data
 import modules.agenda as agenda
 import modules.conversa_de_volta as conversa_de_volta
 import modules.dados_com_validade as validade
+import modules.diagnostico as diagnostico
 import modules.rede_contatos as rede
 import modules.candidaturas as cand_db
 import modules.config_manager as config_mgr
@@ -31,6 +32,7 @@ CONFLITO = "Conflito de entrevistas"
 INDICACAO = "Pedir indicação"
 CONFIRMAR_DADOS = "Confirmar seus dados"
 PREENCHER_DADOS = "Preencher seus dados"
+PRIMEIROS_PASSOS = "Primeiros passos"
 # Os seus dados que mais fazem falta: sem eles o robô segura a resposta, o Ctrl+Alt+Shift+D não tem o que colar e a distância não é calculada
 DADOS_QUE_FAZEM_FALTA = (("meu_telefone", "telefone"), ("minha_regiao", "onde você mora"), ("minha_pretensao", "pretensão salarial"),
                          ("minha_disponibilidade", "disponibilidade"), ("minha_data_nascimento", "data de nascimento"),
@@ -39,7 +41,7 @@ PROVA, REENGAJAR, SILENCIO, CONFERIR_INSCRICAO = "Fazer a atividade", "Reengajar
 ETAPA, PROPOSTA, ANOTAR, COBRAR, MANUTENCAO = "Etapa do processo", "Responder proposta", "Anotar a entrevista", "Cobrar retorno", "Conferir o app"
 COMO_FOI = "Como foi a entrevista?"
 # Mais urgente primeiro. O post vem antes das inscrições: elas passam de dez, e a tabela mostra cinco linhas
-ORDEM = (RETORNAR, CONFLITO, MANUTENCAO, SILENCIO, VENCENDO, ENTREVISTA, PROVA, PROPOSTA, ETAPA, CONFIRMAR, COMO_FOI, VINCULAR, QUEM_ESCREVEU, RESPONDER, PREENCHER_DADOS, CONFIRMAR_DADOS, AGRADECER, CONFERIR_INSCRICAO, INDICACAO, MENSAGEM_DE_VOLTA, ANOTAR, COBRAR, POSTAR, RECONECTAR, COMPARECER, INSCREVER, CONFERIR, CORRIGIR, FOLLOWUP, REENGAJAR)
+ORDEM = (RETORNAR, CONFLITO, MANUTENCAO, PRIMEIROS_PASSOS, SILENCIO, VENCENDO, ENTREVISTA, PROVA, PROPOSTA, ETAPA, CONFIRMAR, COMO_FOI, VINCULAR, QUEM_ESCREVEU, RESPONDER, PREENCHER_DADOS, CONFIRMAR_DADOS, AGRADECER, CONFERIR_INSCRICAO, INDICACAO, MENSAGEM_DE_VOLTA, ANOTAR, COBRAR, POSTAR, RECONECTAR, COMPARECER, INSCREVER, CONFERIR, CORRIGIR, FOLLOWUP, REENGAJAR)
 DIAS_PARA_RESPONDER = 7
 MAX_INSCRICOES = 10  # As vagas dos sites podem ser muitas: aqui ficam as melhores, e o resto está na página WhatsApp
 HORAS_ATE_AGRADECER, DIAS_PARA_AGRADECER = 18, 7
@@ -241,6 +243,29 @@ def _dos_dados_que_faltam():
     return [_acao("preencher_dados:" + "+".join(chave for chave, _ in faltam), PREENCHER_DADOS, "Seus dados para as respostas",
                   f"Falta {lista}: o robô de respostas, o Ctrl+Alt+Shift+D e a distância das vagas usam esses dados", pagina="preencher_dados")]
 
+def _dos_primeiros_passos():
+    """Até sair o primeiro currículo: o que falta para o app começar (a chave da IA e o perfil, com o teste do 'Verificar o sistema') e, com
+    tudo pronto, o primeiro envio. As boas-vindas só aparecem até o perfil ser salvo; daqui em diante, quem acabou de instalar vê o resto aqui."""
+    if not config_mgr.get_config().get("lembrar_primeiros_passos", True) or cand_db.tem_candidatura():
+        return []
+    import modules.ia_cliente as ia  # Import local, como no diagnóstico
+    import modules.profile_manager as profile_mgr
+    acoes = []
+    if not ia.ia_configurada():
+        acoes.append(_acao("primeiros_passos:ia", PRIMEIROS_PASSOS, f"Colocar a chave da IA ({ia.provedor()})",
+                           "Sem ela, o app não entende as vagas nem escreve as mensagens. A do Gemini é grátis: crie em aistudio.google.com/apikey e "
+                           "cole em Configurações", pagina="config"))
+    nome = profile_mgr.get_active_profile_name()
+    problemas = "; ".join(diagnostico.problemas_do_perfil(nome, profile_mgr.get_profiles_data().get(nome) or {}))
+    if problemas:
+        acoes.append(_acao("primeiros_passos:perfil", PRIMEIROS_PASSOS, f"Arrumar o perfil '{nome}'",
+                           problemas[0].upper() + problemas[1:] + ". É por ele que o currículo sai", pagina="perfis"))
+    if not acoes:
+        acoes.append(_acao("primeiros_passos:primeiro_envio", PRIMEIROS_PASSOS, "Mandar o primeiro currículo",
+                           "Tudo pronto. Cole o texto ou a imagem de uma vaga em Analisar vaga; as vagas dos sites aparecem na página WhatsApp",
+                           pagina="vaga"))
+    return acoes
+
 def _dos_dados_vencidos(momento):
     vencidos = validade.vencidos(config_mgr.get_config(), momento)
     if not vencidos:
@@ -274,7 +299,7 @@ def listar(momento=None):
     momento = momento or datetime.now()
     ocultas = cand_db.acoes_ocultas(momento)
     acoes = [a for a in _das_entrevistas(momento) + _das_respostas(momento) + _das_vagas(momento) + _dos_followups() + _do_processo(momento) + _do_post(momento) + _da_manutencao()
-             + _dos_contatos_urgentes(momento) + _dos_vinculos(momento) + _das_incertas(momento) + _das_mensagens_de_volta() + _dos_conflitos(momento) + _das_indicacoes(momento) + _dos_dados_vencidos(momento) + _dos_dados_que_faltam()
+             + _dos_contatos_urgentes(momento) + _dos_vinculos(momento) + _das_incertas(momento) + _das_mensagens_de_volta() + _dos_conflitos(momento) + _das_indicacoes(momento) + _dos_dados_vencidos(momento) + _dos_dados_que_faltam() + _dos_primeiros_passos()
              + _das_provas(momento) + _dos_reengajamentos(momento) + _do_silencio(momento) + _das_inscricoes_sem_confirmacao(momento) if a["chave"] not in ocultas]
     return sorted(acoes, key=lambda a: (ORDEM.index(a["tipo"]), -a.get("calor", 0), a["quando"] or datetime.max, -a["prioridade"]))
 

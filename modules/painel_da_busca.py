@@ -18,10 +18,15 @@ import modules.documentos as documentos
 import modules.processo_seletivo as processo
 import modules.ui_tema as tema
 import modules.vagas_whatsapp as vagas
+import modules.versao_nova as versao_nova
 
 DIAS_DO_MERCADO = 30
 MINIMO_DE_RESPOSTAS = 5  # Menos que isso não mostra padrão nenhum
 VAGAS_PARA_AS_PALAVRAS = 40
+MINIMO_PARA_O_RAIO_X = 30  # Com menos vagas lidas, as porcentagens do Raio-X não querem dizer nada
+TEXTO_PARA_INDICAR = ("Estou usando o AutoCandidato, um programa grátis para Windows que ajuda na busca de emprego: organiza as vagas, manda o "
+                      "currículo por e-mail com uma mensagem para cada vaga, acompanha as candidaturas e lembra das entrevistas. Baixe aqui: "
+                      + versao_nova.PAGINA)  # O link no fim fica clicável nas conversas; nada dos robôs, que os termos do WhatsApp e do LinkedIn proíbem
 _VALOR = re.compile(r"\d[\d.]*(?:,\d{2})?")
 
 
@@ -55,6 +60,10 @@ def _valor_em_reais(salario):
     valores = _VALOR.findall(salario or "")
     return float(valores[0].replace(".", "").replace(",", ".")) if len(valores) == 1 else None
 
+def _reais(valor):
+    """1800.0 -> 'R$ 1.800,00'."""
+    return f"R$ {valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
 def mercado(dias=DIAS_DO_MERCADO, palavras_que_faltam=None):
     """O que as vagas lidas nos últimos dias mostram: tipos, empresas, regiões, salários e exigências."""
     recentes = cand_db.vagas_recentes(dias, limite=1000)
@@ -79,6 +88,27 @@ def texto_do_post(momento=None):
     return (f"Esta semana enviei {numeros['enviadas']} candidatura(s) com o AutoCandidato, o app em Python que criei para organizar a minha busca de emprego. "
             f"Ele leu {numeros['recebidas']} vaga(s) e cuidou da fila, dos prazos e das respostas. Sigo aberto a oportunidades em tecnologia no DF.")
 
+def texto_do_raio_x(dados=None):
+    """Texto para postar o que as vagas lidas mostram: conteúdo útil para quem procura emprego, que também divulga o app sem anúncio. Só
+    números, áreas e regiões: nada de empresa, recrutador ou contato. Com poucas vagas, avisa que ainda é cedo."""
+    dados = dados or mercado()
+    total = dados["vagas"]
+    if total < MINIMO_PARA_O_RAIO_X:
+        return f"Com {total} vaga(s) lida(s) nos últimos {DIAS_DO_MERCADO} dias, ainda é cedo para o Raio-X (ele precisa de {MINIMO_PARA_O_RAIO_X})."
+    com_porcentagem = lambda pares: ", ".join(f"{nome} ({100 * quantos / total:.0f}%)" for nome, quantos in pares[:3])
+    linhas = [f"📊 Raio-X das vagas de emprego que chegaram até mim nos últimos {DIAS_DO_MERCADO} dias: {total} anúncios."]
+    if dados["tipos"]:
+        linhas.append(f"As áreas que mais apareceram: {com_porcentagem(dados['tipos'])}.")
+    lugares = [nome for nome, _ in dados["lugares"] if nome != "Distrito Federal"][:3]  # Anúncio sem a cidade: não diz onde
+    if lugares:
+        linhas.append(f"Onde estavam: {', '.join(lugares)}.")
+    mediana = f", com mediana de {_reais(dados['salario_mediano'])}" if dados["salario_mediano"] else ""
+    linhas.append(f"{100 * dados['salarios_contados'] / total:.0f}% dos anúncios diziam o salário{mediana}.")
+    if dados["exigencias"]:
+        linhas.append(f"O que mais pediam: {com_porcentagem(dados['exigencias'])}.")
+    linhas.append("Os números são do AutoCandidato, um app grátis e de código aberto que organiza a busca de emprego: " + versao_nova.PAGINA)
+    return "\n".join(linhas)
+
 def _lista(pares):
     return ", ".join(f"{nome} ({quantos})" for nome, quantos in pares) or "sem dados ainda"
 
@@ -96,7 +126,7 @@ def _perdidas():
 def resumo(momento=None):
     """O painel inteiro em texto."""
     dados = mercado()
-    salario = f"R$ {dados['salario_mediano']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if dados["salario_mediano"] else "não informado"
+    salario = _reais(dados["salario_mediano"]) if dados["salario_mediano"] else "não informado"
     mapa = ", ".join(f"{nome}: {quantas} vaga(s), {feitas} candidatura(s)" + (f", {entrevistas} entrevista(s)" if entrevistas else "") for nome, quantas, feitas, entrevistas in analise.mapa()[:6])
     estudar = _lista(processo.temas_para_estudar())
     import modules.inteligencia_salarial as salarial  # Import local: só o painel usa as duas coisas juntas
@@ -113,7 +143,7 @@ def resumo(momento=None):
                       f"Empresas que contratam sempre (3 cargos diferentes ou mais em 90 dias): {contratam}",
                       f"Notas das suas últimas entrevistas (1 a 5): {notas}", "", "O QUE OS ANÚNCIOS PEDEM E NÃO ESTÁ NO SEU CURRÍCULO",
                       f"{_lista(dados['faltam'])}", "Só acrescente ao currículo o que for verdade.", "", "O QUE O APP JÁ FEZ", *analise.texto_do_impacto(), "",
-                      "TEXTO PARA POSTAR NO LINKEDIN", texto_do_post(momento)))
+                      "TEXTO PARA POSTAR NO LINKEDIN", texto_do_post(momento), "", "RAIO-X DAS VAGAS, PARA POSTAR", texto_do_raio_x(dados)))
 
 def gerar_pdf(caminho, momento=None):
     """O painel em PDF. Só números e nomes de empresas de anúncios públicos: nada de recrutadores, e-mails ou telefones."""
@@ -124,6 +154,22 @@ def gerar_pdf(caminho, momento=None):
         blocos += [("texto", linha) for linha in corpo.splitlines()]
     documentos.escrever_pdf(caminho, blocos, "Minha busca de emprego")
     return caminho
+
+def indicar(root, avisar=None):
+    """Copia a mensagem pronta para indicar o app a quem também está procurando emprego. avisar(título, texto) mostra a confirmação: o ícone
+    perto do relógio usa o aviso do Windows, porque a janela pode estar escondida; sem ele, aparece o aviso do canto da janela."""
+    _copiar(root, TEXTO_PARA_INDICAR, "📣 Mensagem copiada", "Cole numa conversa com quem também está procurando emprego.", avisar)
+
+def copiar_raio_x(root):
+    _copiar(root, texto_do_raio_x(), "📊 Raio-X copiado", "Cole no LinkedIn ou num grupo de vagas. São só números: nada de empresa, recrutador ou contato.")
+
+def _copiar(root, texto, titulo, detalhe, avisar=None):
+    root.clipboard_clear()
+    root.clipboard_append(texto)
+    if avisar:
+        avisar(titulo, detalhe)
+    else:
+        tema.mostrar_toast(root, titulo, detalhe, tipo="sucesso")
 
 def abrir(root):
     dialogo = tema.criar_dialogo(root, "Minha busca", 720, 620)
@@ -141,6 +187,10 @@ def abrir(root):
     barra = ctk.CTkFrame(dialogo, fg_color="transparent")
     barra.pack(fill="x", padx=16, pady=(0, 12))
     ctk.CTkButton(barra, text="📄 Salvar em PDF", width=150, command=salvar_pdf).pack(side="left")
+    ctk.CTkButton(barra, text="📣 Indicar a um amigo", width=170, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
+                  command=lambda: indicar(root)).pack(side="left", padx=(8, 0))
+    ctk.CTkButton(barra, text="📊 Copiar Raio-X das vagas", width=200, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
+                  command=lambda: copiar_raio_x(root)).pack(side="left", padx=(8, 0))
     ctk.CTkButton(barra, text="Fechar", width=90, command=dialogo.destroy).pack(side="right")
     dialogo.bind("<Escape>", lambda e: dialogo.destroy())
     return {"dialogo": dialogo, "caixa": caixa, "salvar_pdf": salvar_pdf}

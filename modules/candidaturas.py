@@ -1145,6 +1145,11 @@ def vagas_recebidas_desde(desde):
     with _conexao() as con:
         return [dict(l) for l in con.execute("SELECT * FROM vagas_recebidas WHERE recebida_em >= ? ORDER BY id", (desde,))]
 
+def tem_candidatura():
+    """True se algum currículo já saiu, por qualquer canal: a partir daí, os primeiros passos somem de O que fazer hoje."""
+    with _conexao() as con:
+        return bool(con.execute("SELECT EXISTS(SELECT 1 FROM candidaturas)").fetchone()[0])
+
 def candidaturas_desde(desde):
     with _conexao() as con:
         return [dict(l) for l in con.execute("SELECT * FROM candidaturas WHERE criado_em >= ? ORDER BY id", (desde,))]

@@ -279,6 +279,14 @@ class TestMenuDoIcone(unittest.TestCase):
             self.assertTrue(bandeja.iniciar("AutoCandidato", "i.ico", mock.Mock(), mock.Mock(), estado=lambda: self.linhas, motor=self.controle))
         return icone, list(icone.call_args.args[3].items)
 
+    def test_sair_fica_separado_do_pausar(self):  # 05/12/2026: quem ia dar Sair clicou no Pausar, logo acima
+        import pystray
+        icone, itens = self._menu()
+        visiveis = [item for item in itens if item.visible]
+        self.assertEqual(visiveis[-1].text, "Sair (fechar de vez)")
+        self.assertIs(visiveis[-2], pystray.Menu.SEPARATOR)
+        self.assertTrue(visiveis[-3].text.startswith("⏸"))
+
     def test_estado_no_alto_e_o_controle_do_motor(self):
         icone, itens = self._menu()
         visiveis = [item.text for item in itens if item.visible and item.text]

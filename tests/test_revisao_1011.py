@@ -293,7 +293,7 @@ class TestRevisaoDa4213(unittest.TestCase):
         self.assertEqual(cand_db.obter_vaga_recebida(de_hoje)["decisao"], vagas.PRESENCIAL)
         self.assertEqual(cand_db.obter_vaga_recebida(de_outra_fonte)["prazo"] or "", "")  # Vaga de outra fonte não ganha prazo inventado
         self.assertEqual(agencias.dar_prazo_as_antigas(), 0)  # Uma vez só
-        self.assertEqual(agencias.prazo_das_vagas(datetime(2026, 11, 4, 9, 0)), ("2026-11-07", "vagas do dia 04/11"))
+        self.assertEqual(agencias.prazo_das_vagas(datetime(2026, 11, 4, 9, 0)), ("2026-11-09", "vagas do dia 04/11"))  # Quarta + 3 dias úteis: segunda
 
 
 class TestPreencherSeusDados(unittest.TestCase):

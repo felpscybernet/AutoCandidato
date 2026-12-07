@@ -1219,6 +1219,8 @@ def ao_terminar_automacao(resultado):
 
 
 # --- Recrutador novo e mensagem sem autor certo ---
+ESCOLHA_A_VAGA = "— Escolha a vaga —"
+
 def abrir_vinculo(registro_id, modal=True):
     """Conversa (ou e-mail) de quem não recebeu currículo, mas parece recrutador: você diz de qual vaga é, ou que não é recrutador."""
     import modules.vinculo_recrutador as vinculo  # Import local: só quando há sugestão
@@ -1235,12 +1237,15 @@ def abrir_vinculo(registro_id, modal=True):
     tema.texto_ajuda(dialogo, f"{sugestao['canal']}: {sugestao['contato']} não recebeu currículo seu pelo app, mas a mensagem parece de recrutador "
                               f"({sugestao['motivo'] or 'sem motivo'}). A conversa não foi aberta nem foi para a IA.", wraplength=640).pack(fill="x", padx=16, pady=(14, 6))
     ctk.CTkLabel(dialogo, text=f"“{sugestao['previa']}”", anchor="w", justify="left", wraplength=640, font=tema.fonte(13, True)).pack(fill="x", padx=16, pady=6)
-    escolha = StringVar(dialogo, value=sugerida or (next(iter(rotulos)) if rotulos else ""))
+    escolha = StringVar(dialogo, value=sugerida or ESCOLHA_A_VAGA)  # Sem vaga sugerida, nenhuma vem escolhida: a primeira da lista virava clique errado
     ctk.CTkLabel(dialogo, text="De qual vaga é?", anchor="w").pack(fill="x", padx=16, pady=(8, 2))
     ctk.CTkOptionMenu(dialogo, variable=escolha, values=list(rotulos) or ["Nenhuma candidatura aberta"], width=560).pack(anchor="w", padx=16)
 
     def confirmar():
-        if escolha.get() in rotulos and vinculo.confirmar(registro_id, rotulos[escolha.get()]):
+        if escolha.get() not in rotulos:
+            tema.mostrar_toast(_refs["root"], "Escolha a vaga", "Escolha na lista de qual vaga é a conversa.", tipo="aviso")
+            return
+        if vinculo.confirmar(registro_id, rotulos[escolha.get()]):
             tema.mostrar_toast(_refs["root"], "✔ Contato ligado à vaga", f"{sugestao['contato']}: a próxima verificação lê a conversa como resposta.", tipo="sucesso")
             dialogo.destroy()
 

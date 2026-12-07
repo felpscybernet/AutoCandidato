@@ -52,6 +52,8 @@ def iniciar(titulo, caminho_icone, ao_abrir, ao_sair, extras=(), estado=None, mo
                   pystray.MenuItem("⏸ Pausar os envios do WhatsApp por 2 horas", lambda *_: na_ui(_controlar, motor["pausar"]),
                                    visible=lambda *_: not _menu["pausado"]),
                   pystray.MenuItem("▶ Retomar os envios do WhatsApp", lambda *_: na_ui(_controlar, motor["retomar"]), visible=lambda *_: _menu["pausado"])]
+    if extras or motor:  # O Sair fica sozinho no fim: em 05/12/2026, quem ia sair clicou no Pausar, logo acima dele
+        itens.append(pystray.Menu.SEPARATOR)
     itens.append(pystray.MenuItem("Sair (fechar de vez)", lambda *_: na_ui(ao_sair)))
     menu = pystray.Menu(*itens)
     try:

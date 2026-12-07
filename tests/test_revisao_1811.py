@@ -33,7 +33,7 @@ RECRUTADOR = "+55 61 90000-1111"
 class TestFalaComVoce(unittest.TestCase):
     def test_convites(self):
         self.assertTrue(vinculo.fala_com_voce(CONVITE, NOMES))
-        self.assertTrue(vinculo.fala_com_voce("Olá, Felipe! Recebemos seu currículo e gostaríamos de convidar você para uma entrevista.", {"filipe"}))
+        self.assertTrue(vinculo.fala_com_voce("Olá, Thiago! Recebemos seu currículo e gostaríamos de convidar você para uma entrevista.", {"tiago"}))
 
     def test_na_conversa_so_de_voces_o_convite_basta(self):  # 13/11/2026: 'Confirme sua participação e boa sorte!', sem 'você'
         self.assertFalse(vinculo.fala_com_voce(CONVITE_SEM_VOCE, NOMES))
@@ -138,7 +138,7 @@ class TestMonitorSemChrome(Base):
         self.assertEqual([m.texto for m in self.recebidas], [ANUNCIO])
 
     def test_mensagem_de_outra_pessoa_na_conversa_da_rainha_fica_de_fora(self):  # 18/11/2026 às 09:31
-        self.monitor._entregar_novas([_mensagem("R1", "Rainha", ANUNCIO), _mensagem("L1", "Lucas", "Tempero do felipe ae")], "Rainha")
+        self.monitor._entregar_novas([_mensagem("R1", "Rainha", ANUNCIO), _mensagem("L1", "Lucas", "Tempero do thiago ae")], "Rainha")
         self.assertEqual([m.texto for m in self.recebidas], [ANUNCIO])
         texto_do_log = " ".join(str(c.args) for c in self.log.call_args_list)
         self.assertNotIn("Tempero", texto_do_log)  # O texto da conversa dos amigos não vai para o log

@@ -6,7 +6,7 @@ Aplicativo desktop em Python que **automatiza e acompanha candidaturas a vagas d
 
 **Para ver sem configurar nada:** `python main_app.py --demo` abre o app numa pasta temporária, com dados fictícios e sem acesso à internet. Nenhuma conta sua é usada e nada é enviado.
 
-**Para só usar, sem programar:** baixe o `AutoCandidato-Setup-<versão>.exe` em [Releases](../../releases/latest), abra e clique em *Avançar* até *Concluir*. Ele instala só para você, sem pedir administrador, e cria o atalho no Menu Iniciar. Como o instalador ainda não tem assinatura digital, o Windows pode mostrar "O Windows protegeu o computador": clique em *Mais informações* e em *Executar assim mesmo*. Depois, siga a [Configuração](#configuração). Os seus dados ficam só no seu computador. Quando sair uma versão nova, o app avisa: baixe o instalador novo e instale por cima, que os dados continuam.
+**Para só usar, sem programar:** baixe o `AutoCandidato-Setup-<versão>.exe` em [Releases](../../releases/latest), abra e clique em *Avançar* até *Concluir*. Ele instala só para você, sem pedir administrador, e cria o atalho no Menu Iniciar. Como o instalador ainda não tem assinatura digital, o Windows pode mostrar "O Windows protegeu o computador": clique em *Mais informações* e em *Executar assim mesmo*. Depois, siga a [Configuração](#configuração). As suas candidaturas, conversas e senhas ficam só no seu computador; o que vai para a IA está em **Privacidade**, mais abaixo. Quando sair uma versão nova, o app avisa e mostra o botão *Atualizar agora*: ele baixa o instalador novo do GitHub, confere, fecha, instala por cima e abre de novo, e os dados continuam (de uma versão anterior à 5.0.23, instale a nova uma vez pelo instalador, por cima).
 
 ## 🧭 O problema e o fluxo
 
@@ -38,6 +38,8 @@ flowchart LR
 
 **O que fazer hoje**
 - **Fila de próximas ações** na página Início: entrevistas para confirmar, respostas de recrutadores, agradecimentos depois da entrevista, inscrições, entregas de currículo, vagas perto do prazo, vagas para conferir e erros de envio, das mais urgentes para as outras. Cada linha abre o que precisa ser feito, e pode ser marcada como feita ou adiada para amanhã.
+- **Primeiros passos**: até sair o primeiro currículo, a fila mostra o que falta para o app começar (a chave grátis da IA e o perfil com
+  o Gmail e o currículo) e, com tudo pronto, "Mandar o primeiro currículo".
 - **Respostas sugeridas ao recrutador**: o app escolhe até três respostas pelo que ele perguntou (entrevista, pretensão salarial, disponibilidade, documentos, endereço), usando os modelos que você edita. Você ajusta o texto e manda pelo app (na mesma conversa do e-mail ou pela fila do WhatsApp), ou copia e abre o WhatsApp ou o Gmail.
 - **Robô de respostas (IA)**: quando um recrutador responde, por e-mail ou pelo WhatsApp, a IA escreve a resposta só com os seus dados e o currículo, e ela aparece primeiro no *Responder recrutador*. Com a chave **Enviar sozinho** ligada (vem desligada), o simples sai sem clique: cumprimento, pergunta que os seus dados respondem, pedido de currículo (vai com o PDF), recusa e a resposta de espera de um convite ("tenho interesse, vou confirmar o horário"). Horário, proposta, documentos e o que os seus dados não respondem esperam você, com a resposta pronta no celular. Número, link ou e-mail que não está nos seus dados e palavras de quem confirma ou aceita seguram a resposta. São no máximo 3 respostas sozinho por conversa e 15 por dia, mensagem de mais de 12 horas (o app estava fechado) espera você, e o robô só fala com quem recebeu um currículo seu pelo app.
 - **Roteiro do áudio de 1 minuto e nota do convite do LinkedIn**: quando o recrutador pede "um áudio se apresentando", o botão 🎙 escreve o roteiro (120 a 150 palavras, com as partes marcadas) só com os seus dados e o currículo; o botão 💼 escreve a nota do convite de conexão (até 280 caracteres). Você grava e manda: o app só escreve.
@@ -56,10 +58,11 @@ flowchart LR
 - **Laboratório**: teste A/B das legendas do WhatsApp (sorteio equilibrado, resultado bayesiano e "promover a vencedora"), supervisor de tarefas (quem está ativo, lento ou parado; ele só observa), auditor do ambiente (pacotes com partes compiladas, o que falta no requirements.txt), "Por que esta decisão?" em Ver vaga (a decisão da hora e a de agora, critério por critério, sem enviar nada nem chamar a IA) e relatórios: dependência da IA, erros conhecidos do log, simulação da fila, comparação entre versões, ferramentas pouco usadas, o dia em linha do tempo e os recursos em ensaio.
 - **Colar no formulário pelo atalho**: no site da vaga (Gupy, Catho, Google Forms), clique no campo e aperte **Ctrl+Alt+Shift+D**: o app cola ali o próximo dado seu (Nome, depois E-mail, Telefone, Onde moro...), e a barra de inscrição mostra qual vem agora, com ◀ ▶ para escolher. **Ctrl+Alt+Shift+R** cola a resposta da pergunta que você copiou (do modo inscrição: resposta salva, os seus dados ou a IA), e só se a mesma janela continuar na frente quando ela ficar pronta. O site vê um Ctrl+V comum: o app nunca aperta Enter, nunca clica em Enviar e nunca preenche sozinho. Opcional: Nome, Tab, E-mail, Tab, Telefone de uma vez.
 - **Vaga por áudio vira texto**: encaminhe o áudio para o bot do Telegram ou escolha o arquivo em Analisar vaga > Arquivo / OCR: o Gemini (grátis) transcreve, e o texto segue como as vagas escritas. Áudio na conversa das vagas do WhatsApp vira texto quando a página já tem o arquivo; o app nunca aperta o play (quem mandou veria como ouvido), então sem o arquivo aparece um aviso no canto da tela (no máximo um a cada 30 minutos). Vaga que veio de áudio sempre espera você conferir o contato, e há um teto de 20 transcrições por dia.
-- **Motor e guardião**: o menu do ícone ao lado do relógio mostra o que o motor está fazendo (WhatsApp, pausa dos envios, a última e a próxima verificação, os atalhos ligados) e tem Verificar agora, Pausar os envios do WhatsApp por 2 horas e Retomar; no Telegram, /estado. O guardião, um processo pequeno e separado, abre o app de novo, no ícone, se ele fechar de repente: nunca quando você fechou pelo Sair, nem com o Windows desligando, nem mais de 3 vezes por hora.
+- **Motor e guardião**: o menu do ícone ao lado do relógio mostra o que o motor está fazendo (WhatsApp, pausa dos envios, a última e a próxima verificação, os atalhos ligados) e tem Verificar agora, Pausar os envios do WhatsApp por 2 horas e Retomar; no Telegram, /estado. O guardião, um processo pequeno e separado, abre o app de novo, no ícone, se ele fechar de repente: nunca quando você fechou pelo Sair, nem com o Windows desligando, nem mais de 3 vezes por hora. Se o app e o guardião forem fechados juntos (por outro programa ou pelo Gerenciador de Tarefas), uma tarefa do Windows confere de 30 em 30 minutos e abre o app de novo, mas nunca depois do seu Sair.
 - **Modo inscrição e maratona**: na barra de inscrição, ligue o 🎯 Modo inscrição e copie a pergunta do formulário (Ctrl+C): a resposta fica pronta para colar, vinda de uma resposta sua salva, dos seus dados (pretensão, disponibilidade) ou da IA (só com o anúncio e os seus dados, sem inventar experiência), respeitando o limite de caracteres. Outra versão, Mais curta e Salvar como padrão. O modo avisa que está lendo a área de transferência e desliga sozinho em 30 minutos sem pergunta. A maratona (Ferramentas) passa pelas tarefas de inscrição uma a uma, com cronômetro, e anota o resumo no diário da busca. O clique de enviar o formulário é sempre seu.
 - **Treino falado**: no Treinar, "Responder com áudio" transcreve a sua resposta gravada (pelo Gemini grátis), conta os vícios de linguagem ("tipo", "né", "aí") e mede o ritmo.
 - **Ritmo da busca**: Urgente, Equilibrado ou Seletivo com um clique (nota mínima, limite do dia, follow-ups), e "Voltar ao que era". A proteção da conta e as travas de segurança nunca mudam.
+- **Fui contratado**: em Ferramentas (ou no Ritmo da busca, "Contratado"). Nada mais sai sozinho (currículo, follow-up, resposta do robô), os envios agendados são cancelados e o app para de procurar vagas novas; as respostas por e-mail continuam entrando no funil, e "Voltar ao que era" liga tudo de novo. No fim, ele sugere indicar o app a quem ainda procura emprego.
 - **Envio à prova de queda**: o e-mail fica gravado como "em andamento" (com o Message-ID) até a candidatura ser registrada; se o app cair no meio, ele confere a pasta Enviados antes de mandar de novo. No WhatsApp, o envio que já tinha começado não sai de novo sozinho: fica como "resultado incerto" para você conferir na conversa.
 - **Autenticidade da empresa**: CNPJ no anúncio tem os dígitos conferidos e, com a opção ligada, o cadastro público consultado (situação, nome e desde quando existe). CNPJ inválido ou empresa baixada deixa a vaga duvidosa. E-mail do Gmail nunca recusa vaga.
 - **Busca rápida, lote presencial e modo bateria**: o Ctrl+F usa o índice de texto do SQLite; Feirões e comparecimentos gera um PDF com o roteiro e uma cópia do currículo por vaga, e abre a rota no Google Maps; no notebook com 20% de bateria ou menos fora da tomada, os sites e o post ficam para depois.
@@ -75,7 +78,9 @@ flowchart LR
 - **Inscrição com comprovante**: ao marcar a inscrição pelo link como feita, dá para anotar o protocolo. O e-mail de confirmação da plataforma também vale como comprovante. Sem nenhum dos dois em 2 dias, aparece "Conferir inscrição".
 - **De onde veio o contato**: cada vaga guarda se o contato estava no texto dela, no fim da mensagem, na imagem ou na página do link. Numa mensagem com várias vagas, vaga que tem contato próprio mas recebeu o de outra espera você conferir.
 - **Proteção da IA**: antes de cada pedido à IA, e-mails, telefones, CPF e o seu nome viram marcas ([EMAIL_1], [TEL_1], [MEU_NOME]) e voltam ao valor real na resposta; e-mail ou telefone que a IA inventar sai da resposta. Com a cota do dia apertando, param primeiro o post e a nota das vagas dos sites; responder recrutador e ler as vagas da Rainha vêm sempre primeiro (Configurações > Inteligência Artificial). Anúncio ou mensagem que tenta dar ordens para a IA ("ignore as instruções") deixa a vaga duvidosa e a resposta do robô esperando você.
-- **O que o anúncio e o recrutador pedem**: "currículos somente por e-mail" ou "só pelo WhatsApp" faz o app usar só esse canal. "Não me envie mais mensagens" suspende o contato daquela candidatura: sem follow-up e sem robô.
+- **O que o anúncio e o recrutador pedem**: "currículos somente por e-mail" ou "só pelo WhatsApp" faz o app usar só esse canal. Quando o
+  anúncio aceita os dois (e-mail e celular), o currículo vai pelo WhatsApp, que costuma ter mais resposta, se o envio pelo WhatsApp estiver
+  ligado; com telefone fixo ou e-mail bloqueado, fica no e-mail. "Não me envie mais mensagens" suspende o contato daquela candidatura: sem follow-up e sem robô.
 - **Dados com validade**: a disponibilidade (30 dias), a pretensão salarial (60 dias) e os horários livres (21 dias) vencem. Vencido, o robô não usa o dado sozinho, e O que fazer hoje pergunta se ele continua valendo.
 - **Aprovar pelo celular (Telegram)**: com um bot seu do Telegram, a resposta do robô que espera você chega no celular com as últimas mensagens da conversa e os botões **Enviar**, **Editar**, **Depois (2h)** e **Descartar**; a vaga duvidosa chega com **Enviar currículo** e **Recusar**. Para editar, você responde à mensagem do bot com o texto novo. Os comandos /fila, /hoje, /pausar e /retomar mandam no app. Só a sua conversa com o bot é atendida, cada botão leva uma assinatura feita com um segredo que fica no seu PC, e antes de enviar o app confere tudo de novo (a conversa mudou? você já respondeu pelo celular?). Resposta que confirma entrevista ou aceita proposta pede um segundo toque.
 
@@ -109,6 +114,10 @@ flowchart LR
 - **Conta de e-mail reserva:** se o Gmail bater o limite, o envio sai por outra conta SMTP.
 - **Segundo plano, como a Steam**: fechar a janela no X deixa o app trabalhando no ícone ao lado do relógio (Abrir e Sair no ícone); abrir de
   novo pelo atalho traz a janela de volta, e com o app escondido a janela do robô do post abre minimizada.
+- **Indicar a um amigo**: em Minha busca, ou no ícone perto do relógio, copia uma mensagem pronta com o link para baixar o app, para colar
+  numa conversa com quem também está procurando emprego.
+- **Raio-X das vagas**: em Minha busca, um texto pronto para postar no LinkedIn ou num grupo de vagas com o que as vagas lidas nos últimos
+  30 dias mostram (áreas, regiões, quantas dizem o salário e a mediana, o que mais pedem). Só números: nada de empresa, recrutador ou contato.
 - **Faxina antes do GitHub:** `python faxina.py --verificar` procura, no que iria para o repositório, chaves e senhas das configurações, o seu nome e e-mail, e-mails e telefones de recrutadores que estão no seu banco (em qualquer formato), CPF válido, arquivos proibidos e imagens não conferidas, e mostra tudo mascarado. `--anonimizar` troca os telefones dos testes por números de exemplo mantendo o formato, e `--historico` procura no histórico do git. Roda antes de cada commit (`.githooks`) e no GitHub Actions.
 - **Fotografia da página:** quando o robô do WhatsApp ou do LinkedIn não acha uma parte da página, ele grava na pasta `diagnosticos/` a estrutura dela sem nenhum texto, número ou nome (ficam só as tags e os rótulos dos botões). Ao abrir o WhatsApp, um canário confere as 5 partes da página que o app usa.
 
@@ -262,7 +271,7 @@ modules/
 ├── atalho_global.py         # Atalhos do Windows: Ctrl+Alt+Shift+V (vaga copiada) e os do formulário, numa thread só
 ├── injetor_teclado.py       # Ctrl+Alt+Shift+D e R: cola o próximo dado ou a resposta da pergunta copiada no campo em que você clicou
 ├── motor.py                 # O motor visto de fora da janela: estado e controle no menu do ícone, e a abertura do guardião
-├── guardiao.py              # Processo separado que abre o app de novo se ele fechar de repente (até 3 vezes por hora)
+├── guardiao.py              # Processo separado que abre o app de novo se ele fechar de repente (até 3 vezes por hora); confere de 30 em 30 min
 ├── servidor_mobile.py       # Página do celular no Wi-Fi de casa (http.server): texto ou foto da vaga, com código e só na rede de casa
 ├── modo_demo.py             # Modo demonstração: dados fictícios, sem internet e sem as suas contas
 ├── barra_de_copia.py        # Janelinha com seus dados para colar nos formulários dos sites, o modo inscrição e a maratona
@@ -323,16 +332,16 @@ modules/
 ├── email_manager.py         # Envio SMTP (yagmail), modelos, bloqueios, histórico
 ├── profile_manager.py       # Perfis de envio + senhas via keyring
 ├── config_manager.py        # Configurações declarativas (seções, tipos e valores padrão)
-├── modo_urgente.py          # Ritmo da busca: Urgente, Equilibrado e Seletivo, reversível
+├── modo_urgente.py          # Ritmo da busca: Urgente, Equilibrado, Seletivo e Contratado, reversível
 ├── ui_tema.py               # Tema claro/escuro, tabelas, notificações e diálogos reutilizáveis
 ├── utils.py                 # Fila thread-safe para a GUI, JSON atômico, log CSV, extração de contatos
 ├── whatsapp_automation.py   # WhatsApp Web (Selenium): monitora a conversa ("Ler mais", imagens) e envia mensagem + PDF
 ├── vagas_whatsapp.py        # Separa as vagas de cada mensagem, decide e envia o currículo sozinho
 ├── conversa_de_volta.py     # Mensagens de volta para quem manda as vagas: faltou o contato, resumo de domingo, boa notícia
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
-├── versao_nova.py           # Aviso de versão nova no programa instalado (só lê o número da versão no GitHub)
+├── versao_nova.py           # Versão nova no programa instalado: o aviso e o Atualizar agora (baixa, confere o SHA-256, instala e reabre)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 1825 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 1921 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar
 instalador/                  # Script do Inno Setup: instala sem administrador e não apaga dados ao desinstalar
@@ -428,6 +437,19 @@ O resultado é `instalador/saida/AutoCandidato-Setup-<versão>.exe`. Antes de mo
 Enquanto o Google não verificar o app, até 100 pessoas podem entrar, e elas veem o aviso "O Google não verificou este app" (o app explica o que clicar). Para passar disso, o Google pede a verificação do app, com uma auditoria de segurança paga.
 
 ## 🔒 Privacidade
+- **Fica só no seu computador:** candidaturas, conversas, vagas, configurações, senhas e chaves. O app não usa servidor na internet: nada vai
+  para quem fez o app.
+- **Vai para a IA que você escolheu (Gemini ou Claude):** o anúncio, o currículo e as mensagens dos recrutadores, quando o app precisa escrever
+  ou entender um texto. Antes de sair, e-mails, telefones, CPF, links de perfil do LinkedIn e o seu nome viram marcas (`[TEL_1]`, `[MEU_NOME]`)
+  e voltam ao valor real só no seu computador (Configurações > IA, ligado de fábrica). A imagem de um anúncio vai como é.
+- **Na chave grátis do Gemini**, o Google pode usar o que recebe para melhorar os produtos dele, e revisores humanos podem ler: os
+  [termos](https://ai.google.dev/gemini-api/terms) pedem para não mandar dado pessoal, e é por isso que existem as marcas. Com chave paga
+  (Gemini num projeto com faturamento, ou Claude), o pedido não é usado para isso.
+- **As contas são suas:** o app lê e envia pelo seu Gmail e, se você ligar, pelo seu WhatsApp Web, sempre no seu computador. Os termos desses
+  serviços valem para quem usa, e o risco de bloqueio da conta também: por isso os envios automáticos vêm desligados. Avisos pelo Telegram e
+  posts no X só saem se você ligar.
+- **Para apagar tudo:** saia pelo ícone perto do relógio (Sair) e apague a pasta de dados (na página Logs, o botão 📂 Abrir pasta mostra qual
+  é). Para guardar uma cópia antes, use Configurações > Backups > Exportar tudo (.zip).
 - `config.json`, `profiles.json`, `candidaturas.db`, currículos e logs estão no `.gitignore`. Nunca publique esses arquivos.
 - A leitura da caixa de entrada é somente leitura e considera apenas e-mails relacionados às suas candidaturas. O conteúdo de uma resposta só é enviado à IA escolhida (Gemini ou Claude) se a classificação por IA estiver ativada.
 - O relatório de diagnóstico mascara chaves, e-mails e telefones. O pacote exportado não leva senhas, e os documentos pessoais ficam só no seu computador.

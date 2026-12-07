@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from datetime import datetime
 from xml.sax.saxutils import escape
 
 NOME_DO_ATALHO = "AutoCandidato.lnk"
@@ -56,6 +57,13 @@ NOME_DA_TAREFA_DE_ENTRAR = "AutoCandidato - conferir se abriu depois de entrar n
 ARGUMENTO_DEPOIS_DE_ENTRAR = "--depois-de-entrar"  # O mesmo de motor.ARGUMENTO_DEPOIS_DE_ENTRAR
 MINUTOS_DEPOIS_DE_ENTRAR = 5
 
+# Em 05/12/2026 alguma coisa fechou dezenas de programas e serviços de uma vez, o app e o guardião juntos, e o app ficou a madrugada fechado:
+# as duas tarefas acima só rodam num evento. Esta terceira roda o guardião de 30 em 30 minutos, só para conferir (sem janela, em menos de um
+# segundo): ele abre o app se ele sumiu sem o seu Sair (guardiao.conferir). Existe com as mesmas duas opções da tarefa de entrar.
+NOME_DA_TAREFA_DE_CONFERIR = "AutoCandidato - conferir de tempos em tempos se o app está aberto"
+ARGUMENTO_CONFERIR = "--conferir"  # O mesmo de guardiao.ARGUMENTO_CONFERIR
+MINUTOS_ENTRE_CONFERENCIAS = 30
+
 
 def _destino_reaberto(pasta_do_app):
     programa, argumentos = _destino(pasta_do_app)
@@ -64,6 +72,13 @@ def _destino_reaberto(pasta_do_app):
 def _destino_depois_de_entrar(pasta_do_app):
     programa, argumentos = _destino(pasta_do_app)
     return programa, argumentos.replace(ARGUMENTO_MINIMIZADO, ARGUMENTO_DEPOIS_DE_ENTRAR)
+
+def _destino_conferir(pasta_do_app):
+    """(programa, argumentos) da conferência: o guardião (no .exe gerado, o próprio .exe com --guardiao)."""
+    programa, _ = _destino(pasta_do_app)
+    if getattr(sys, "frozen", False):
+        return programa, f'--guardiao {ARGUMENTO_CONFERIR} --pasta "{pasta_do_app}"'
+    return programa, f'"{os.path.join(pasta_do_app, "modules", "guardiao.py")}" {ARGUMENTO_CONFERIR} --pasta "{pasta_do_app}"'
 
 def _usuario():
     """DOMÍNIO\\usuário de quem está usando o Windows: sem administrador, a tarefa de entrada só pode ser para você mesmo."""
@@ -84,6 +99,14 @@ def xml_da_tarefa_de_entrar(programa, argumentos, pasta_do_app, usuario):
     return _xml("AutoCandidato: confere se o app abriu depois que você entra no Windows e, se não, abre no ícone ao lado do relógio.",
                 f"<LogonTrigger><Enabled>true</Enabled>{quem}<Delay>PT{MINUTOS_DEPOIS_DE_ENTRAR}M</Delay></LogonTrigger>",
                 quem, programa, argumentos, pasta_do_app)
+
+def xml_da_tarefa_de_conferir(programa, argumentos, pasta_do_app, comeco=None):
+    """O XML da conferência: começa agora e repete de MINUTOS_ENTRE_CONFERENCIAS em MINUTOS_ENTRE_CONFERENCIAS minutos, sem fim, enquanto
+    você estiver no Windows."""
+    return _xml("AutoCandidato: de tempos em tempos, confere se o app está aberto e, se ele fechou sem você sair pelo ícone, abre de novo.",
+                f"<TimeTrigger><Repetition><Interval>PT{MINUTOS_ENTRE_CONFERENCIAS}M</Interval></Repetition>"
+                f"<StartBoundary>{comeco or datetime.now():%Y-%m-%dT%H:%M:%S}</StartBoundary><Enabled>true</Enabled></TimeTrigger>",
+                "", programa, argumentos, pasta_do_app)
 
 def _xml(descricao, gatilho, quem, programa, argumentos, pasta_do_app):
     return f"""<?xml version="1.0" encoding="UTF-16"?>
@@ -114,6 +137,10 @@ def ajustar_tarefa_de_entrar(pasta_do_app, querer):
     """O mesmo para a tarefa que confere o app alguns minutos depois de você entrar no Windows."""
     return _ajustar(NOME_DA_TAREFA_DE_ENTRAR, querer,
                     lambda: xml_da_tarefa_de_entrar(*_destino_depois_de_entrar(pasta_do_app), pasta_do_app, _usuario()))
+
+def ajustar_tarefa_de_conferir(pasta_do_app, querer):
+    """O mesmo para a tarefa que confere de tempos em tempos se o app está aberto."""
+    return _ajustar(NOME_DA_TAREFA_DE_CONFERIR, querer, lambda: xml_da_tarefa_de_conferir(*_destino_conferir(pasta_do_app), pasta_do_app))
 
 def _ajustar(nome, querer, fazer_xml):
     if tarefa_existe(nome) == bool(querer):
@@ -146,7 +173,7 @@ def _perguntar_ao_powershell(comando):
     return resultado.stdout.decode("utf-8", errors="replace").strip()
 
 def limpar_ao_desinstalar(programa=None):
-    """Tira o atalho de abrir com o Windows e as duas tarefas do Agendador, mas só se apontam para este programa: outra cópia do app,
+    """Tira o atalho de abrir com o Windows e as tarefas do Agendador, mas só se apontam para este programa: outra cópia do app,
     como a que roda do código, fica como está. Devolve os nomes do que foi tirado."""
     programa = os.path.normcase(os.path.abspath(programa or sys.executable))
 
@@ -159,7 +186,7 @@ def limpar_ao_desinstalar(programa=None):
             f"(New-Object -ComObject WScript.Shell).CreateShortcut({_texto_powershell(caminho_do_atalho())}).TargetPath")):
         desligar()
         tirados.append(NOME_DO_ATALHO)
-    for nome in (NOME_DA_TAREFA, NOME_DA_TAREFA_DE_ENTRAR):
+    for nome in (NOME_DA_TAREFA, NOME_DA_TAREFA_DE_ENTRAR, NOME_DA_TAREFA_DE_CONFERIR):
         if deste_programa(_perguntar_ao_powershell(
                 f"(Get-ScheduledTask -TaskName {_texto_powershell(nome)} -ErrorAction SilentlyContinue).Actions.Execute")):
             try:

@@ -93,7 +93,7 @@ class TestVinculo(unittest.TestCase):
         self.assertIn("cita a empresa Loja Boa", achado["motivo"])
 
     def test_nome_escrito_errado_ainda_conta(self):
-        achado = vinculo.pontuar("Boa noite Felipe. Podemos agendar uma entrevista amanhã?", self._abertas(), {"filipe"})
+        achado = vinculo.pontuar("Boa noite Thiago. Podemos agendar uma entrevista amanhã?", self._abertas(), {"tiago"})
         self.assertIsNotNone(achado)
         self.assertIsNone(achado["candidatura"])  # Não cita a empresa: você escolhe a vaga
         self.assertIn("cita o seu nome", achado["motivo"])

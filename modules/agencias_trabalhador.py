@@ -18,13 +18,19 @@ import modules.notificacoes as notificacoes
 FEED = "https://soubrasilia.com/tag/agencias-do-trabalhador/feed/"
 ORIGEM = "Agências do Trabalhador"
 DIAS_DA_NOTICIA = 2  # Notícia mais velha que isso: as vagas já foram
-DIAS_DAS_VAGAS = 3  # As vagas do dia ficam na sua lista por esses dias e depois saem como perdidas por prazo
+DIAS_DAS_VAGAS = 3  # As vagas do dia ficam na sua lista por esses dias úteis e depois saem como perdidas por prazo
 CHAVE_PRAZO_DAS_ANTIGAS = "agencias_prazo_das_antigas_4213"
 
 
 def prazo_das_vagas(data):
-    """(prazo, texto do prazo) das vagas do dia de uma notícia: elas valem por DIAS_DAS_VAGAS dias."""
-    return (data + timedelta(days=DIAS_DAS_VAGAS)).strftime("%Y-%m-%d"), f"vagas do dia {data:%d/%m}"
+    """(prazo, texto do prazo) das vagas do dia de uma notícia: elas valem por DIAS_DAS_VAGAS dias úteis, porque as Agências abrem de
+    segunda a sexta. Com dias corridos, o prazo e o aviso '📍 Amanhã' caíam no sábado ou no domingo, com as Agências fechadas."""
+    dia, faltam = data, DIAS_DAS_VAGAS
+    while faltam:
+        dia += timedelta(days=1)
+        if dia.weekday() < 5:  # shortcut: só pula sábado e domingo; num feriado o prazo ainda pode cair com as Agências fechadas
+            faltam -= 1
+    return dia.strftime("%Y-%m-%d"), f"vagas do dia {data:%d/%m}"
 
 def dar_prazo_as_antigas():
     """Uma vez: as tarefas das Agências registradas antes da 4.21.3, sem prazo, ganham o prazo de DIAS_DAS_VAGAS dias a partir da notícia

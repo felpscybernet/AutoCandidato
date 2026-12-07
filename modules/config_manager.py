@@ -31,7 +31,7 @@ DEFAULT_CONFIG = {
     "ocr_space_api_key": "helloworld",
     "ia_provedor": "Gemini",  # O Gemini é gratuito; o Claude é pago por uso
     "ia_trocar_provedor_se_falhar": True,
-    "ia_mascarar_dados": True,               # E-mails, telefones, CPF e o seu nome vão para a IA como marcas ([TEL_1]) e voltam na resposta
+    "ia_mascarar_dados": True,               # E-mails, telefones, CPF, links do LinkedIn e o seu nome vão para a IA como marcas ([TEL_1]) e voltam
     "ia_limite_diario": 250,                 # Pedidos por dia que o app usa (0 = sem conta); a reserva abaixo fica para os recrutadores
     "ia_reserva_recrutadores": 30,           # % do limite guardada para responder recrutador e ler as vagas da Rainha
     "gemini_api_key": "",  # Prefira a variável de ambiente GEMINI_API_KEY
@@ -152,6 +152,7 @@ DEFAULT_CONFIG = {
     "meu_cep": "",
     "minha_data_nascimento": "",             # Ex.: 15/03/2004. O robô diz a idade certa quando o recrutador pergunta
     "lembrar_seus_dados": True,              # O que fazer hoje lembra os seus dados que estão vazios (telefone, onde mora, pretensão...)
+    "lembrar_primeiros_passos": True,        # Até sair o primeiro currículo, O que fazer hoje mostra o que falta para começar (IA e perfil)
     "custo_transporte_mensal": 0,            # Quanto você gasta de passagem por mês para ir trabalhar (entra no 'sobra depois do transporte')
     "dependentes_ir": 0,                     # Dependentes no Imposto de Renda (muda o desconto do IR na estimativa do líquido)
     "whatsapp_todas_as_conversas": False,    # Procura vagas nas outras conversas (só abre a que tem cara de vaga)
@@ -236,7 +237,7 @@ SECOES_CONFIG = [
         ("modelo_post", "Modelo para escrever o post do LinkedIn (vazio = o principal)", "texto", None),
         ("ia_provedor", "Provedor de IA (Gemini é grátis; Claude é pago)", "escolha", ["Gemini", "Claude"]),
         ("ia_trocar_provedor_se_falhar", "Se o provedor falhar (sobrecarga ou cota), usar o outro", "bool", None),
-        ("ia_mascarar_dados", "Esconder da IA e-mails, telefones, CPF e o seu nome (viram marcas e voltam na resposta)", "bool", None),
+        ("ia_mascarar_dados", "Esconder da IA e-mails, telefones, CPF, links do LinkedIn e o seu nome (viram marcas e voltam na resposta)", "bool", None),
         ("ia_limite_diario", "Pedidos à IA por dia que o app pode usar (0 = sem limite do app)", "int", None),
         ("ia_reserva_recrutadores", "% desse limite guardada para responder recrutadores e ler as vagas da Rainha", "int", None),
         ("placeholders_para_ia_extrair", "Campos que a IA extrai da vaga", "texto", None),
@@ -323,6 +324,7 @@ SECOES_CONFIG = [
         ("meu_cep", "Seu CEP (para as fichas de cadastro em PDF)", "texto", None),
         ("minha_data_nascimento", "Sua data de nascimento (ex.: 15/03/2004): o robô diz a sua idade quando o recrutador perguntar", "texto", None),
         ("lembrar_seus_dados", "Lembrar em O que fazer hoje os seus dados que estão vazios", "bool", None),
+        ("lembrar_primeiros_passos", "Mostrar em O que fazer hoje os primeiros passos, até sair o primeiro currículo", "bool", None),
         ("custo_transporte_mensal", "Gasto com passagem por mês para ir trabalhar, em reais (entra na estimativa do salário líquido)", "int", None),
         ("dependentes_ir", "Dependentes no Imposto de Renda (para a estimativa do salário líquido)", "int", None),
         ("meta_candidaturas_semana", "Meta de candidaturas por semana", "int", None),
@@ -466,8 +468,8 @@ SECOES_CONFIG = [
                                   "e-mail, telefone...) ou Ctrl+Alt+Shift+R para colar a resposta da pergunta que você copiou. O app nunca aperta "
                                   "Enter nem envia o formulário (vale ao abrir o app de novo)", "bool", None),
         ("injetor_em_sequencia", "O Ctrl+Alt+Shift+D cola Nome, Tab, E-mail, Tab, Telefone de uma vez (confira: cada site tem uma ordem)", "bool", None),
-        ("reabrir_se_fechar_com_erro", "Se o app fechar de repente (erro ou falta de memória), abrir de novo sozinho, no ícone ao lado do "
-                                       "relógio (até 3 vezes por hora; vale ao abrir o app de novo)", "bool", None),
+        ("reabrir_se_fechar_com_erro", "Se o app fechar de repente (erro, falta de memória, outro programa), abrir de novo sozinho, no "
+                                       "ícone ao lado do relógio (até 3 vezes por hora; vale ao abrir o app de novo)", "bool", None),
         ("celular_na_rede_ativo", "Página do celular no Wi-Fi de casa: ligar junto com o app (o endereço e o código ficam em Ferramentas > "
                                   "Página do celular; o Windows pode perguntar se o Python pode usar a rede)", "bool", None),
     ]),

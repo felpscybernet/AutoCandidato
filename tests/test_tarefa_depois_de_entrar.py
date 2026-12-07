@@ -62,8 +62,10 @@ class TestMotorCuidaDaTarefa(unittest.TestCase):
     def _cuidar(self, atalho_ligado, querer=None):
         with mock.patch.object(inicio, "ligado", return_value=atalho_ligado), \
                 mock.patch.object(inicio, "ajustar_tarefa_de_entrar", return_value=True) as ajustar, \
-                mock.patch.object(motor, "print_log") as log:
+                mock.patch.object(motor, "cuidar_da_tarefa_de_conferir") as conferir, \
+                mock.patch.object(motor, "print_log") as log:  # Sem o falso da conferência, a tarefa seria criada de verdade
             motor.cuidar_da_tarefa_de_entrar("D:\\App", querer)
+        self.assertEqual(conferir.call_args.args, ("D:\\App", ajustar.call_args.args[1]))  # A conferência segue as mesmas duas opções
         return ajustar.call_args.args[1], log.call_args.args[0]
 
     def test_so_existe_com_as_duas_opcoes_ligadas(self):
@@ -86,6 +88,7 @@ class TestMotorCuidaDaTarefa(unittest.TestCase):
 
     def test_erro_do_windows_nao_impede_o_app(self):
         with mock.patch.object(inicio, "ligado", return_value=True), mock.patch.object(motor, "print_log") as log, \
+                mock.patch.object(motor, "cuidar_da_tarefa_de_conferir"), \
                 mock.patch.object(inicio, "ajustar_tarefa_de_entrar", side_effect=OSError("acesso negado")):
             self.assertIsNone(motor.cuidar_da_tarefa_de_entrar("D:\\App"))
         self.assertIn("Não deu para criar", log.call_args.args[0])

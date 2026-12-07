@@ -1,7 +1,7 @@
 """Telas para decidir rápido: revisar várias vagas no teclado, comparar duas vagas parecidas, comparar salários e benefícios e cuidar dos documentos."""
 import os
 from datetime import datetime
-from tkinter import END, StringVar, TclError, filedialog
+from tkinter import END, StringVar, TclError, filedialog, messagebox
 
 import customtkinter as ctk
 
@@ -212,9 +212,10 @@ def abrir_comparecimentos(root, modal=True):
 
 
 def abrir_ritmo(root, modal=True):
-    """Ritmo da busca: Urgente, Equilibrado ou Seletivo, com um clique, e 'Voltar ao que era'. A proteção da conta nunca muda."""
+    """Ritmo da busca: Urgente, Equilibrado ou Seletivo, com um clique, e 'Voltar ao que era'. A proteção da conta nunca muda. E Contratado,
+    para quando você consegue o emprego."""
     import modules.modo_urgente as modo_urgente  # Import local: só esta tela usa
-    dialogo = tema.criar_dialogo(root, "Ritmo da busca", 620, 360)
+    dialogo = tema.criar_dialogo(root, "Ritmo da busca", 620, 420)
     atual = ctk.CTkLabel(dialogo, text="", font=tema.fonte(14, True), anchor="w")
     atual.pack(fill="x", padx=16, pady=(16, 4))
     tema.texto_ajuda(dialogo, "Cada ritmo muda de uma vez a nota mínima, o limite do dia e os follow-ups. A proteção da conta do WhatsApp e as travas "
@@ -224,14 +225,31 @@ def abrir_ritmo(root, modal=True):
         atual.configure(text=f"Ritmo atual: {modo_urgente.atual() or 'o seu (personalizado)'}")
 
     def escolher(ritmo):
+        if ritmo == modo_urgente.CONTRATADO:
+            return contratado()
         modo_urgente.aplicar(ritmo)
         mostrar()
+
+    def contratado():
+        """Pergunta antes (um clique errado pararia a sua busca) e depois sugere indicar o app: é quando quem usou mais quer ajudar."""
+        if not messagebox.askyesno("🎉 Fui contratado", "Parar tudo o que o app faz sozinho (currículos, follow-ups, respostas do robô) e a busca de "
+                                   "vagas novas? As respostas que chegam por e-mail continuam entrando no funil, e 'Voltar ao que era' liga tudo "
+                                   "de novo.", parent=dialogo):
+            return False
+        canceladas = modo_urgente.fui_contratado()
+        mostrar()
+        agendadas = f" {canceladas} envio(s) agendado(s) foram cancelados." if canceladas else ""
+        if messagebox.askyesno("🎉 Parabéns pelo emprego novo!", f"A busca parou.{agendadas}\n\nSe o AutoCandidato ajudou, quer copiar uma mensagem "
+                               "para indicar o app a quem ainda está procurando emprego?", parent=dialogo):
+            import modules.painel_da_busca as painel_da_busca  # Import local: a mensagem de indicar mora em Minha busca
+            painel_da_busca.indicar(root)
+        return True
 
     def voltar():
         modo_urgente.desfazer()
         mostrar()
 
-    for ritmo in (modo_urgente.URGENTE, modo_urgente.EQUILIBRADO, modo_urgente.SELETIVO):
+    for ritmo in (modo_urgente.URGENTE, modo_urgente.EQUILIBRADO, modo_urgente.SELETIVO, modo_urgente.CONTRATADO):
         linha = ctk.CTkFrame(dialogo, fg_color="transparent")
         linha.pack(fill="x", padx=16, pady=4)
         ctk.CTkButton(linha, text=ritmo, width=120, height=32, command=lambda r=ritmo: escolher(r)).pack(side="left")
@@ -242,7 +260,7 @@ def abrir_ritmo(root, modal=True):
                   text_color=tema.cor_par("texto")).pack(side="left")
     ctk.CTkButton(barra, text="Fechar", width=90, height=34, command=dialogo.destroy).pack(side="right")
     mostrar()
-    refs = {"dialogo": dialogo, "escolher": escolher, "voltar": voltar, "atual": atual}
+    refs = {"dialogo": dialogo, "escolher": escolher, "voltar": voltar, "atual": atual, "contratado": contratado}
     if modal:
         tema.exibir_modal(dialogo)
     return refs

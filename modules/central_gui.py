@@ -157,7 +157,7 @@ def abrir_ferramentas(root, comandos):
               "📓 Diário da busca": lambda: revisao_gui.abrir_diario(root), "🤝 Minha rede e indicações": lambda: rede_gui.abrir(root),
               "🧩 Meus projetos": lambda: revisao_gui.abrir_projetos(root),
               "📝 Preencher ficha de cadastro (PDF)": lambda: _abrir_ficha(root),
-              "⚡ Ritmo da busca": lambda: revisao_gui.abrir_ritmo(root), "🏃 Maratona de inscrições": lambda: barra_de_copia.abrir_maratona(root, atualizar_acoes), **comandos,
+              "⚡ Ritmo da busca": lambda: revisao_gui.abrir_ritmo(root), "🎉 Fui contratado": lambda: revisao_gui.abrir_ritmo(root), "🏃 Maratona de inscrições": lambda: barra_de_copia.abrir_maratona(root, atualizar_acoes), **comandos,
               "🗓 Verificação da semana": lambda: laboratorio_gui.abrir_verificacao(root),
               "✅ Prontidão dos robôs": lambda: laboratorio_gui.abrir_prontidao(root), "🛠 Reparar o app": lambda: laboratorio_gui.abrir_reparo(root), "🎯 Medir a leitura da IA": lambda: laboratorio_gui.abrir_medicao(root),
               "🧬 Versões dos prompts": lambda: laboratorio_gui.abrir_versoes(root), "🧪 Cobertura dos testes": lambda: laboratorio_gui.abrir_cobertura(root),

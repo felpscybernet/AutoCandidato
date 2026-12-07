@@ -16,7 +16,7 @@ import tempfile
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOME = "AutoCandidato"
 # Arquivos que só existem com os dados de alguém: se aparecerem na pasta do programa, o instalador não é montado
-DADOS_PESSOAIS = ("config.json", "profiles.json", "email_templates.json", "blocked_emails.json", "guardiao.json", "log_envios.csv")
+DADOS_PESSOAIS = ("config.json", "profiles.json", "email_templates.json", "blocked_emails.json", "guardiao.json", "atualizacao.json", "log_envios.csv")
 EXTENSOES_PESSOAIS = (".db", ".db-wal", ".log", ".pdf", ".docx")
 ARQUIVO_DO_CLIENTE = "cliente_google.json"  # O mesmo nome que o modules/gmail_oauth.py procura ao lado do programa
 

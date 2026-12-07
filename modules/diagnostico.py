@@ -71,7 +71,6 @@ def verificar_sistema():
     """Lista de (nível, item, detalhe). Só lê informações: não altera nada no computador."""
     import modules.config_manager as config_mgr
     import modules.profile_manager as profile_mgr
-    import modules.gmail_oauth as gmail_oauth
 
     resultados = [verificar_componente(*componente) for componente in COMPONENTES]
     cfg = config_mgr.get_config()
@@ -102,14 +101,7 @@ def verificar_sistema():
                       (AVISO, "Tesseract OCR", "não instalado: a aba 'Arquivo / OCR' usa a IA para ler as imagens."))
 
     for nome, dados in sorted(profile_mgr.get_profiles_data().items()):
-        problemas = []
-        if not re.fullmatch(REGEX_EMAIL, dados.get("email_usuario", "") or ""):
-            problemas.append("e-mail do remetente inválido")
-        if not (profile_mgr.obter_senha_perfil(nome, dados) or gmail_oauth.conectado(dados.get("email_usuario"))):
-            problemas.append("sem senha de app nem login do Google")
-        curriculo = dados.get("curriculo_path", "")
-        if not (curriculo and os.path.exists(curriculo)):
-            problemas.append(f"currículo não encontrado ('{curriculo}')")
+        problemas = problemas_do_perfil(nome, dados)
         resultados.append((AVISO, f"Perfil '{nome}'", "; ".join(problemas) + ". Corrija na página Perfis.") if problemas else
                           (OK, f"Perfil '{nome}'", "pronto para enviar"))
 
@@ -119,6 +111,20 @@ def verificar_sistema():
     else:
         resultados.append((AVISO, "WhatsApp", "nenhuma conversa configurada para o envio automático."))
     return resultados
+
+def problemas_do_perfil(nome, dados):
+    """O que impede o perfil de mandar currículo: e-mail inválido, sem senha de app nem login do Google, currículo que não existe."""
+    import modules.profile_manager as profile_mgr
+    import modules.gmail_oauth as gmail_oauth
+    problemas = []
+    if not re.fullmatch(REGEX_EMAIL, dados.get("email_usuario", "") or ""):
+        problemas.append("e-mail do remetente inválido")
+    if not (profile_mgr.obter_senha_perfil(nome, dados) or gmail_oauth.conectado(dados.get("email_usuario"))):
+        problemas.append("sem senha de app nem login do Google")
+    curriculo = dados.get("curriculo_path", "")
+    if not (curriculo and os.path.exists(curriculo)):
+        problemas.append(f"currículo não encontrado ('{curriculo}')")
+    return problemas
 
 def mascarar(texto):
     """Esconde chaves, e-mails e telefones: o que sai daqui pode ser colado numa conversa ou num chamado."""

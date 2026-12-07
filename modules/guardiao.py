@@ -9,7 +9,12 @@ novo, nem mais de 3 vezes na mesma hora (um erro que derruba o app logo ao abrir
 do app; ele usa só a biblioteca padrão do Python e não lê nem grava nada além do arquivo guardiao.json e de uma linha no autocandidato.log.
 Só o Windows tem isso.
 
-Uso (o app faz sozinho): pythonw modules/guardiao.py --pid <número do app> --pasta <pasta do app>"""
+A conferência (5.0.18): uma tarefa do Windows roda o guardião de 30 em 30 minutos, com --conferir. Se o app e o guardião foram fechados
+juntos (em 05/12/2026, alguma coisa fechou dezenas de programas e serviços de uma vez, e o app ficou a madrugada fechado), ela abre o app de
+novo, no ícone, mas só se ele foi aberto depois do seu último Sair, e com o mesmo limite de 3 vezes por hora.
+
+Uso (o app faz sozinho): pythonw modules/guardiao.py --pid <número do app> --pasta <pasta do app>
+                         pythonw modules/guardiao.py --conferir --pasta <pasta do app>"""
 import json
 import os
 import subprocess
@@ -18,13 +23,15 @@ import time
 import zlib
 from datetime import datetime
 
-ARQUIVO = "guardiao.json"  # {"saida_normal_em": segundos, "reinicios": [segundos, ...]}
+ARQUIVO = "guardiao.json"  # {"saida_normal_em": segundos, "reinicios": [segundos, ...], "aberto_em": segundos, "desistiu_em": segundos}
+ARGUMENTO_CONFERIR = "--conferir"  # A conferência de 30 em 30 minutos, o mesmo de inicio_windows.ARGUMENTO_CONFERIR
 REINICIOS_POR_HORA = 3
 ESPERA_ANTES_DE_REABRIR_SEG = 15
 ESPERA_PELO_OUTRO_GUARDIAO_SEG = 180  # Ao reabrir o app à mão logo depois de fechar, o guardião anterior ainda está terminando
 ESPERA_PELO_DESLIGAMENTO_SEG = 300  # O Windows pode desistir de desligar (um programa pediu para esperar): em 10/11/2026, às 11h10
 REABRIR, VOCE_FECHOU, SEM_ERRO, DESLIGANDO, JA_ABERTO, VEZES_DEMAIS, SEM_PROCESSO = "reabrir", "você fechou o app", "o app terminou sem erro", \
     "o Windows está desligando", "o app já está aberto de novo", "vezes demais", "não deu para acompanhar o app"
+GUARDIAO_CUIDANDO = "um guardião está cuidando do app"
 SYNCHRONIZE, PROCESS_QUERY_LIMITED_INFORMATION, INFINITE, SM_SHUTTINGDOWN, ERROR_ALREADY_EXISTS = 0x00100000, 0x1000, 0xFFFFFFFF, 0x2000, 183
 DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP = 0x00000008, 0x00000200
 
@@ -59,6 +66,22 @@ def esperar_o_desligamento(desligando, dormir, limite=ESPERA_PELO_DESLIGAMENTO_S
 def reinicios_recentes(estado, agora):
     return [momento for momento in estado.get("reinicios") or [] if agora - momento < 3600]
 
+def decidir_conferencia(estado, agora, aberto=False, guardiao_vivo=False, desligando=False):
+    """A conferência de 30 em 30 minutos: REABRIR ou o motivo de não reabrir. Só reabre o app que foi aberto depois do seu último Sair e
+    que o guardião não desistiu de reabrir."""
+    if desligando:
+        return DESLIGANDO
+    if aberto:
+        return JA_ABERTO
+    if guardiao_vivo:  # Ele ainda espera o app, os 15 segundos antes de reabrir ou o Windows desistir de desligar
+        return GUARDIAO_CUIDANDO
+    aberto_em = estado.get("aberto_em") or 0
+    if aberto_em <= (estado.get("saida_normal_em") or 0):
+        return VOCE_FECHOU
+    if aberto_em <= (estado.get("desistiu_em") or 0) or len(reinicios_recentes(estado, agora)) >= REINICIOS_POR_HORA:
+        return VEZES_DEMAIS
+    return REABRIR
+
 
 # --- O arquivo de estado (na pasta do app) ---
 def ler_estado(pasta):
@@ -78,12 +101,23 @@ def _gravar_estado(pasta, estado):
 
 def marcar_saida_normal(pasta, agora=None):
     """O app chama ao fechar por vontade sua: o guardião não reabre."""
+    _anotar(pasta, "saida_normal_em", agora)
+
+def marcar_abertura(pasta, agora=None):
+    """O app chama ao abrir: a conferência de 30 em 30 minutos só reabre o app que foi aberto depois do seu último Sair."""
+    _anotar(pasta, "aberto_em", agora)
+
+def anotar_desistencia(pasta, agora=None):
+    """O guardião desistiu de reabrir (vezes demais): a conferência também espera você abrir o app."""
+    _anotar(pasta, "desistiu_em", agora)
+
+def _anotar(pasta, chave, agora):
     try:
         estado = ler_estado(pasta)
-        estado["saida_normal_em"] = time.time() if agora is None else agora
+        estado[chave] = time.time() if agora is None else agora
         _gravar_estado(pasta, estado)
     except OSError:
-        pass  # Sem a anotação, o pior caso é o app reabrir uma vez no ícone
+        pass  # Sem a anotação vale a anterior: no pior caso o app reabre uma vez a mais, ou uma vez a menos
 
 def anotar_reinicio(pasta, agora=None):
     agora = time.time() if agora is None else agora
@@ -132,19 +166,29 @@ def nome_da_trava_do_app(pasta):
     """A mesma trava que o app usa para não abrir duas cópias (main_app._ja_esta_aberto)."""
     return f"Local\\AutoCandidato_{zlib.crc32(pasta.lower().encode())}"
 
-def app_aberto(pasta):
-    """Alguém (você) já abriu o app de novo nesta pasta."""
+def nome_da_trava_do_guardiao(pasta):
+    return f"Local\\AutoCandidato_guardiao_{zlib.crc32(pasta.lower().encode())}"
+
+def _trava_existe(nome):
     _, kernel32 = _kernel32()
-    trava = kernel32.OpenMutexW(SYNCHRONIZE, False, nome_da_trava_do_app(pasta))
+    trava = kernel32.OpenMutexW(SYNCHRONIZE, False, nome)
     if trava:
         kernel32.CloseHandle(trava)
         return True
     return False
 
+def app_aberto(pasta):
+    """Alguém (você) já abriu o app de novo nesta pasta."""
+    return _trava_existe(nome_da_trava_do_app(pasta))
+
+def guardiao_vivo(pasta):
+    """Um guardião ainda cuida desta pasta."""
+    return _trava_existe(nome_da_trava_do_guardiao(pasta))
+
 def _so_um_guardiao(pasta, espera):
     """A trava deste guardião (None se outro guardião continuou com a pasta por `espera` segundos)."""
     ctypes, kernel32 = _kernel32()
-    nome = f"Local\\AutoCandidato_guardiao_{zlib.crc32(pasta.lower().encode())}"
+    nome = nome_da_trava_do_guardiao(pasta)
     limite = time.monotonic() + espera
     while True:
         trava = kernel32.CreateMutexW(None, False, nome)
@@ -161,6 +205,10 @@ def comando_para_reabrir(pasta):
     if getattr(sys, "frozen", False):
         return [sys.executable, "--reaberto", "--com-guardiao"]
     return [sys.executable, os.path.join(pasta, "main_app.py"), "--reaberto", "--com-guardiao"]
+
+def comando_da_conferencia(pasta):
+    """Como a conferência abre o app: escondido no ícone e avisando que foi reaberto, mas com o guardião dele (ninguém mais está cuidando)."""
+    return [parte for parte in comando_para_reabrir(pasta) if parte != "--com-guardiao"]
 
 def abrir(comando, pasta):
     """Abre o programa sem janela de terminal, solto deste processo. Devolve o número dele."""
@@ -199,6 +247,7 @@ def guardar(pid, pasta, comando=None, espera=ESPERA_ANTES_DE_REABRIR_SEG, espera
             if decisao == VEZES_DEMAIS:
                 anotar_no_log(pasta, f"o app fechou de repente de novo (código {codigo}). Já reabri {REINICIOS_POR_HORA} vezes na última hora: "
                                      "fica fechado até você abrir.")
+                anotar_desistencia(pasta, relogio())  # A conferência de 30 em 30 minutos também espera você abrir
             elif decisao == JA_ABERTO:
                 anotar_no_log(pasta, "o app fechou de repente, mas você já abriu de novo.")
             elif decisao != VOCE_FECHOU:  # Em 22/11/2026 o app fechou num desligamento cancelado sem deixar rastro de por que não reabriu
@@ -207,6 +256,18 @@ def guardar(pid, pasta, comando=None, espera=ESPERA_ANTES_DE_REABRIR_SEG, espera
         anotar_reinicio(pasta, relogio())
         pid = abrir_app(comando or comando_para_reabrir(pasta), pasta)
         reaberturas += 1
+
+def conferir(pasta, comando=None, aberto=app_aberto, vivo=guardiao_vivo, desligando=windows_desligando, abrir_app=abrir, relogio=time.time):
+    """A conferência de 30 em 30 minutos (a tarefa do Windows): abre o app de novo se ele e o guardião foram fechados juntos. Devolve
+    REABRIR (e abre) ou o motivo de não abrir, sem escrever no log: ela roda 48 vezes por dia."""
+    agora, estado = relogio(), ler_estado(pasta)
+    decisao = decidir_conferencia(estado, agora, aberto(pasta), vivo(pasta), desligando())
+    if decisao == REABRIR:
+        anotar_no_log(pasta, "o app não estava aberto, e você não tinha saído pelo ícone (o app e o guardião foram fechados juntos, por outro "
+                             "programa ou pelo Gerenciador de Tarefas). Abro de novo no ícone ao lado do relógio.")
+        abrir_app(comando or comando_da_conferencia(pasta), pasta)
+        anotar_reinicio(pasta, agora)
+    return decisao
 
 def _argumentos(argv):
     pid, pasta, comando, espera = None, None, None, ESPERA_ANTES_DE_REABRIR_SEG
@@ -229,7 +290,11 @@ def _argumentos(argv):
     return pid, pasta, comando, espera
 
 def main(argv=None):
-    pid, pasta, comando, espera = _argumentos(sys.argv[1:] if argv is None else argv)
+    argv = sys.argv[1:] if argv is None else argv
+    pid, pasta, comando, espera = _argumentos(argv)
+    if sys.platform == "win32" and pasta and ARGUMENTO_CONFERIR in argv:
+        conferir(pasta, comando)
+        return 0
     if sys.platform != "win32" or not pid or not pasta:
         return 0
     trava = _so_um_guardiao(pasta, ESPERA_PELO_OUTRO_GUARDIAO_SEG)

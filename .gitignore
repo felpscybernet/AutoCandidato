@@ -52,6 +52,9 @@ _backup_versoes/
 email_templates.json
 faxina_privado.txt
 
+# O que mudou em cada versão, escrito para você (tem o nome do seu currículo e as suas decisões)
+O_QUE_MUDOU*.md
+
 # Arquivos .ics das suas entrevistas (data, empresa e contato do recrutador)
 agenda/
 
@@ -66,3 +69,4 @@ pacotes_entrevista/
 # Estado do guardião (quando o app fechou por vontade sua e quando foi reaberto): só serve para este PC
 guardiao.json
 guardiao.json.tmp
+atualizacao.json

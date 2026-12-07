@@ -439,6 +439,18 @@ def respeitar_o_canal_do_anuncio(vaga):
         return {**vaga, "email": ""}
     return vaga
 
+def preferir_o_whatsapp(vaga):
+    """O anúncio aceita o currículo por e-mail e pelo celular: vai pelo WhatsApp, e o e-mail sai da vaga. Você escolheu em 05/12/2026: em
+    11/2026, 15 de 30 envios pelo WhatsApp tiveram resposta, contra 13 de 126 por e-mail, e as 15 vagas com os dois contatos tinham ido por
+    e-mail, sem nenhuma resposta boa. Fica no e-mail com o envio pelo WhatsApp desligado, com o e-mail na lista de bloqueio e com telefone
+    que não é celular (pode não ter WhatsApp). Vem depois de respeitar_o_canal_do_anuncio: o 'somente por e-mail' continua valendo."""
+    numero = normalizar_telefone(vaga.get("whatsapp")) or ""
+    if (not (vaga.get("email") and len(numero) == 11 and numero[2] == "9") or email_mgr.esta_bloqueado(vaga["email"])
+            or not config_mgr.get_config().get("whatsapp_enviar_pelo_whatsapp", False)):
+        return vaga
+    print_log(f"Vaga '{vaga.get('cargo') or 'sem título'}': o anúncio aceita e-mail e WhatsApp: o currículo vai pelo WhatsApp {formatar_telefone(numero)}.")
+    return {**vaga, "email": ""}
+
 def canal_da_vaga(vaga):
     """Como se candidatar: 'email', 'whatsapp', 'link', 'presencial' ou '' (sem contato)."""
     if vaga.get("email"):
@@ -789,7 +801,7 @@ def processar_mensagem(texto, origem="WhatsApp", message_id="", data_mensagem=No
             continue
         vaga = completar_pelo_link(vaga)
         vaga = {**vaga, **dados_do_anuncio(vaga), "anuncio_imagem": imagem_guardada}
-        vaga = respeitar_o_canal_do_anuncio(vaga)
+        vaga = preferir_o_whatsapp(respeitar_o_canal_do_anuncio(vaga))
         if verificacao_empresa.cnpjs(vaga.get("texto")):  # CNPJ no anúncio: confere os dígitos e o cadastro público
             vaga["duvida_empresa"] = verificacao_empresa.verificar(vaga, cfg.get("conferir_cnpj_online", True))["duvida"]
         dados_perfil = _perfil_da_vaga(perfil_base, vaga)  # Cada tipo de vaga pode ter o seu currículo

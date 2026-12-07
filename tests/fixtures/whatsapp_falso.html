@@ -169,6 +169,10 @@ function renderizar() {
   let html = `<div id="main"><header>${cabecalho}</header><div role="application"${HISTORICO || JANELA ? ' style="max-height:320px;overflow-y:auto"' : ""}>`;
   const [de, ate] = faixaVisivel(conversaAtual);
   (carregando.has(conversaAtual) ? [] : conversas[conversaAtual].slice(de, ate)).forEach((m, j) => {
+    if (m.separador) {  // O separador de dia ('HOJE', 'ONTEM'...), entre as mensagens e fora das bolhas, como no WhatsApp
+      html += `<div role="row"><div class="separador"><span>${m.separador}</span></div></div>`;
+      return;
+    }
     const i = de + j;  // Posição na conversa inteira, não só na página
     // Formato antigo: "true_"/"false_" no data-id e classes message-out/message-in.
     // Formato novo (WhatsApp atual): nada disso; só as suas mensagens têm os tiques de entrega.
@@ -206,6 +210,7 @@ function renderizar() {
               `<div class="hora"><span>${m.audioSemData.hora}</span></div>`;
     }
     if (m.previa) corpo = `<div class="previa-link">${m.previa.replace(/\n/g, "<br>")}</div>` + corpo;  // Título da página do link
+    if (m.imagem && m.hora) corpo += `<div class="hora"><span>${m.hora}</span></div>`;  // A foto sem legenda mostra só a hora em que chegou
     const imagem = m.preguicosa ? `<img src="${MINIATURA}" width="300" data-preguicosa="${i}">` : m.imagem ? `<img src="${m.imagem}" width="300">` : "";
     html += `<div role="row"><div data-id="${dataId}"><div class="${classe}">${imagem}${corpo}${tiques}</div></div></div>`;
   });
@@ -398,9 +403,9 @@ const VAGA_LONGA = "BSB 26.10.26\nOperador Logístico\n\nR$ 2.000,00 (Bruto Mens
 // Cenário dos testes
 conversas["Rainha"].push({ id: "ANTIGA", meta: meta(horasAtras(24 * 10), "Rainha"), texto: "Vaga antiga: envie para antiga@empresa.com" });
 conversas["Rainha"].push({ id: "LONGA", meta: meta(horasAtras(1), "Rainha"), texto: VAGA_LONGA });
-conversas["Rainha"].push({ id: "MINHA", meta: meta(horasAtras(1), "Filipe"), texto: "Obrigado, mãe!", minha: true });
+conversas["Rainha"].push({ id: "MINHA", meta: meta(horasAtras(1), "Tiago"), texto: "Obrigado, mãe!", minha: true });
 // Suas mensagens no formato novo: reconhecidas pelos tiques ou pelo seu nome (o do perfil do app)
-conversas["Rainha"].push({ id: "TIQUES", meta: meta(horasAtras(1), "Filipe"), formatoNovo: true, tiques: true,
+conversas["Rainha"].push({ id: "TIQUES", meta: meta(horasAtras(1), "Tiago"), formatoNovo: true, tiques: true,
   texto: "Mãe, mandei o currículo para a vaga: rh@techsuporte.com.br" });
 conversas["Rainha"].push({ id: "PELONOME", meta: meta(horasAtras(1), "Maria Silva"), formatoNovo: true,
   texto: "KD as vagas? Vou mandar currículo para vendas@loja.com.br" });
@@ -412,7 +417,7 @@ if (HISTORICO) {
     historicoRainha.push({ id: `H${dois(n)}`, meta: meta(dias(15.2 - n * 0.3), "Rainha"),
                            texto: `Vaga ${n}: Atendente de Loja ${n}. Interessados enviar o currículo para vaga${n}@lojas.com.br` });
   }
-  historicoRainha.push({ id: "HMINHA", meta: meta(dias(11.9), "Filipe"), texto: "Mãe, já mandei para a loja 2!", minha: true });
+  historicoRainha.push({ id: "HMINHA", meta: meta(dias(11.9), "Tiago"), texto: "Mãe, já mandei para a loja 2!", minha: true });
   historicoRainha.push({ id: "HPROCESSADA", meta: meta(dias(11.8), "Rainha"), texto: "Vaga já analisada antes: Repositor, currículo para repositor@mercado.com.br" });
   historicoRainha.push({ id: "HREPETIDA", meta: meta(dias(11.7), "Rainha"), texto: "Vaga 3:  Atendente de Loja 3.  Interessados enviar o currículo para vaga3@lojas.com.br" });
   historicoRainha.push({ id: "HLONGA", meta: meta(dias(11.6), "Rainha"), texto: "Vaga de Recepcionista. " + "Atendimento ao público, agenda e telefone. ".repeat(8) +
@@ -467,12 +472,13 @@ if (parametros.get("propria") === "sim") {
 if (parametros.get("audio_rainha") === "duracao") {  // 4.21.1: o áudio que só mostrou '0:02', e um '10:30' escrito (que continua texto)
   conversas["Rainha"].push({ id: "AUDR", meta: meta(horasAtras(1), "Rainha"), soDuracao: "0:02" });
   conversas["Rainha"].push({ id: "HORA", meta: meta(horasAtras(1), "Rainha"), texto: "10:30" });
-} else if ((parametros.get("audio_rainha") || "").startsWith("como_em_1111")) {
+} else if ((parametros.get("audio_rainha") || "").startsWith("como_em_1111") || parametros.get("audio_rainha") === "como_em_0512") {
+  // 5.0.22 (como_em_0512): antes de a duração carregar, a hora aparece duas vezes, no lugar da duração e no fim
   // 4.21.3: a bolha sem data mostra só a hora (13:57) ou a duração e a hora; a data viria da mensagem de cima, de horas antes
   const chegou = horasAtras(1);
   conversas["Rainha"].push({ id: "BOMDIA", meta: meta(horasAtras(5), "Rainha"), texto: "Bom dia, filho" });
   conversas["Rainha"].push({ id: "AUDR", audioSemData: { hora: `${dois(chegou.getHours())}:${dois(chegou.getMinutes())}`,
-                                                         duracao: parametros.get("audio_rainha") === "como_em_1111_com_duracao" ? "0:10" : "" } });
+                                                         duracao: { como_em_1111_com_duracao: "0:10", como_em_0512: `${dois(chegou.getHours())}:${dois(chegou.getMinutes())}` }[parametros.get("audio_rainha")] || "" } });
 } else if (parametros.get("audio_rainha")) {
   const arquivo = parametros.get("audio_rainha") === "arquivo" ?
       URL.createObjectURL(new Blob([new Uint8Array([79, 103, 103, 83, 0, 2, 0, 0])], { type: "audio/ogg" })) : "";
@@ -564,6 +570,16 @@ setTimeout(() => {
     renderizar();
   }
 }, 800);
+// 5.0.19: a foto sem legenda (sem data) de 1 hora atrás, abaixo do separador do dia e de um texto de 60 horas atrás
+if (parametros.get("foto_sem_data") === "sim") {
+  conversas["Rainha"].push({ id: "TEXTO60", meta: meta(horasAtras(60), "Rainha"), texto: "Vaga de Caixa. Currículo para caixa60@mercado.com.br" });
+  const chegou = horasAtras(1);
+  const separador = chegou.toDateString() === new Date().toDateString() ? "HOJE" : "ONTEM";
+  desenharFoto(["VAGA DE REPOSITOR", "Currículo para rh@fotohoje.com.br"], url => {
+    conversas["Rainha"].push({ separador: separador }, { id: "FOTOHOJE", imagem: url, hora: `${dois(chegou.getHours())}:${dois(chegou.getMinutes())}` });
+    if (conversaAtual === "Rainha") renderizar();
+  });
+}
 // Uma leva de vagas encaminhadas de uma vez, maior que a página
 if (parametros.get("rajada")) {
   setTimeout(() => {

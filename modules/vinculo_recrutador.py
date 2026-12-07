@@ -10,6 +10,7 @@ from .utils import FORMATO_DATA_LOG, extrair_telefones, linha_unica, remover_ace
 import modules.candidaturas as cand_db
 
 JANELA_DIAS = 60  # Candidaturas mais antigas que isso não entram na comparação
+DIAS_PARA_REAVALIAR = 7  # O mesmo prazo de O que fazer hoje: sugestão mais antiga que isso esfriou e fica como está
 PONTOS_PARA_SUGERIR = 4
 FOLGA_PARA_ESCOLHER = 2  # A vaga sugerida precisa ganhar da segunda com esta folga; senão, você escolhe
 SELECAO = re.compile(r"\b(?:curriculo|curriculos|cv|vaga|vagas|entrevista|processo seletivo|selecao|recrutamento|recrutadora?|rh|recursos humanos|"
@@ -17,6 +18,19 @@ SELECAO = re.compile(r"\b(?:curriculo|curriculos|cv|vaga|vagas|entrevista|proces
 ASSUNTO_DE_SELECAO = re.compile(r"(?i)vaga|entrevista|processo seletivo|sele[cç][aã]o|candidatura|curr[ií]culo|recrutamento|oportunidade")
 EMPRESAS_GENERICAS = {"", "confidencial", "empresa confidencial", "empresa", "nao informada", "nao informado", "sigilosa", "sigiloso"}
 PALAVRAS_SEM_PESO = {"de", "da", "do", "das", "dos", "e", "em", "para", "com", "a", "o", "as", "os", "vaga", "jovem", "aprendiz"}
+# Ramo ou tipo de empresa: não é o nome dela. O nome curto é a primeira palavra que sobra ('Drome' em 'Drome Smart Monitoring', 'Sayonara' em
+# 'Grupo Sayonara'). shortcut: lista feita com os nomes reais de 10-12/2026; acrescente quando um caso real mostrar outra palavra
+PALAVRAS_DE_RAMO = {"saude", "clinica", "clinicas", "policlinica", "odontologica", "odontologia", "odonto", "hospital", "farmacia", "drogaria",
+                    "laboratorio", "colegio", "escola", "faculdade", "instituto", "academia", "idiomas", "restaurante", "lanchonete", "padaria",
+                    "mercado", "supermercado", "atacado", "atacadista", "loja", "lojas", "shop", "store", "casa", "home", "center", "centro",
+                    "shopping", "grupo", "empresa", "companhia", "cia", "holding", "ltda", "me", "epp", "eireli", "sa", "comercio", "servicos",
+                    "solucoes", "tecnologia", "sistemas", "consultoria", "assessoria", "contabilidade", "advocacia", "distribuicao",
+                    "distribuidora", "industria", "logistica", "transportes", "construtora", "construcao", "engenharia", "imobiliaria",
+                    "condominios", "facilities", "brasil", "brasilia", "df", "digital", "online", "delivery"}
+# Logo antes do nome curto, mostram que ele é a empresa: 'Supervisor de Operações da DROME', 'a equipe Sayonara', 'Recursos Humanos Pradella'.
+# Sem elas, o nome curto casava com gente nas mensagens reais ('Grupo Santa Maria', o sobrenome logo depois do nome, 'meu nome').
+# shortcut: sobrenome com 'da' ('Ana da Silva') ainda passa; se um caso real aparecer, confira também a palavra de antes do 'da'
+APRESENTA_EMPRESA = {"da", "na", "pela", "empresa", "equipe", "rh", "humanos"}
 VINCULADO, NAO_E = "vinculado", "nao_e"
 # Quem está selecionando você falando com você (não um anúncio): 'Recebemos seu currículo e gostaríamos de convidá-lo para uma entrevista',
 # 'Por gentileza, confirme o recebimento e sua disponibilidade'. Em 04, 13 e 18/11/2026 três convites assim viraram vaga 'Sem contato'
@@ -53,7 +67,7 @@ def emails_conhecidos(candidaturas, guardados):
     return {g["valor"]: por_id[g["candidatura_id"]] for g in guardados if g["tipo"] == "email" and g["candidatura_id"] in por_id}
 
 def _parecido(palavra, alvo):
-    return palavra == alvo or (len(alvo) >= 4 and difflib.SequenceMatcher(None, palavra, alvo).ratio() >= 0.8)  # "Felipe" para "Filipe"
+    return palavra == alvo or (len(alvo) >= 4 and difflib.SequenceMatcher(None, palavra, alvo).ratio() >= 0.8)  # "Thiago" para "Tiago"
 
 _COMPLEMENTO_DO_CARGO = re.compile(r"\(|\s[-–—|/]\s")  # 'Atendente SDR (Sales Development Representative)', 'Assistente Administrativo - Setor X'
 
@@ -80,6 +94,11 @@ def _pontos_da_vaga(texto, palavras, candidatura):
         if f" {empresa} " in f" {texto} " or any(difflib.SequenceMatcher(None, janela, empresa).ratio() >= 0.85 for janela in janelas):
             pontos += 4
             motivos.append(f"cita a empresa {candidatura.get('empresa')}")
+        else:  # Só o nome curto ('da DROME' para 'Drome Smart Monitoring'), logo depois de quem apresenta a empresa: vale um pouco menos
+            curto = next((p for p in empresa.split() if p not in PALAVRAS_DE_RAMO and p not in PALAVRAS_SEM_PESO), "")
+            if len(curto) >= 4 and any(p == curto and palavras[k - 1] in APRESENTA_EMPRESA for k, p in enumerate(palavras) if k):
+                pontos += 3
+                motivos.append(f"cita a empresa {candidatura.get('empresa')}")
     cargo = _comparavel(candidatura.get("vaga"))
     termos = [p for p in cargo.split() if len(p) >= 4 and p not in PALAVRAS_SEM_PESO]
     citado = _cargo_citado(texto, candidatura.get("vaga"))
@@ -232,6 +251,22 @@ def reconhecer_convite(canal, contato, numero, texto, candidaturas, meus_nomes):
         confirmar(existente["id"], candidatura["id"], origem="o app reconheceu o convite")
         return candidatura, None
     return None, nova
+
+def reavaliar_pendentes(candidaturas, meus_nomes, agora=None):
+    """'🔎 Recrutador novo?' dos últimos DIAS_PARA_REAVALIAR dias, sem vaga, que você ainda não decidiu: com as regras e as candidaturas de agora
+    (versão nova do app, candidatura nova), o convite que aponta uma vaga clara liga a conversa a ela, como se chegasse agora. Em 04/12/2026 a
+    conversa da Drome ficou sem vaga; a 5.0.13 reconhece 'da DROME', mas a sugestão guardada não mudava, e o monitor só avalia de novo uma
+    conversa desconhecida quando a última mensagem é do contato. Só candidaturas que já existem: a tarefa de inscrição não vira candidatura
+    aqui (o convite da DNA de 03/12, recusado, voltaria como candidatura). Retorna [(sugestão, candidatura)] das conversas ligadas."""
+    limite = ((agora or datetime.now()) - timedelta(days=DIAS_PARA_REAVALIAR)).strftime(FORMATO_DATA_LOG)
+    ligadas = []
+    for sugestao in cand_db.possiveis_recrutadores_pendentes():
+        if sugestao["candidatura_id"] or (sugestao["criado_em"] or "") < limite or not fala_com_voce(sugestao["previa"], meus_nomes):
+            continue  # Com vaga sugerida (mensagem sem cara de convite), quem decide é você
+        achado = pontuar(sugestao["previa"], candidaturas, meus_nomes, convite=True)
+        if achado and achado["candidatura"] and confirmar(sugestao["id"], achado["candidatura"]["id"], origem="o app reconheceu o convite"):
+            ligadas.append((sugestao, achado["candidatura"]))
+    return ligadas
 
 def recusar(registro_id):
     """Não é recrutador: essa conversa nunca mais vira sugestão."""

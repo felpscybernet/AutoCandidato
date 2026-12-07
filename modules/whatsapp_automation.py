@@ -14,7 +14,7 @@ import unicodedata
 import webbrowser
 from collections import deque
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from tkinter import messagebox, TclError
 from typing import Callable
 from urllib.parse import quote
@@ -81,6 +81,18 @@ const ladoDa = el => {
 const LER_MAIS = /^(ler mais|leia mais|read more|mostrar mais|ver mais|leer más)\s*…?$/i;
 const lerMais = el => Array.from(el.querySelectorAll('[role="button"], span, div, a, button'))
     .some(b => (b.children.length === 0 || b.getAttribute('role') === 'button') && LER_MAIS.test((b.innerText || b.textContent || '').trim()));
+// Os separadores de dia da conversa ('HOJE', 'ONTEM', 'QUARTA-FEIRA', '04/12/2026'), fora das bolhas e do cabeçalho, na ordem da página
+const DIA = /^(hoje|ontem|today|yesterday|(segunda|terça|terca|quarta|quinta|sexta)(-feira)?|sábado|sabado|domingo|(mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2}\/\d{1,2}\/\d{2,4})$/i;
+const separadores = Array.from(document.querySelectorAll('#main div, #main span')).filter(e => e.children.length <= 1 &&
+    !e.closest('[data-id]') && !e.closest('header') && DIA.test((e.textContent || '').trim()) && e.getClientRects().length > 0);
+const diaAcima = el => {  // O texto do último separador antes da mensagem
+  let dia = '';
+  for (const s of separadores) {
+    if (!(s.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+    dia = s.textContent.trim();
+  }
+  return dia;
+};
 for (const el of document.querySelectorAll('#main [data-id]')) {
   if (el.parentElement && el.parentElement.closest('[data-id]')) continue;  // Mensagem citada dentro de outra
   const id = el.getAttribute('data-id');
@@ -104,10 +116,15 @@ for (const el of document.querySelectorAll('#main [data-id]')) {
   const tocador = el.querySelector('audio');  // Só se a página já tiver o arquivo: o app nunca aperta o play
   // A bolha do áudio mostra a duração ('0:10': minutos com um dígito) e, por último, a hora em que chegou ('13:57'). Em 11/11/2026, antes
   // de a duração aparecer, só a hora estava lá e virou a 'duração' ('um áudio de 13:57'): um horário sozinho só é duração se tiver cara de duração
-  const horarios = audio && !soDuracao ? (textoTodo.match(/\b\d{1,2}:\d{2}\b(?:\s?[AaPp]\.?\s?[Mm]\b\.?)?/g) || []) : [];
+  // A foto sem legenda também não traz a data, só a hora na bolha (05/12/2026: quatro fotos de vaga da Rainha ficaram com a data da mensagem
+  // de texto de cima, de 30 horas antes)
+  const fotoSemData = !copia && imagens.length > 0;
+  const horarios = (audio && !soDuracao) || fotoSemData ? (textoTodo.match(/\b\d{1,2}:\d{2}\b(?:\s?[AaPp]\.?\s?[Mm]\b\.?)?/g) || []) : [];
   const ultimoHorario = horarios[horarios.length - 1] || '';
   const horaDaBolha = horarios.length >= 2 || (ultimoHorario && !/^\d:\d{2}$/.test(ultimoHorario)) ? ultimoHorario : '';
   const antesDaHora = horaDaBolha ? horarios.slice(0, -1) : horarios;
+  // 05/12/2026: antes de a duração carregar, a bolha mostrou a hora duas vezes ('18:37' e '18:37') e saiu 'um áudio de 18:37 às 18:37'
+  const duracaoLida = antesDaHora.filter(h => h !== horaDaBolha).pop() || '';
   const arquivoDoAudio = tocador ? (tocador.currentSrc || tocador.src || '') : '';
   resultado.push({
     id: id,
@@ -116,8 +133,9 @@ for (const el of document.querySelectorAll('#main [data-id]')) {
     entrega: !!tiques || !!el.querySelector('.message-out') || !!el.closest('.message-out'),
     lado: ladoDa(el),
     audio: audio,
-    duracao: soDuracao ? texto.trim() : (antesDaHora[antesDaHora.length - 1] || ''),
-    hora: horaDaBolha,  // O áudio não traz a data (nem o data-pre-plain-text): só esta hora
+    duracao: soDuracao ? texto.trim() : audio ? duracaoLida : '',
+    hora: horaDaBolha,  // O áudio e a foto sem legenda não trazem a data (nem o data-pre-plain-text): só esta hora
+    dia: diaAcima(el),  // E o dia vem do separador da conversa acima deles
     so_duracao: soDuracao,
     audio_src: arquivoDoAudio.startsWith('blob:') ? arquivoDoAudio : '',
     chamada: /chamada de (voz|v[ií]deo) perdida|missed (voice|video) call/i.test(textoTodo),
@@ -530,6 +548,45 @@ def _pela_hora_da_bolha(hora, anterior, agora=None):
         data += timedelta(days=1)  # Passou da meia-noite
     return data if data <= (agora or datetime.now()) + timedelta(minutes=2) else None
 
+_DIAS_DA_SEMANA = ("segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo")
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+def _dia_do_separador(texto, hoje):
+    """O dia de um separador da conversa: 'HOJE', 'ONTEM', o dia da semana (o WhatsApp usa para os últimos dias) ou '04/12/2026'. None se
+    não for um separador."""
+    t = _normalizar(texto).replace("-feira", "")
+    if t in ("hoje", "today"):
+        return hoje
+    if t in ("ontem", "yesterday"):
+        return hoje - timedelta(days=1)
+    if t in _DIAS_DA_SEMANA or t in _WEEKDAYS:
+        semana = _DIAS_DA_SEMANA.index(t) if t in _DIAS_DA_SEMANA else _WEEKDAYS.index(t)
+        return hoje - timedelta(days=(hoje.weekday() - semana - 1) % 7 + 1)  # O mais recente antes de hoje
+    achado = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})", t)
+    if not achado:
+        return None
+    dia, mes, ano = (int(g) for g in achado.groups())
+    try:
+        return date(ano + 2000 if ano < 100 else ano, mes, dia)
+    except ValueError:
+        return None
+
+def _data_sem_meta(m, anterior, agora=None):
+    """A data da foto sem legenda ou do áudio, que não trazem a data, só a hora na bolha: o dia vem do separador da conversa acima deles e a
+    hora, da bolha; sem o separador na página, vale a hora da bolha depois da mensagem de cima. Em 05/12/2026, quatro fotos de vaga da Rainha
+    ficaram com a data da mensagem de texto de cima (04/12 08:59), 30 horas antes: com mais de 48 horas, elas seriam puladas como antigas, sem
+    ninguém ver. None: fica a data da mensagem de cima, como antes."""
+    agora = agora or datetime.now()
+    dia = _dia_do_separador(m.get("dia"), agora.date())
+    if dia and dia <= agora.date() and (anterior is None or dia >= anterior.date()):  # Em ordem: o separador nunca volta antes da de cima
+        inicio = datetime.combine(dia, datetime.min.time())
+        data = _pela_hora_da_bolha(m.get("hora"), inicio, agora)
+        if data and (anterior is None or data >= anterior.replace(second=0, microsecond=0)):
+            return data
+        if anterior is None or anterior.date() < dia:
+            return inicio  # Sem a hora na bolha: o começo do dia do separador, mais perto do certo que o dia da mensagem de cima
+    return _pela_hora_da_bolha(m.get("hora"), anterior, agora)
+
 def _chave_do_conteudo(texto, imagem_b64, audio_b64=None):
     """Identifica o conteúdo (texto, imagem ou áudio) para não analisar a mesma vaga duas vezes."""
     import hashlib
@@ -812,8 +869,9 @@ class MonitorWhatsApp:
         self._esperas_imagem = {}
         self._fotos_presas = {}  # Conversa principal: message_id -> quando a foto foi vista ainda borrada (time.monotonic)
         self._fotos_avisadas = set()  # Fotos presas que já foram para o log
+        self._data_da_foto_avisada = False  # O diagnóstico da data da foto sem legenda vai para o log uma vez por abertura
         self._primeira_leitura = True
-        self._nomes_proprios = _nomes_do_dono() | _nomes_aprendidos()  # "Filipe": o seu nome como aparece nas suas mensagens
+        self._nomes_proprios = _nomes_do_dono() | _nomes_aprendidos()  # "Tiago": o seu nome como aparece nas suas mensagens
         self.ao_responder = ao_responder  # ao_responder(candidatura, texto, data, message_id): resposta de recrutador
         self.intervalo_respostas = intervalo_respostas
         self.manter_nao_lidas = manter_nao_lidas
@@ -1207,9 +1265,14 @@ class MonitorWhatsApp:
             if self.parar.is_set():
                 break
             data, remetente = interpretar_meta(m.get("meta"))
-            if not data and m.get("audio"):
-                data = _pela_hora_da_bolha(m.get("hora"), ultima_data)
-            # Imagens sem legenda não têm data: herdam a da mensagem anterior (o WhatsApp exibe em ordem). Sem nenhuma data
+            if not data:  # Foto sem legenda e áudio: o dia do separador da conversa e a hora da bolha
+                data = _data_sem_meta(m, ultima_data)
+                if (m.get("imagem") or m.get("imagem_carregando")) and not self._data_da_foto_avisada:  # Para conferir no WhatsApp de verdade
+                    self._data_da_foto_avisada = True
+                    print_log(f"WhatsApp (diagnóstico da data da foto): uma foto sem legenda de '{conversa}' mostrou a hora '{m.get('hora') or '-'}' e o "
+                              f"separador de dia '{m.get('dia') or '-'}'" + (f": ficou com {data:%d/%m %H:%M}." if data else
+                                                                            ": ficou com a data da mensagem de cima, como antes."))
+            # Sem isso, a imagem herda a data da mensagem anterior (o WhatsApp exibe em ordem). Sem nenhuma data
             # por perto, a imagem conta como nova; numa outra conversa, só a última, para fotos antigas não irem para a IA
             nova = not self._primeira_leitura if principal else m is mensagens[-1]
             data = data or ultima_data or (datetime.now() if nova else None)
@@ -1562,6 +1625,8 @@ class MonitorWhatsApp:
         self._proxima_conferencia = time.monotonic() + self.intervalo_respostas
         desde = datetime.now() - timedelta(days=JANELA_RESPOSTAS_DIAS)
         recrutadores, abertas = cand_db.candidaturas_whatsapp(desde), cand_db.abertas(desde)
+        if self.ao_sugerir_vinculo:
+            self._reavaliar_recrutadores_novos(abertas)  # Antes dos contatos: a conversa ligada agora já conta nesta leitura
         contatos = vinculo.contatos_conhecidos(abertas, cand_db.contatos_guardados())  # WhatsApp do anúncio, assinatura do e-mail, confirmados por você
         if not recrutadores and not contatos and not self.ao_sugerir_vinculo:
             return
@@ -1599,6 +1664,17 @@ class MonitorWhatsApp:
         if achada is None and not numero:
             achada = contatos.get("nome:" + _normalizar(titulo))
         return dict(achada, numero_da_conversa=numero) if achada else None
+
+    def _reavaliar_recrutadores_novos(self, abertas):
+        """'🔎 Recrutador novo?' sem vaga que as regras e as candidaturas de agora já resolvem: a conversa fica ligada à candidatura."""
+        try:
+            ligadas = vinculo.reavaliar_pendentes(abertas, self._primeiros_nomes())
+        except Exception as e:  # Nunca derruba o monitor
+            print_log(f"WhatsApp: não deu para reavaliar os recrutadores novos ({e.__class__.__name__}).")
+            return
+        for sugestao, candidatura in ligadas:
+            print_log(f"{sugestao['canal']}: '{sugestao['contato']}' (🔎 Recrutador novo?) agora é reconhecido como recrutador da vaga "
+                      f"'{candidatura.get('vaga') or 'candidatura'}'. A conversa ficou ligada à candidatura.")
 
     def _talvez_recrutador_novo(self, conversa, abertas):
         """Conversa de quem não recebeu currículo pelo app: se a prévia (só ela, a conversa não é aberta) tem cara de recrutador, vira sugestão."""
@@ -1694,8 +1770,8 @@ class MonitorWhatsApp:
         conversou, respondidas = False, 0  # Você escreveu depois do currículo (pelo celular); quantas das novas vieram antes da sua última mensagem
         for m in mensagens:
             data, remetente = interpretar_meta(m.get("meta"))
-            if not data and m.get("audio"):
-                data = _pela_hora_da_bolha(m.get("hora"), ultima_data)
+            if not data:  # Foto sem legenda e áudio: o dia do separador da conversa e a hora da bolha
+                data = _data_sem_meta(m, ultima_data)
             data = data or ultima_data
             ultima_data = data or ultima_data
             if e_aviso_do_whatsapp(m.get("texto")) or e_status_da_conversa(m.get("texto")):
@@ -2105,7 +2181,7 @@ class MonitorWhatsApp:
             from selenium.webdriver.common.keys import Keys
             self._avisar_uma_vez("WhatsApp: não achei o botão de enviar da prévia (o WhatsApp Web pode ter mudado). Enviando com Enter.")
             legenda_da_previa.send_keys(Keys.ENTER)
-        # O nome do arquivo pode aparecer cortado ("Curriculo_Filipe_Sant…"): vale o começo dele ou a legenda
+        # O nome do arquivo pode aparecer cortado ("Curriculo_Tiago_Lima_S…"): vale o começo dele ou a legenda
         trechos = [os.path.splitext(nome)[0][:15]] + ([legenda.split("\n")[0][:25]] if com_legenda else [])
         situacao, novas = self._confirmar_envio(antes, trechos, TEMPO_MAX_UPLOAD_SEG, arquivo=trechos[0])
         if situacao == "ausente":

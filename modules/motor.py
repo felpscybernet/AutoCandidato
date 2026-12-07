@@ -146,6 +146,29 @@ def cuidar_da_tarefa_de_entrar(pasta, querer=None):
                   "se o app abriu e, se não, abre no ícone ao lado do relógio." if querer else
                   "Tarefa do Windows que conferia o app depois de entrar no Windows apagada (a abertura com o Windows ou a reabertura está "
                   "desligada).")
+    cuidar_da_tarefa_de_conferir(pasta, querer)  # A conferência de 30 em 30 minutos segue as mesmas duas opções
+    return feito
+
+def cuidar_da_tarefa_de_conferir(pasta, querer=None):
+    """Cria (ou apaga) a tarefa que, de 30 em 30 minutos, abre o app se ele e o guardião foram fechados juntos (em 05/12/2026 o app ficou a
+    madrugada fechado assim). Só existe com 'Abrir o app junto com o Windows' e a reabertura ligados: sem abrir com o Windows, o app que
+    ficou aberto ao desligar o PC não pode aparecer sozinho depois. Um erro aqui nunca impede o app de abrir."""
+    if sys.platform != "win32":
+        return None
+    import subprocess
+    import modules.inicio_windows as inicio_windows  # Import local: só a abertura e a chave usam
+    querer = deve_abrir_depois_de_entrar() if querer is None else querer
+    try:
+        feito = inicio_windows.ajustar_tarefa_de_conferir(pasta, querer)
+    except (OSError, subprocess.SubprocessError) as e:
+        print_log(f"Não deu para {'criar' if querer else 'apagar'} a tarefa do Windows que confere se o app está aberto "
+                  f"({e.__class__.__name__}).")
+        return None
+    if feito:
+        minutos = inicio_windows.MINUTOS_ENTRE_CONFERENCIAS
+        print_log(f"Tarefa do Windows criada: de {minutos} em {minutos} minutos, ela confere se o app está aberto e, se ele fechou sem você "
+                  "sair pelo ícone, abre de novo no ícone ao lado do relógio." if querer else
+                  "Tarefa do Windows que conferia se o app estava aberto apagada (a abertura com o Windows ou a reabertura está desligada).")
     return feito
 
 def deve_abrir_depois_de_entrar():
@@ -160,6 +183,11 @@ def marcar_saida_normal(pasta):
     """Você fechou o app (Sair no ícone): o guardião não reabre."""
     import modules.guardiao as guardiao  # Import local: só o fechamento usa
     guardiao.marcar_saida_normal(pasta)
+
+def marcar_abertura(pasta):
+    """O app abriu: se ele sumir sem o seu Sair, a conferência de 30 em 30 minutos abre de novo."""
+    import modules.guardiao as guardiao  # Import local: só a abertura usa
+    guardiao.marcar_abertura(pasta)
 
 def foi_reaberto(argv=None):
     return ARGUMENTO_REABERTO in (sys.argv if argv is None else argv)

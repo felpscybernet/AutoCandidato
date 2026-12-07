@@ -210,6 +210,14 @@ class TestAudioNoWhatsApp(unittest.TestCase):
         registrado, horas = self._hora_de_uma_hora_atras(lambda: self._rodar("como_em_1111_com_duracao"))
         self.assertTrue(any(f"Rainha mandou um áudio de 0:10 às {hora}." in registrado for hora in horas), registrado[-600:])
 
+    def test_hora_repetida_na_bolha_nao_vira_duracao(self):
+        """05/12/2026: antes de a duração carregar, a bolha mostrou a hora duas vezes e o app disse 'um áudio de 18:37 às 18:37'."""
+        registrado, horas = self._hora_de_uma_hora_atras(lambda: self._rodar("como_em_0512"))
+        self.assertTrue(any(f"Rainha mandou um áudio às {hora}." in registrado for hora in horas), registrado[-600:])
+        self.assertNotIn("Rainha mandou um áudio de", registrado)  # A hora repetida não vira a duração
+        (titulo, texto), = [a for a in self.avisos if a[0].startswith("🎤")]
+        self.assertNotIn("áudio de", texto)
+
     def test_a_data_do_audio_pela_hora_da_bolha(self):
         anterior = datetime(2026, 11, 11, 8, 32)
         agora = datetime(2026, 11, 11, 14, 0)

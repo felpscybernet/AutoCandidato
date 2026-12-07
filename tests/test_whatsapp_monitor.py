@@ -48,8 +48,8 @@ class TestMensagensQueNaoSaoVagas(unittest.TestCase):
 
     def test_reconhece_as_suas_mensagens(self):
         minha = wpp.MonitorWhatsApp("Rainha", lambda m: None)._e_mensagem_minha
-        self.assertTrue(minha({"enviada_por_mim": True}, "Filipe"))  # Tiques de entrega (e aprende o nome)
-        self.assertTrue(minha({}, "Filipe"))
+        self.assertTrue(minha({"enviada_por_mim": True}, "Tiago"))  # Tiques de entrega (e aprende o nome)
+        self.assertTrue(minha({}, "Tiago"))
         self.assertTrue(minha({}, "Maria Silva"))  # O nome do perfil usado no WhatsApp
         self.assertFalse(minha({}, "Rainha"))
         self.assertFalse(minha({}, ""))  # Imagem sem legenda não tem remetente
@@ -396,7 +396,7 @@ class TestMonitorComPaginaFalsa(unittest.TestCase):
         self.assertEqual(monitor.ultima_falha, wpp.FALHA_ENVIO)
 
     def test_nome_do_arquivo_cortado_na_conversa(self):
-        caminho = os.path.join(self.ambiente.pasta.name, "Curriculo_Filipe_Santos_Araujo.pdf")
+        caminho = os.path.join(self.ambiente.pasta.name, "Curriculo_Tiago_Lima_Souza.pdf")
         with open(caminho, "wb") as f:
             f.write(b"%PDF-1.4")
         monitor = self._monitor_de_envio()
@@ -497,7 +497,7 @@ if __name__ == "__main__":
 
 class TestConfirmacaoDoAnexo(unittest.TestCase):
     """Só uma mensagem com documento confirma o anexo: a legenda pode repetir o texto de uma apresentação antiga."""
-    TRECHOS = ["Curriculo_Filip", "Olá! Tenho interesse na v"]
+    TRECHOS = ["Curriculo_Tiag", "Olá! Tenho interesse na v"]
 
     def _situacao(self, mensagem):
         monitor = wpp.MonitorWhatsApp("", None, fila_envios=queue.Queue())
@@ -512,5 +512,5 @@ class TestConfirmacaoDoAnexo(unittest.TestCase):
     def test_documento_conta_pelo_icone_ou_pelo_nome(self):
         self.assertEqual(self._situacao({"id": "B", "texto": "Olá! Tenho interesse na vaga de Vendedor", "titulos": [],
                                          "icones": ["document-PDF-icon"], "rotulos": ["Enviada", "Você:"]}), "enviada")
-        self.assertEqual(self._situacao({"id": "C", "texto": "Curriculo_Filipe_Santos_Araujo.pdf", "titulos": [],
+        self.assertEqual(self._situacao({"id": "C", "texto": "Curriculo_Tiago_Lima_Souza.pdf", "titulos": [],
                                          "icones": [], "rotulos": ["Entregue"]}), "enviada")

@@ -89,7 +89,7 @@ class AmbienteDeTeste:
                                           whatsapp_hora_inicio=0, whatsapp_hora_fim=24, manter_pc_acordado=False,
                                           notificar_por_email=False, fila_janela_min=0, whatsapp_reserva_dia=0,
                                           segurar_duvidosas=False, ler_paginas_de_vagas=False, fontes_ativo=False, newsletters_ativo=False,
-                                          lembrar_seus_dados=False, resumo_da_manha=False,
+                                          lembrar_seus_dados=False, lembrar_primeiros_passos=False, resumo_da_manha=False,
                                           agencias_trabalhador_ativo=False, conferir_cnpj_online=False, modo_bateria=False)
         cand_db.inicializar(os.path.join(self.pasta.name, "teste.db"))
         profile_mgr._current_profiles.clear()
