@@ -250,6 +250,46 @@ class TestPorEmail(BaseDoRobo):
         self.assertEqual(self.smtp.enviados, [])
         self.assertEqual(self.avisos[0][0], "💬 Loja Boa respondeu: a resposta está pronta")
 
+    def test_a_pendente_sai_da_lista_quando_a_mensagem_seguinte_foi_respondida(self):
+        """07/12/2026: dois e-mails do recrutador em 3 minutos. A conferência dos Enviados deu timeout no 1º, que esperou você; o 2º saiu
+        sozinho com a conversa inteira. O 1º continuava aberto e, enviado, seria um segundo 'tenho interesse'."""
+        with mock.patch.object(robo.inbox, "voce_ja_respondeu", side_effect=OSError("The read operation timed out")):
+            primeira = robo.responder(robo.EMAIL, cand_db.obter(self.id), "Boa noite, está interessado?", "<r1@lojaboa.com.br>",
+                                      de="rh@lojaboa.com.br", recebida_em=_horas_atras(0.3))
+        self.assertEqual(primeira["situacao"], robo.ESPERANDO)
+        segunda = robo.responder(robo.EMAIL, cand_db.obter(self.id), "E o desafio da área fiscal?", "<r2@lojaboa.com.br>",
+                                 de="rh@lojaboa.com.br", recebida_em=_horas_atras(0.25))
+        self.assertEqual(segunda["situacao"], robo.ENVIADA_SOZINHA)
+        self.assertEqual(len(self.smtp.enviados), 1)  # Um e-mail só para o recrutador
+        primeira = cand_db.robo_obter(primeira["id"])
+        self.assertEqual(primeira["situacao"], robo.DESCARTADA)
+        self.assertIn("já foi respondida", primeira["motivo"])
+        self.assertIsNone(robo.sugestao_aberta(self.id))
+        self.assertNotIn(self.id, cand_db.robo_abertas())  # Sem o '🤖 Resposta pronta' no Início
+
+    def test_a_pendente_que_depende_de_voce_continua_com_voce(self):
+        self.leituras = [_analise(precisa_de_voce="o número do seu RG"), _analise()]
+        primeira = robo.responder(robo.EMAIL, cand_db.obter(self.id), "Pode mandar o número do seu RG?", "<r1@lojaboa.com.br>",
+                                  de="rh@lojaboa.com.br", recebida_em=_horas_atras(0.3))
+        self.assertEqual(primeira["situacao"], robo.ESPERANDO)
+        segunda = robo.responder(robo.EMAIL, cand_db.obter(self.id), "Bom dia!", "<r2@lojaboa.com.br>", de="rh@lojaboa.com.br",
+                                 recebida_em=_horas_atras(0.25))
+        self.assertEqual(segunda["situacao"], robo.ENVIADA_SOZINHA)
+        self.assertEqual(robo.sugestao_aberta(self.id)["id"], primeira["id"])  # O RG quem manda é você
+
+    def test_a_pendente_mais_nova_que_a_respondida_continua(self):
+        """Só sai a pendente de uma mensagem ANTERIOR à respondida (e da mesma conversa): a mais nova ainda não foi respondida."""
+        respondida = cand_db.robo_salvar(None, candidatura_id=self.id, canal=robo.EMAIL, recebida_id="<r1@lojaboa.com.br>",
+                                         recebida_em=_horas_atras(2), mensagem="Olá!", resposta="Olá! Obrigada.", situacao=robo.VOCE_RESPONDEU, sozinha=1)
+        pelo_whatsapp = cand_db.robo_salvar(None, candidatura_id=self.id, canal=robo.WHATSAPP, recebida_id="wpp-1", recebida_em=_horas_atras(3),
+                                            mensagem="Oi", resposta="Oi! Tenho interesse.", situacao=robo.ESPERANDO, sozinha=1)
+        mais_nova = cand_db.robo_salvar(None, candidatura_id=self.id, canal=robo.EMAIL, recebida_id="<r2@lojaboa.com.br>",
+                                        recebida_em=_horas_atras(1), mensagem="Tem interesse?", resposta="Sim, tenho.", situacao=robo.ESPERANDO, sozinha=1)
+        self.assertEqual(robo.aposentar_superadas(), 0)
+        self.assertEqual(cand_db.robo_obter(mais_nova)["situacao"], robo.ESPERANDO)
+        self.assertEqual(cand_db.robo_obter(pelo_whatsapp)["situacao"], robo.ESPERANDO)  # Outro canal, outra conversa
+        self.assertEqual(cand_db.robo_obter(respondida)["situacao"], robo.VOCE_RESPONDEU)
+
     def test_pedido_para_a_ia_so_tem_os_seus_dados(self):
         cand_db.registrar_envio(self.id, "E-mail", "rh@lojaboa.com.br", mensagem="Segue o meu currículo para a vaga de Operadora de Caixa.")
         config_mgr._current_config.update(minha_regiao="Taguatinga", minha_pretensao="", robo_sobre_mim="Tenho CNH B.")

@@ -569,6 +569,7 @@ def _concluir_e_registrar(resposta_id, ok, detalhe, sozinha, message_id):
     cand_db.registrar_resposta_enviada(candidatura["id"], f"Resposta {'do robô' if sozinha else 'sua'} ({linha['canal']}): {linha_unica(linha['resposta'])[:200]}",
                                        message_id or None)
     print_log(f"Robô de respostas: resposta enviada para {nome} ({linha['canal']}, {'sozinha' if sozinha else 'pelo seu clique'}).")
+    aposentar_superadas()
     if not linha["precisa_de_voce"]:
         _concluir_acao(candidatura["id"])
     if sozinha:
@@ -595,6 +596,28 @@ def retomar_agendadas(agora=None):
             continue
         cand_db.robo_salvar(linha["id"], situacao=ESPERANDO)
         enviar(linha["id"], sozinha=bool(linha["sozinha"]))
+
+
+def aposentar_superadas():
+    """A resposta que o robô ia mandar sozinho, mas que ficou esperando você por um motivo técnico (não deu para conferir os Enviados, o app
+    fechou no meio do envio, a mensagem passou de 12 horas), sai da lista quando uma mensagem mais nova da mesma conversa já foi respondida:
+    essa resposta foi escrita com a conversa inteira. A que depende de você (um dado, uma proposta, cara de golpe) continua com você.
+    Em 07/12/2026, a resposta ao 1º de dois e-mails seguidos do recrutador esperou você e a do 2º saiu sozinha: enviada, a do 1º seria um
+    segundo 'tenho interesse'. Devolve quantas saíram."""
+    saiu = 0
+    for linha in cand_db.robo_com_situacao(*ABERTAS):
+        if not linha["sozinha"] or linha["precisa_de_voce"]:
+            continue
+        ordem = (converter_data(linha["recebida_em"]) or datetime.min, linha["id"])
+        depois = [m for m in cand_db.robo_da_candidatura(linha["candidatura_id"]) if m["canal"] == linha["canal"]
+                  and m["situacao"] in ENVIADAS + (VOCE_RESPONDEU,) and (converter_data(m["recebida_em"]) or datetime.min, m["id"]) > ordem]
+        if depois:
+            quando = _data_curta(depois[-1]["recebida_em"])
+            cand_db.robo_salvar(linha["id"], situacao=DESCARTADA, motivo=f"a mensagem seguinte ({quando}) já foi respondida, com a conversa inteira")
+            print_log(f"Robô de respostas: a resposta que esperava você para {_nome(cand_db.obter(linha['candidatura_id']) or {})} saiu da lista: "
+                      f"a mensagem seguinte da conversa ({quando}) já foi respondida.")
+            saiu += 1
+    return saiu
 
 
 # --- Para a tela ---

@@ -82,7 +82,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.23"
+APP_VERSAO = "5.0.25"
 
 # (chave, texto no menu, título da página)
 PAGINAS = [
@@ -464,8 +464,8 @@ def criar_pagina_config(pagina):
 
     barra = ctk.CTkFrame(pagina, fg_color="transparent")
     barra.grid(row=1, column=0, sticky="ew", pady=(10, 0))
-    tema.texto_ajuda(barra, "Dica: defina GEMINI_API_KEY, ANTHROPIC_API_KEY e EMAIL_APP_PASSWORD como variáveis de ambiente para não guardar "
-                            "segredos em arquivos.").pack(side="left")
+    tema.texto_ajuda(barra, "As chaves e senhas ficam no Gerenciador de Credenciais do Windows, não no config.json (as variáveis de ambiente "
+                            "GEMINI_API_KEY e ANTHROPIC_API_KEY também valem).").pack(side="left")
     ctk.CTkButton(barra, text="💾  Salvar configurações", width=200, height=38,
                   command=lambda: config_mgr.salvar_configuracoes_gui(
                       on_profile_selected_callback=profile_mgr.on_profile_selected_gui,
@@ -1045,6 +1045,7 @@ def _desligar_pagina_do_celular():
 def _encerrar(root):
     if _mutex_instancia:  # Só no app aberto de verdade (pelo main), nunca nos testes
         motor.marcar_saida_normal(BASE_DIR)  # Você fechou: o guardião não reabre
+        utils.print_log("Fechando o app a seu pedido: o guardião não abre de novo.")
     bandeja.encerrar()
     atalho_global.encerrar()
     telegram_bot.encerrar()
@@ -1062,6 +1063,10 @@ def _avisar_que_abriu_depois_de_entrar():
 
 def main():
     reaberto = motor.foi_reaberto()
+    if reaberto and motor.voce_tinha_saido(BASE_DIR):  # 08/12/2026: a tarefa do Windows (ele desistiu de reiniciar) desfazia o seu Sair
+        utils.print_log("O Windows desistiu de desligar e o app ia abrir de novo sozinho, mas você tinha saído pelo ícone (Sair): ele continua "
+                        "fechado até você abrir.")
+        return
     depois_de_entrar = motor.foi_aberto_depois_de_entrar()
     if depois_de_entrar and not motor.deve_abrir_depois_de_entrar():
         return  # Você desligou a abertura com o Windows (ou a reabertura) depois que a tarefa foi criada

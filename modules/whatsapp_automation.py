@@ -2512,10 +2512,9 @@ def encerrar_monitoramento_whatsapp_agora(silencioso=False):
         print_log("Encerrando o monitoramento do WhatsApp...")
         if not silencioso:
             messagebox.showinfo("Monitoramento WhatsApp", "Encerrando o monitoramento (pode levar alguns segundos).")
-    elif cancelou:
+    elif cancelou and not silencioso:  # Ao fechar o app (silencioso), a reabertura acaba junto, e abrir o app liga o WhatsApp como sempre
         print_log("WhatsApp: ele não abre mais sozinho. Fica desligado até você clicar em Iniciar.")
-        if not silencioso:
-            messagebox.showinfo("Monitoramento WhatsApp", "Certo: o WhatsApp do app fica desligado até você clicar em Iniciar.")
+        messagebox.showinfo("Monitoramento WhatsApp", "Certo: o WhatsApp do app fica desligado até você clicar em Iniciar.")
     elif not silencioso:
         messagebox.showinfo("Monitoramento WhatsApp", "O monitoramento não está ativo.")
 

@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import apoio  # noqa: F401  (põe a pasta do projeto no caminho)
 import faxina
@@ -31,6 +32,9 @@ class BaseDaFaxina(unittest.TestCase):
     def setUp(self):
         self.pasta = tempfile.mkdtemp(prefix="faxina_")
         self.addCleanup(shutil.rmtree, self.pasta, ignore_errors=True)
+        cofre = mock.patch.object(faxina, "_cofre_do_windows", return_value=None)  # A linha de comando nunca lê o cofre de verdade
+        cofre.start()
+        self.addCleanup(cofre.stop)
 
     def escrever(self, caminho, texto):
         completo = os.path.join(self.pasta, caminho)
@@ -60,6 +64,18 @@ class TestSegredosESeusDados(BaseDaFaxina):
         self.assertEqual([(a.caminho, a.linha, a.detalhe) for a in segredos],
                          [("modules/bot.py", 1, "token de bot do Telegram"), ("modules/ia.py", 1, "config.json (gemini_api_key)")])
         self.assertTrue(all(CHAVE_GOOGLE not in str(a) and TOKEN_TELEGRAM not in str(a) for a in segredos))  # Nunca aparece inteira
+
+    def test_chave_guardada_no_cofre_do_windows(self):  # 5.0.25: o config.json guarda as chaves vazias, e o valor está no cofre
+        self.escrever("config.json", json.dumps({"ocr_space_api_key": "", "gemini_api_key": ""}))
+        self.escrever(".gitignore", "config.json\n")
+        self.escrever("modules/ocr.py", 'CHAVE = "K8abc12345678"\n')
+        cofre = mock.Mock()
+        cofre.get_password.side_effect = lambda servico, chave: ("K8abc12345678" if (servico, chave) == (faxina.COFRE_DAS_CONFIGURACOES,
+                                                                                                         "ocr_space_api_key") else None)
+        segredos = self.achados(faxina.SEGREDO, cofre=cofre)
+        self.assertEqual([(a.caminho, a.detalhe) for a in segredos], [("modules/ocr.py", "cofre do Windows (ocr_space_api_key)")])
+        self.assertNotIn("K8abc12345678", str(segredos))
+        self.assertEqual(self.achados(faxina.SEGREDO), [])  # Sem o cofre (GitHub Actions), uma chave sem formato conhecido passa
 
     def test_seu_nome_seu_email_e_a_lista_particular(self):
         self.escrever("profiles.json", json.dumps({"Meu": {"seu_nome_completo": "Joana Pereira Lima", "email_usuario": "joana.lima@gmail.com",

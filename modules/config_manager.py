@@ -491,6 +491,11 @@ INT_KEYS = {k for k, t in TIPOS_CONFIG.items() if t == "int"}
 _current_config = {}
 _config_entries_ref = {}  # Variáveis (StringVar/BooleanVar) da página de Configurações
 
+# As chaves e senhas das Configurações ficam no cofre do Windows (5.0.25), como as senhas dos perfis: o config.json grava essas vazias
+SERVICO_NO_COFRE = "AutoCandidato Configuracoes"  # O mesmo de faxina.COFRE_DAS_CONFIGURACOES
+SEGREDOS = tuple(chave for chave, tipo in TIPOS_CONFIG.items() if tipo == "segredo")
+_no_cofre = {}  # chave -> o valor guardado no cofre agora
+
 
 def get_config():
     """Retorna o dicionário de configurações atual."""
@@ -538,6 +543,48 @@ def configurar_tesseract():
     except ImportError:
         print_log("AVISO: pytesseract não instalado (pip install pytesseract). OCR local indisponível.")
 
+def _cofre():
+    """O cofre do Windows das senhas dos perfis. None sem o keyring, nos testes e na demonstração."""
+    import modules.profile_manager as profile_mgr  # Import local: o profile_manager importa este módulo
+    return profile_mgr.keyring
+
+def _ler_do_cofre(cfg):
+    """Ao abrir: a chave guardada no cofre volta para a memória (o config.json tem ela vazia, ou o padrão, se ele sumiu). Se o arquivo tiver
+    outra, vale a do arquivo."""
+    cofre = _cofre()
+    for chave in SEGREDOS if cofre else ():
+        try:
+            valor = cofre.get_password(SERVICO_NO_COFRE, chave) or ""
+        except Exception:
+            continue
+        if valor:
+            _no_cofre[chave] = valor
+            if cfg.get(chave) in ("", None, DEFAULT_CONFIG.get(chave)):
+                cfg[chave] = valor
+
+def _guardar_no_cofre(cfg):
+    """Deixa no cofre cada chave e senha que está na memória e tira dele a que você apagou. Devolve as que estão no cofre: o config.json
+    grava essas vazias. Sem cofre, ou se ele falhar, a chave continua no config.json, como antes."""
+    cofre = _cofre()
+    if not cofre:
+        return set()
+    for chave in SEGREDOS:
+        valor = cfg.get(chave) or ""
+        if valor == DEFAULT_CONFIG.get(chave):  # A chave pública de demonstração do OCR.space não é segredo: fica no arquivo
+            valor = ""
+        try:
+            if valor and _no_cofre.get(chave) != valor:
+                cofre.set_password(SERVICO_NO_COFRE, chave, valor)
+                if cofre.get_password(SERVICO_NO_COFRE, chave) == valor:  # Só sai do arquivo o que o cofre devolve igual
+                    _no_cofre[chave] = valor
+            elif not valor and chave in _no_cofre:
+                del _no_cofre[chave]
+                cofre.delete_password(SERVICO_NO_COFRE, chave)
+        except Exception as e:
+            print_log(f"AVISO: o cofre do Windows não guardou '{get_config_label_map().get(chave, chave)}' ({e.__class__.__name__}): "
+                      "ela fica no config.json.")
+    return {chave for chave in SEGREDOS if cfg.get(chave) and _no_cofre.get(chave) == cfg.get(chave)}
+
 def carregar_configuracoes():
     """Carrega as configurações do JSON, completando chaves ausentes com os valores padrão."""
     global _current_config
@@ -553,12 +600,19 @@ def carregar_configuracoes():
         feitas.append(nome)
     carregado["migracoes_feitas"] = feitas
     _current_config = _normalizar_tipos({**DEFAULT_CONFIG, **carregado})
-    if set(DEFAULT_CONFIG) - set(carregado) or novas:
+    _ler_do_cofre(_current_config)
+    no_cofre = _guardar_no_cofre(_current_config)
+    movidas = [chave for chave in SEGREDOS if chave in no_cofre and carregado.get(chave)]
+    if movidas:
+        rotulos = get_config_label_map()
+        print_log("Chaves e senhas das Configurações guardadas no Gerenciador de Credenciais do Windows ("
+                  + ", ".join(rotulos.get(chave, chave) for chave in movidas) + "): o config.json não guarda mais.")
+    if set(DEFAULT_CONFIG) - set(carregado) or novas or movidas:
         salvar_configuracoes_internamente()  # Grava as novas chaves e as mudanças de uma vez no arquivo
 
-    if not os.getenv("GEMINI_API_KEY") and _current_config.get("gemini_api_key"):
+    if not os.getenv("GEMINI_API_KEY") and _current_config.get("gemini_api_key") and "gemini_api_key" not in no_cofre:
         print_log("DICA DE SEGURANÇA: prefira guardar a chave do Gemini na variável de ambiente GEMINI_API_KEY.")
-    if not os.getenv("ANTHROPIC_API_KEY") and _current_config.get("anthropic_api_key"):
+    if not os.getenv("ANTHROPIC_API_KEY") and _current_config.get("anthropic_api_key") and "anthropic_api_key" not in no_cofre:
         print_log("DICA DE SEGURANÇA: prefira guardar a chave do Claude na variável de ambiente ANTHROPIC_API_KEY.")
     configurar_tesseract()
     atualizar_campos_gui()
@@ -571,7 +625,8 @@ def atualizar_campos_gui():
             var.set(_current_config[key])
 
 def salvar_configuracoes_internamente():
-    salvar_json_para_arquivo(_current_config, CONFIG_FILE, "Configurações salvas.")
+    no_cofre = _guardar_no_cofre(_current_config)  # O app continua com as chaves na memória; o arquivo grava vazias as que estão no cofre
+    salvar_json_para_arquivo({**_current_config, **dict.fromkeys(no_cofre, "")}, CONFIG_FILE, "Configurações salvas.")
 
 def definir_valor(chave, valor):
     """Altera e salva uma configuração individual (ex.: tema escolhido no menu lateral)."""

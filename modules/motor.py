@@ -192,6 +192,14 @@ def marcar_abertura(pasta):
 def foi_reaberto(argv=None):
     return ARGUMENTO_REABERTO in (sys.argv if argv is None else argv)
 
+def voce_tinha_saido(pasta):
+    """O seu último Sair veio depois da última abertura do app: ele está fechado por vontade sua, e a tarefa do Windows que abre o app quando
+    o Windows desiste de desligar não abre (o guardião e a conferência de 30 em 30 minutos já conferem isso antes de abrir). Sem a anotação
+    de abertura (não deu para gravar), vale o de antes: abre."""
+    import modules.guardiao as guardiao  # Import local: só a abertura usa
+    estado = guardiao.ler_estado(pasta)
+    return bool(estado.get("aberto_em")) and estado["aberto_em"] <= (estado.get("saida_normal_em") or 0)
+
 AVISO_DEPOIS_DE_ENTRAR = ("O app não estava aberto alguns minutos depois de você entrar no Windows, então a tarefa do Windows abriu aqui no "
                           "ícone ao lado do relógio.")
 

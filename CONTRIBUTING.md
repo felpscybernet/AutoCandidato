@@ -13,7 +13,7 @@ Copie `config.example.json` para `config.json` e `profiles.example.json` para `p
 cd tests
 python -m unittest discover -s . -p "test_*.py"
 ```
-São 1921 testes, que levam cerca de 30 minutos, porque alguns abrem o Chrome numa página falsa do WhatsApp. Os testes não usam internet, não enviam nada e não tocam nos seus dados:
+São 1937 testes, que levam cerca de 30 minutos, porque alguns abrem o Chrome numa página falsa do WhatsApp. Os testes não usam internet, não enviam nada e não tocam nos seus dados:
 `tests/apoio.py` cria banco, log e perfil numa pasta temporária.
 
 ## Antes de publicar (faxina)

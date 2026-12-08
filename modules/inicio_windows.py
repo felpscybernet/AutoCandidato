@@ -46,7 +46,7 @@ def desligar():
 # --- O Windows desistiu de desligar: abre o app de novo ---
 # Ao reiniciar, o Windows fecha os programas; se outro programa segura o desligamento e o Windows desiste (evento 1073 do User32), o PC
 # continua ligado e o app fica fechado. Em 22/11/2026 foram 12 horas sem ler vaga. Uma tarefa do Agendador, disparada por esse evento,
-# abre o app no ícone. Não precisa de administrador.
+# abre o app no ícone. Não precisa de administrador. Se você tinha saído pelo ícone antes, o app aberto por ela fecha calado (5.0.25).
 NOME_DA_TAREFA = "AutoCandidato - reabrir se o Windows desistir de desligar"
 ARGUMENTO_REABERTO = "--reaberto"  # O mesmo de motor.ARGUMENTO_REABERTO: abre escondido e, se já estiver aberto, a cópia nova fecha calada
 _SEM_JANELA = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}

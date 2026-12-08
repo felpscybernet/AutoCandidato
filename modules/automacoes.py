@@ -111,6 +111,7 @@ def _executar(manual):
             robo.responder_novidades(resultado["novidades"])  # A IA escreve a resposta de cada recrutador (e envia o simples, se você ligou)
             robo.retomar_interrompidas()  # O app fechou no meio de um envio: a resposta volta para você, em vez de sumir
             robo.retomar_agendadas()
+            robo.aposentar_superadas()  # A pendente que a resposta seguinte da mesma conversa já cobriu sai da lista
         except Exception as e:
             print_log(f"Erro no robô de respostas: {e}")
         try:

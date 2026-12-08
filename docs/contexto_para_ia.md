@@ -142,7 +142,8 @@ Depois eu vou mandar as que eu escolher para o Claude Code, que programa direto 
 **Outros**
 - IA à escolha: Google Gemini (gratuito, com troca automática de modelo quando um está sem cota ou sobrecarregado) ou
   Claude (pago), com um caindo para o outro se falhar.
-- Vários perfis (remetente, assinatura, currículo), senha no Gerenciador de Credenciais do Windows.
+- Vários perfis (remetente, assinatura, currículo), senha no Gerenciador de Credenciais do Windows; as chaves de API das Configurações
+  também (o config.json guarda vazias).
 - Verificação do sistema (componentes, bloqueios do Windows, Chrome, IA), modo claro/escuro, atalho na área de trabalho.
 - Currículo em PDF de uma página (convertido do Word).
 
@@ -154,7 +155,7 @@ Depois eu vou mandar as que eu escolher para o Claude Code, que programa direto 
 - **yagmail/SMTP** para enviar e **IMAP** para ler o Gmail (senha de app).
 - **Gemini REST API** (respostas em JSON com schema) e **SDK oficial do Claude**, atrás de uma camada única.
 - Threads para tudo que é rede; os resultados voltam para a interface por uma fila (Tkinter não é thread-safe).
-- **1921 testes automatizados** (unittest, também no GitHub Actions) com SMTP, IMAP, API do Claude e uma **página falsa do WhatsApp Web**
+- **1937 testes automatizados** (unittest, também no GitHub Actions) com SMTP, IMAP, API do Claude e uma **página falsa do WhatsApp Web**
   (Chrome invisível) para testar o monitor e o envio sem usar a minha conta. O banco tem versão e migração automática
   (com cópia de segurança antes de mudar a estrutura).
 

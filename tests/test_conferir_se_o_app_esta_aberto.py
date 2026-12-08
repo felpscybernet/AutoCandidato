@@ -258,5 +258,53 @@ class TestOAppAnotaQueAbriu(unittest.TestCase):
         self._main(trava=None).assert_not_called()
 
 
+
+class TestATarefaNaoDesfazOSeuSair(unittest.TestCase):
+    """5.0.25: em 08/12/2026 o Windows desistiu de reiniciar à 01h13, e a tarefa do Windows abriu o app que você tinha fechado pelo Sair
+    às 00h28 (você teve de sair de novo). Aberto com --reaberto depois do seu Sair, o app fecha calado, antes de abrir a janela."""
+
+    def setUp(self):
+        self.ambiente = AmbienteDeTeste()
+        self.addCleanup(self.ambiente.encerrar)
+        self.pasta = tempfile.mkdtemp(prefix="sair_teste_")
+        self.addCleanup(shutil.rmtree, self.pasta, True)
+        import main_app
+        self.app = main_app
+
+    def _main(self, estado):
+        with open(os.path.join(self.pasta, guardiao.ARQUIVO), "w", encoding="utf-8") as f:
+            json.dump(estado, f)
+        app = self.app
+        with mock.patch.object(sys, "argv", ["main_app.py", motor.ARGUMENTO_REABERTO]), mock.patch.object(app, "BASE_DIR", self.pasta), \
+                mock.patch.object(app, "_ja_esta_aberto", return_value=False), mock.patch.object(app, "_mutex_instancia", 1234), \
+                mock.patch.object(app, "construir_app") as construir, mock.patch.object(app.bandeja, "criar_sinal", return_value=None), \
+                mock.patch.object(app.motor, "iniciar_guardiao"), mock.patch.object(app.utils, "executar_em_thread"), \
+                mock.patch.object(app.motor, "marcar_saida_normal"), mock.patch.object(app.motor, "marcar_abertura") as anotar, \
+                mock.patch.object(app.utils, "print_log") as log:
+            app.main()
+        return construir, anotar, log
+
+    def test_depois_do_seu_sair_fica_fechado(self):
+        construir, anotar, log = self._main({"aberto_em": AGORA - 2700, "saida_normal_em": AGORA - 1800})
+        construir.assert_not_called()
+        anotar.assert_not_called()  # Nem conta como aberto: a conferência de 30 em 30 minutos continua respeitando o seu Sair
+        self.assertIn("você tinha saído pelo ícone", log.call_args.args[0])
+
+    def test_o_app_que_estava_aberto_volta(self):
+        for estado in (DEPOIS_DO_SAIR, {}, {"saida_normal_em": AGORA}):  # Sem a anotação de abertura, vale o de antes: abre
+            with self.subTest(estado=estado):
+                construir, anotar, _ = self._main(estado)
+                construir.assert_called_once()
+                anotar.assert_called_once_with(self.pasta)
+
+    def test_a_regra_e_a_da_conferencia(self):
+        for estado in ({"aberto_em": AGORA - 2700, "saida_normal_em": AGORA - 1800}, {"aberto_em": AGORA, "saida_normal_em": AGORA}):
+            with self.subTest(estado=estado):
+                with open(os.path.join(self.pasta, guardiao.ARQUIVO), "w", encoding="utf-8") as f:
+                    json.dump(estado, f)
+                self.assertTrue(motor.voce_tinha_saido(self.pasta))
+                self.assertEqual(guardiao.decidir_conferencia(estado, AGORA + 60), guardiao.VOCE_FECHOU)
+
+
 if __name__ == "__main__":
     unittest.main()

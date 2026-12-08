@@ -6,7 +6,7 @@
   python faxina.py --historico     procura no histórico do git o que já foi publicado e diz como limpar
 
 O que bloqueia:
-  - segredo: as chaves e senhas das suas configurações (config.json e profiles.json) e chaves com formato conhecido
+  - segredo: as chaves e senhas das suas configurações (config.json, profiles.json e o cofre do Windows) e chaves com formato conhecido
     (Google, Anthropic, token de bot do Telegram, segredo OAuth do Google, chave privada);
   - seu dado: o seu nome completo e o seu e-mail (do perfil) e o que estiver em faxina_privado.txt (uma linha por item);
   - contato real: e-mail ou telefone de recrutador que está no seu banco (candidaturas.db), em qualquer formato;
@@ -48,6 +48,7 @@ CHAVES_CONHECIDAS = (
     ("chave privada", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
 )
 CAMPO_SECRETO = re.compile(r"api_key|token|secret|senha|password", re.I)
+COFRE_DAS_CONFIGURACOES = "AutoCandidato Configuracoes"  # O mesmo de config_manager.SERVICO_NO_COFRE (5.0.25)
 
 # Telefones brasileiros: formatado com DDD, internacional, celular só com dígitos e celular sem DDD com hífen
 TELEFONES = (
@@ -271,8 +272,18 @@ def _contatos_do_banco(caminho):
         con.close()
     return emails, telefones
 
-def carregar_referencias(raiz, com_dados_locais=True, dados=None):
-    """O que procurar. dados: a pasta com config.json, profiles.json, candidaturas.db e faxina_privado.txt (padrão: a própria raiz)."""
+def _cofre_do_windows():
+    """O keyring, se existir (no Python do app): desde a 5.0.25 as chaves das Configurações ficam lá. Sem ele (no GitHub Actions), valem
+    os formatos conhecidos."""
+    try:
+        import keyring
+        return keyring
+    except Exception:
+        return None
+
+def carregar_referencias(raiz, com_dados_locais=True, dados=None, cofre=None):
+    """O que procurar. dados: a pasta com config.json, profiles.json, candidaturas.db e faxina_privado.txt (padrão: a própria raiz).
+    cofre: o cofre do Windows, onde ficam as chaves que o config.json guarda vazias."""
     dados = dados or raiz
     segredos, seus_dados = {}, {}
     emails_reais, telefones_reais = set(), set()
@@ -283,6 +294,14 @@ def carregar_referencias(raiz, com_dados_locais=True, dados=None):
         for chave, valor in config.items() if isinstance(config, dict) else ():
             if isinstance(valor, str) and len(valor.strip()) >= 8 and CAMPO_SECRETO.search(chave) and valor.strip() not in publicos:
                 segredos[valor.strip()] = f"config.json ({chave})"
+        for chave in config if cofre and isinstance(config, dict) else ():
+            if CAMPO_SECRETO.search(chave):
+                try:
+                    valor = (cofre.get_password(COFRE_DAS_CONFIGURACOES, chave) or "").strip()
+                except Exception:
+                    continue
+                if len(valor) >= 8 and valor not in publicos:
+                    segredos[valor] = f"cofre do Windows ({chave})"
         perfis = _ler_json(os.path.join(dados, "profiles.json"))
         for perfil in perfis.values() if isinstance(perfis, dict) else ():
             if not isinstance(perfil, dict):
@@ -389,9 +408,9 @@ def verificar_texto(relativo, texto, refs):
                     achados.append(Achado(relativo, numero, SEU_DADO, mascarar(original), descricao))
     return achados
 
-def verificar(raiz=RAIZ, arquivos=None, com_dados_locais=True, dados=None):
+def verificar(raiz=RAIZ, arquivos=None, com_dados_locais=True, dados=None, cofre=None):
     """Tudo o que iria para o GitHub e não pode ir (e os avisos). Retorna a lista de Achado."""
-    refs = carregar_referencias(raiz, com_dados_locais, dados)
+    refs = carregar_referencias(raiz, com_dados_locais, dados, cofre)
     achados = []
     for relativo in arquivos if arquivos is not None else listar_arquivos(raiz):
         if relativo in (PERMITIDOS,):
@@ -493,12 +512,12 @@ def anonimizar(raiz=RAIZ, pastas=("tests",), simular=False, dados=None):
 
 
 # --- Histórico do git ---
-def verificar_historico(raiz=RAIZ, dados=None):
+def verificar_historico(raiz=RAIZ, dados=None, cofre=None):
     """O que já foi publicado: procura nas linhas acrescentadas de todos os commits. Retorna (é repositório, achados)."""
     if not e_repositorio(raiz):
         return False, []
     saida = _git(raiz, "log", "-p", "--all", "--no-color", "--format=commit %H") or b""
-    refs = carregar_referencias(raiz, dados=dados)
+    refs = carregar_referencias(raiz, dados=dados, cofre=cofre)
     achados, commit, arquivo = [], "", ""
     for linha in saida.decode("utf-8", "replace").splitlines():
         if linha.startswith("commit "):
@@ -559,7 +578,7 @@ def main(argv=None):
               else "Nenhum telefone com cara de real nem e-mail de recrutador do seu banco.")
         return 0
     if args.historico:
-        repositorio, achados = verificar_historico(args.pasta, args.dados)
+        repositorio, achados = verificar_historico(args.pasta, args.dados, _cofre_do_windows())
         if not repositorio:
             print("Esta pasta ainda não é um repositório git: nada foi publicado daqui.")
             return 0
@@ -569,7 +588,7 @@ def main(argv=None):
         print(_resumo(achados, args.tudo))
         print("\n" + COMO_LIMPAR)
         return 1
-    achados = verificar(args.pasta, dados=args.dados)
+    achados = verificar(args.pasta, dados=args.dados, cofre=_cofre_do_windows())
     bloqueiam = [a for a in achados if a.tipo in BLOQUEIAM]
     if achados:
         print(_resumo(achados, args.tudo))

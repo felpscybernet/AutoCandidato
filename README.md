@@ -207,7 +207,7 @@ flowchart LR
 
 **Envio e organização**
 - Modelos de e-mail com placeholders (`{nome_empresa}`, `{nome_vaga}`, `{seu_nome_completo}`...).
-- Múltiplos perfis (remetente, assinatura e currículo), com senha guardada no **Gerenciador de Credenciais do Windows** (`keyring`).
+- Múltiplos perfis (remetente, assinatura e currículo), com senha guardada no **Gerenciador de Credenciais do Windows** (`keyring`). As chaves de API e as senhas das Configurações (Gemini, Claude, OCR.space, Telegram...) também ficam lá: o `config.json` guarda essas vazias.
 - Envio em lote em segundo plano, aviso de envio duplicado, lista de bloqueio (e-mails ou domínios `@empresa.com`), filtros de palavras-chave.
 - Leitura de imagens pela IA (sem precisar de OCR) ou, sem IA, por OCR local (Tesseract) / OCR.space; atalho para mandar mensagem no WhatsApp.
 - **Verificação do sistema** (Configurações): confere componentes, bloqueios do Windows (Controle Inteligente de Aplicativos), IA, Chrome, Tesseract e perfis.
@@ -341,7 +341,7 @@ modules/
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
 ├── versao_nova.py           # Versão nova no programa instalado: o aviso e o Atualizar agora (baixa, confere o SHA-256, instala e reabre)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 1921 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 1937 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar
 instalador/                  # Script do Inno Setup: instala sem administrador e não apaga dados ao desinstalar
@@ -449,7 +449,9 @@ Enquanto o Google não verificar o app, até 100 pessoas podem entrar, e elas ve
   serviços valem para quem usa, e o risco de bloqueio da conta também: por isso os envios automáticos vêm desligados. Avisos pelo Telegram e
   posts no X só saem se você ligar.
 - **Para apagar tudo:** saia pelo ícone perto do relógio (Sair) e apague a pasta de dados (na página Logs, o botão 📂 Abrir pasta mostra qual
-  é). Para guardar uma cópia antes, use Configurações > Backups > Exportar tudo (.zip).
+  é). As senhas e chaves ficam no Gerenciador de Credenciais do Windows: em Painel de Controle > Gerenciador de Credenciais > Credenciais do
+  Windows, remova as que têm "AutoCandidato" no nome. Para guardar uma cópia antes, use Configurações > Backups > Exportar tudo (.zip), que
+  não leva senhas nem chaves.
 - `config.json`, `profiles.json`, `candidaturas.db`, currículos e logs estão no `.gitignore`. Nunca publique esses arquivos.
 - A leitura da caixa de entrada é somente leitura e considera apenas e-mails relacionados às suas candidaturas. O conteúdo de uma resposta só é enviado à IA escolhida (Gemini ou Claude) se a classificação por IA estiver ativada.
 - O relatório de diagnóstico mascara chaves, e-mails e telefones. O pacote exportado não leva senhas, e os documentos pessoais ficam só no seu computador.
