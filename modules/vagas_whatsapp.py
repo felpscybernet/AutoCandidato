@@ -369,6 +369,17 @@ def analisar_com_ia(texto, imagem_b64=None, mime_type="image/jpeg"):
         vagas.append(_completar(vaga, trecho))
     return origem_dos_contatos(vagas, texto, bool(imagem_b64))
 
+def contato_para_o_curriculo(descricao):
+    """(e-mail, WhatsApp) que o anúncio dá para o currículo: o e-mail só se houver um. Sem e-mail, o celular que o anúncio pede para o
+    currículo (30/11/2026: 'encaminhem o currículo para: WhatsApp: (61) 9...' virou tarefa de link). Só com 'currículo' no texto
+    ('atendimento via WhatsApp' é tarefa do cargo, e o número seria o da loja) e só com um único celular: com dois, o app não
+    adivinha qual é o do recrutador."""
+    emails = [e for e in extrair_emails(descricao) if not email_mgr.esta_bloqueado(e)]
+    email = emails[0] if len(emails) == 1 else ""
+    pede_o_curriculo_no_whatsapp = _pede_whatsapp(descricao) and "curriculo" in remover_acentos(descricao).lower()
+    celulares = [] if email or not pede_o_curriculo_no_whatsapp else [t for t in extrair_telefones(descricao) if len(t) == 11 and t[2] == "9"]
+    return email, celulares[0] if len(celulares) == 1 else ""
+
 def completar_pelo_link(vaga):
     """Vaga que só tem o link de um site de vagas: lê a página para ter cargo, empresa, descrição e, se houver, um contato."""
     if not config_mgr.get_config().get("ler_paginas_de_vagas", True) or canal_da_vaga(vaga) != "link" or not tem_link_de_vaga(vaga["link"]):
@@ -376,14 +387,9 @@ def completar_pelo_link(vaga):
     pagina = leitor_de_links.ler_link(vaga["link"])
     if not pagina:
         return vaga
-    emails = [e for e in extrair_emails(pagina["descricao"]) if not email_mgr.esta_bloqueado(e)]
-    email = vaga.get("email") or (emails[0] if len(emails) == 1 else "")
-    # Sem e-mail, o celular que a página pede para o currículo (30/11/2026: 'encaminhem o currículo para: WhatsApp: (61) 9...' virou
-    # tarefa de link). Só com 'currículo' no texto ('atendimento via WhatsApp' é tarefa do cargo, e o número seria o da loja) e só com um
-    # único celular: com dois, o app não adivinha qual é o do recrutador
-    pede_o_curriculo_no_whatsapp = _pede_whatsapp(pagina["descricao"]) and "curriculo" in remover_acentos(pagina["descricao"]).lower()
-    celulares = [] if email or not pede_o_curriculo_no_whatsapp else [t for t in extrair_telefones(pagina["descricao"]) if len(t) == 11 and t[2] == "9"]
-    whatsapp = vaga.get("whatsapp") or (celulares[0] if len(celulares) == 1 else "")
+    achado_email, achado_whatsapp = contato_para_o_curriculo(pagina["descricao"])
+    email = vaga.get("email") or achado_email
+    whatsapp = vaga.get("whatsapp") or ("" if email else achado_whatsapp)
     return {**vaga, "cargo": vaga.get("cargo") or pagina["cargo"], "empresa": vaga.get("empresa") or pagina["empresa"],
             "local": vaga.get("local") or pagina["local"], "link": link_canonico(pagina["link"]),
             "email": email, "whatsapp": whatsapp, "publicada": pagina["publicada"], "prazo_site": pagina["prazo"],
@@ -426,6 +432,8 @@ def filtro_palavras(texto):
     proibida = next((p for p in lista("palavras_chave_proibidas") if contem_palavra(texto, p)), None)
     if proibida:
         return False, f"Contém a palavra proibida '{proibida}'."
+    if condicoes_vaga.anuncio_abaixo_do_minimo(texto, cfg.get("salario_minimo")):
+        return False, f"Salário abaixo do mínimo que você aceita (R$ {cfg.get('salario_minimo')})."
     return True, ""
 
 def respeitar_o_canal_do_anuncio(vaga):
@@ -1360,15 +1368,20 @@ def comparecimentos(momento=None):
     return sorted(grupos.values(), key=lambda g: g["dia"] or "9999")
 
 def avisar_comparecimentos(momento=None):
-    """Na véspera, um aviso no celular. Cada ida é lembrada uma vez só, mesmo com o app sendo reaberto. Retorna quantos avisos."""
-    amanha = ((momento or datetime.now()) + timedelta(days=1)).date().isoformat()
+    """Na véspera, a partir das 7h, um aviso no celular com o dia escrito. Cada ida é lembrada uma vez só, mesmo com o app sendo reaberto.
+    Retorna quantos avisos. (09/12/2026: o aviso das 00h02 dizia 'Amanhã' para a quinta; de madrugada, parecia ser a quarta.)"""
+    momento = momento or datetime.now()
+    if momento.hour < 7:  # Como o resumo das entrevistas de hoje
+        return 0
+    amanha = (momento + timedelta(days=1)).date()
+    dia = f"{agenda.DIAS_DA_SEMANA[amanha.weekday()]}, {amanha:%d/%m}"
     avisados = 0
     for grupo in comparecimentos(momento):
         chave = f"comparecimento_avisado:{grupo['empresa']}:{grupo['dia']}"
-        if grupo["dia"] == amanha and not cand_db.meta_obter(chave):
+        if grupo["dia"] == amanha.isoformat() and not cand_db.meta_obter(chave):
             cand_db.meta_salvar(chave, cand_db.agora())
             detalhe = "\n".join(p for p in (", ".join(grupo["cargos"]), grupo["onde"], grupo["horario"]) if p)
-            notificacoes.notificar(f"📍 Amanhã: {grupo['empresa']}", f"{detalhe}\nLeve currículo impresso e documento com foto.")
+            notificacoes.notificar(f"📍 Amanhã ({dia}): {grupo['empresa']}", f"{detalhe}\nLeve currículo impresso e documento com foto.")
             avisados += 1
     return avisados
 
@@ -1556,13 +1569,17 @@ def avisar_vinculo_sugerido(sugestao):
 DECISOES_PENDENTES = (IGNORADA, AGUARDANDO, LIMITE, ERRO, VIA_WHATSAPP)
 
 def vagas_pendentes():
-    """Vagas que ficaram para trás e ainda podem receber o currículo: com contato, fora da lista de bloqueio e sem
-    candidatura anterior para o mesmo destino (cada e-mail ou número aparece uma vez só)."""
+    """Vagas que ficaram para trás e ainda podem receber o currículo: com contato, fora da lista de bloqueio, sem candidatura
+    anterior para o mesmo destino (cada e-mail ou número aparece uma vez só) e dos tipos que você procura, se você escolheu (13/12/2026:
+    quase todas as pendentes eram de loja, restaurante, limpeza e frentista, e você procura TI)."""
     pendentes, destinos = [], set()
+    cfg = config_mgr.get_config()
+    tipos, salario_minimo = categorias.procurados(cfg), cfg.get("salario_minimo")
     for vaga in cand_db.listar_vagas_recebidas(limite=1000):
         destino = vaga["email"] or (cand_db.PREFIXO_WHATSAPP + vaga["whatsapp"] if vaga["whatsapp"] else "")
-        if (vaga["decisao"] not in DECISOES_PENDENTES or not destino or destino in destinos
-                or (vaga["email"] and email_mgr.esta_bloqueado(vaga["email"])) or any(conferir_contato(vaga, destino))):
+        if (vaga["decisao"] not in DECISOES_PENDENTES or not destino or destino in destinos or (tipos and vaga["categoria"] not in tipos)
+                or (vaga["email"] and email_mgr.esta_bloqueado(vaga["email"])) or any(conferir_contato(vaga, destino))
+                or condicoes_vaga.anuncio_abaixo_do_minimo(vaga["texto"], salario_minimo)):
             continue
         destinos.add(destino)
         pendentes.append(vaga)

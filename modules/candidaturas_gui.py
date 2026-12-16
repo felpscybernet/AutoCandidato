@@ -201,7 +201,8 @@ def _descrever_entrevista(e, com_empresa=True):
     empresa = (e.get("empresa") or e.get("vaga") or cand_db.descrever_destinatario(e.get("destinatario"))) if com_empresa else ""
     detalhes = " · ".join(p for p in (e.get("modalidade"), e.get("local")) if p)
     confirmar = " (a confirmar)" if e["status"] == cand_db.ENTREVISTA_A_CONFIRMAR else ""
-    return f"{quando}{confirmar}" + (f" — {empresa}" if empresa else "") + (f" ({detalhes})" if detalhes else "")
+    choque = " ⚠" if agenda.avisos_de_choque(e) else ""
+    return f"{quando}{confirmar}{choque}" + (f" — {empresa}" if empresa else "") + (f" ({detalhes})" if detalhes else "")
 
 def _atualizar_proximas_entrevistas():
     linha = _refs.get("linha_entrevistas")
@@ -451,8 +452,9 @@ def abrir_respostas(candidatura_id, agradecer=False, modal=True, reengajar=False
         opcoes = dict([(respostas.AGRADECIMENTO, respostas.preencher(respostas.AGRADECIMENTO, c, dados_perfil))] if agradecer
                       else respostas.sugerir(c["resposta_resumo"], c, dados_perfil, texto_da_ia=(ultima or {}).get("resposta") or "",
                                              recebida=(ultima or {}).get("mensagem") or ""))
-    if sugestao and sugestao["resposta"]:  # A do robô vem primeiro; num convite de entrevista com dia e hora, logo depois de 'Confirmar presença'
-        opcoes = {**{k: v for k, v in opcoes.items() if k == respostas.CONFIRMAR_PRESENCA}, robo.ROTULO_DA_IA: sugestao["resposta"], **opcoes}
+    if sugestao and sugestao["resposta"]:  # A do robô vem primeiro; num convite de entrevista, logo depois de 'Confirmar presença' ou de 'Remarcar'
+        primeiras = (respostas.CONFIRMAR_PRESENCA, respostas.REMARCAR)
+        opcoes = {**{k: v for k, v in opcoes.items() if k in primeiras}, robo.ROTULO_DA_IA: sugestao["resposta"], **opcoes}
     entrevista = None if agradecer or reengajar else respostas.entrevista_a_responder(c)
     if not any(opcoes.values()):
         messagebox.showinfo("Responder", "Os modelos de resposta foram apagados. Crie um em Modelos de e-mail.")
@@ -526,6 +528,8 @@ def abrir_respostas(candidatura_id, agradecer=False, modal=True, reengajar=False
                 silencio.marcar_reengajado(candidatura_id)  # Uma vez por candidatura
             if ok and entrevista and entrevista["status"] == cand_db.ENTREVISTA_A_CONFIRMAR and respostas.confirmou_presenca(texto):
                 cand_db.alterar_status_entrevista(entrevista["id"], cand_db.ENTREVISTA_AGENDADA)  # Você confirmou: a entrevista fica marcada
+            elif ok and entrevista and respostas.recusou(texto):
+                cand_db.alterar_status_entrevista(entrevista["id"], cand_db.ENTREVISTA_CANCELADA)  # Você recusou: os lembretes dela param
             na_ui(enviado, ok, detalhe)
         executar_em_thread(trabalhar)
 
@@ -595,6 +599,7 @@ def abrir_entrevista(candidatura_id, modal=True):
              "Sugerida a partir da resposta do recrutador: confira e salve para confirmar."
              if existente and existente["status"] == cand_db.ENTREVISTA_A_CONFIRMAR else
              "Você recebe um aviso na tela antes da entrevista (Configurações > Tipos de vaga).")
+    aviso += "".join(f"\n{a}" for a in (agenda.avisos_de_choque(atual) if atual else []))
     tema.texto_ajuda(dialogo, f"{c['vaga'] or 'Vaga'}" + (f" — {c['empresa']}" if c["empresa"] else "") + f"\n{aviso}",
                      wraplength=500).grid(row=0, column=0, columnspan=2, sticky="ew", padx=16, pady=(14, 8))
     for linha, (rotulo, chave, dica) in enumerate((("Data", "data", "ex.: 31/10/2026"), ("Hora", "hora", "ex.: 14:30"),
@@ -637,10 +642,10 @@ def abrir_entrevista(candidatura_id, modal=True):
     if atual and atual["status"] == cand_db.ENTREVISTA_A_CONFIRMAR and (
             c["destinatario"].startswith(cand_db.PREFIXO_WHATSAPP) or cand_db.canal_por_email(c["destinatario"])):
         def responder():
-            """A resposta pronta 'Confirmar presença' já vem escolhida, com o dia e a hora: quando você envia, a entrevista fica marcada."""
+            """'Confirmar presença' já vem escolhida, com o dia e a hora: enviada, a entrevista fica marcada; 'Não vou participar' a cancela."""
             dialogo.destroy()
             abrir_respostas(candidatura_id)
-        ctk.CTkButton(dialogo, text="✉ Confirmar com o recrutador", height=36, command=responder).grid(
+        ctk.CTkButton(dialogo, text="✉ Responder ao recrutador: confirmar, pedir outro horário ou não ir", height=36, command=responder).grid(
             row=6, column=0, columnspan=2, sticky="ew", padx=16, pady=(6, 0))
     botoes = ctk.CTkFrame(dialogo, fg_color="transparent")
     botoes.grid(row=7, column=0, columnspan=2, sticky="ew", padx=16, pady=14)
@@ -983,6 +988,8 @@ def abrir_treino(candidatura_id, modal=True):
     def proxima():
         estado["indice"] = (estado["indice"] + 1) % len(perguntas)
         mostrar_pergunta()
+        if estado.get("modo"):
+            perguntar_e_gravar()
 
     def com_audio(caminho=None, apagar_depois=False):
         """Você gravou a resposta: o app transcreve, mostra os vícios de linguagem e o ritmo, e a transcrição vira a resposta para avaliar.
@@ -1001,6 +1008,8 @@ def abrir_treino(candidatura_id, modal=True):
             resposta.delete("1.0", END)
             resposta.insert("1.0", transcricao)
             escrever(treino_falado.analisar(transcricao, segundos) + "\n\nClique em 'Avaliar resposta' para a avaliação do conteúdo.")
+            if estado.get("modo") and transcricao:
+                avaliar()  # No modo entrevista a avaliação vem sozinha; 'Próxima' lê a pergunta seguinte
 
         def trabalhar():
             try:
@@ -1023,6 +1032,39 @@ def abrir_treino(candidatura_id, modal=True):
         import modules.microfone as microfone  # Import local: só o treino com voz usa
         if not microfone.falar(perguntas[estado["indice"]][0]):
             escrever("A leitura em voz alta só funciona no Windows.")
+
+    def perguntar_e_gravar():
+        """Modo entrevista: o app lê a pergunta e, quando a voz termina, liga o microfone. Você clica em 'Parar e transcrever' ao terminar."""
+        escrever("🔊 Ouça a pergunta. Quando ela terminar, o microfone liga sozinho: responda em voz alta.")
+
+        def falar_a_pergunta():
+            import modules.microfone as microfone  # Import local: só o treino com voz usa
+            na_ui(depois_de_falar, microfone.falar_e_esperar(perguntas[estado["indice"]][0]))
+        executar_em_thread(falar_a_pergunta)
+
+    def depois_de_falar(lida):
+        if not estado.get("modo"):
+            return
+        if not lida:
+            modo_entrevista()
+            escrever("A leitura em voz alta só funciona no Windows.")
+        elif not gravacao["ligada"]:
+            gravar()
+
+    def modo_entrevista():
+        """Liga ou desliga: pergunta falada, resposta pelo microfone, avaliação e próxima pergunta, até você sair."""
+        if estado.get("modo"):
+            estado["modo"] = False
+            botao_modo.configure(text="🎤 Modo entrevista")
+            if gravacao["ligada"]:
+                import modules.microfone as microfone  # Import local: só o treino com voz usa
+                gravacao["ligada"] = False
+                botao_gravar.configure(text="⏺ Gravar resposta")
+                microfone.cancelar_gravacao()
+            return
+        estado["modo"] = True
+        botao_modo.configure(text="⏹ Sair do modo entrevista")
+        perguntar_e_gravar()
 
     def gravar():
         """Primeiro clique: liga o microfone. Segundo: para, transcreve e apaga o áudio."""
@@ -1047,6 +1089,8 @@ def abrir_treino(candidatura_id, modal=True):
         com_audio(caminho, apagar_depois=True)
 
     def ao_fechar_o_treino(evento):
+        if evento.widget is dialogo:
+            estado["modo"] = False
         if evento.widget is dialogo and gravacao["ligada"]:
             import modules.microfone as microfone  # Import local: só o treino com voz usa
             gravacao["ligada"] = False
@@ -1060,6 +1104,9 @@ def abrir_treino(candidatura_id, modal=True):
     botao_gravar = ctk.CTkButton(falado, text="⏺ Gravar resposta", width=170, height=32, fg_color="transparent", border_width=1,
                                  text_color=tema.cor_par("texto"), command=gravar)
     botao_gravar.pack(side="left", padx=(8, 0))
+    botao_modo = ctk.CTkButton(falado, text="🎤 Modo entrevista", width=170, height=32, fg_color="transparent", border_width=1,
+                               text_color=tema.cor_par("texto"), command=modo_entrevista)
+    botao_modo.pack(side="left", padx=(8, 0))
 
     ctk.CTkButton(botoes, text="💡 Dica", width=90, height=36, fg_color="transparent", border_width=1,
                   text_color=tema.cor_par("texto"), command=mostrar_dica).pack(side="left")
@@ -1073,7 +1120,7 @@ def abrir_treino(candidatura_id, modal=True):
     mostrar_pergunta()
     refs = {"dialogo": dialogo, "pergunta": pergunta, "resposta": resposta, "avaliacao": avaliacao, "avaliar": avaliar,
             "proxima": proxima, "dica": mostrar_dica, "rotulo_dica": dica, "com_audio": com_audio, "ouvir_pergunta": ouvir_pergunta,
-            "gravar": gravar, "botao_gravar": botao_gravar}
+            "gravar": gravar, "botao_gravar": botao_gravar, "modo_entrevista": modo_entrevista, "botao_modo": botao_modo}
     if modal:
         tema.exibir_modal(dialogo)
     return refs

@@ -80,3 +80,12 @@ def falar(texto, abrir=subprocess.Popen):
     return abrir(["powershell", "-NoProfile", "-NonInteractive", "-Command", roteiro], env={**os.environ, "AUTOCANDIDATO_FALAR": texto or ""},
                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def falar_e_esperar(texto, abrir=subprocess.Popen):
+    """Lê o texto em voz alta e só volta quando a voz termina (o modo entrevista grava a resposta depois da pergunta). False fora do Windows."""
+    processo = falar(texto, abrir)
+    if not processo:
+        return False
+    processo.wait()
+    return True

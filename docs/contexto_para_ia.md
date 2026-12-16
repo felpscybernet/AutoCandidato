@@ -29,7 +29,7 @@ Depois eu vou mandar as que eu escolher para o Claude Code, que programa direto 
   diário das entrevistas e comparação de propostas.
 - Barra de inscrição com meus dados e respostas prontas para colar nos formulários dos sites, habilidades que faltam no currículo, aprovação em lote, busca em tudo, trajeto,
   assinatura, exportar tudo num .zip, painel com meta da semana, saúde do funil, mercado do DF e texto para o LinkedIn, feirão numa linha só e abrir junto com o Windows.
-- Busca nos sites: de 3 em 3 horas lê as listas públicas de vagas do DF na Gupy, Vagas.com, Catho, BNE, Empregos.com e InfoJobs, sem login e respeitando o robots.txt.
+- Busca nos sites: de 3 em 3 horas lê as listas públicas de vagas do DF na Gupy, Vagas.com, Catho, BNE, Empregos.com e InfoJobs, as do Entorno na Gupy (por cidade) e no BNE e o feed do blog Hora do Emprego DF, sem login e respeitando o robots.txt. 'Tipos de vaga que você procura' (vazio = todos) vale para os sites e para 'Enviar todas as pendentes'. A vaga do feed com e-mail ou WhatsApp no anúncio espera o "Enviar agora".
   As vagas do dia das Agências do Trabalhador do DF (tabela por ocupação das notícias do SouBrasília) viram tarefa de comparecimento com as ocupações que combinam comigo.
   Depois de um aviso de risco do WhatsApp, o modo recuperação deixa metade do limite por 48 horas.
   A vaga boa vira tarefa com o link. Também aceita feeds RSS, mas os sites brasileiros testados não têm feed. Indeed, Jooble e Solides bloquearam a leitura.
@@ -155,7 +155,7 @@ Depois eu vou mandar as que eu escolher para o Claude Code, que programa direto 
 - **yagmail/SMTP** para enviar e **IMAP** para ler o Gmail (senha de app).
 - **Gemini REST API** (respostas em JSON com schema) e **SDK oficial do Claude**, atrás de uma camada única.
 - Threads para tudo que é rede; os resultados voltam para a interface por uma fila (Tkinter não é thread-safe).
-- **1937 testes automatizados** (unittest, também no GitHub Actions) com SMTP, IMAP, API do Claude e uma **página falsa do WhatsApp Web**
+- **2050 testes automatizados** (unittest, também no GitHub Actions) com SMTP, IMAP, API do Claude e uma **página falsa do WhatsApp Web**
   (Chrome invisível) para testar o monitor e o envio sem usar a minha conta. O banco tem versão e migração automática
   (com cópia de segurança antes de mudar a estrutura).
 

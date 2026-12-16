@@ -103,7 +103,7 @@ class TestVarreduraComPaginaFalsa(unittest.TestCase):
 
     def _rodar(self, esperar_por, parametros="todas=sim", **config):
         config_mgr._current_config.update(config)
-        recebidas, parar, drivers = [], threading.Event(), []
+        recebidas, parar, drivers, situacoes = [], threading.Event(), [], []
 
         def criar():
             driver = wpp.criar_driver(self.perfil, headless=True)
@@ -111,13 +111,14 @@ class TestVarreduraComPaginaFalsa(unittest.TestCase):
             driver.quit = lambda: None  # O teste lê a página depois que o monitor para
             return driver
         monitor = wpp.MonitorWhatsApp("Rainha", recebidas.append, parar, criar_driver=criar, intervalo=0.5, fila_envios=queue.Queue(),
-                                      url=f"{PAGINA_FALSA.as_uri()}?{parametros}", intervalo_varredura=0)
+                                      url=f"{PAGINA_FALSA.as_uri()}?{parametros}", intervalo_varredura=0, ao_mudar_status=situacoes.append)
         with mock.patch.object(wpp, "print_log") as log:
             thread = threading.Thread(target=monitor.executar, daemon=True)
             thread.start()
             limite = time.time() + 90
-            while time.time() < limite and not esperar_por <= {m.conversa for m in recebidas if not m.principal}:
-                time.sleep(0.3)
+            while time.time() < limite and not (any(s.startswith("monitorando a conversa") for s in situacoes)
+                                                and esperar_por <= {m.conversa for m in recebidas if not m.principal}):
+                time.sleep(0.3)  # Primeiro o Chrome abre e entra na conversa principal (com o PC ocupado, passava dos 5 s finais)
             time.sleep(5)  # Mais alguns ciclos: nada pode ser aberto de novo nem entregue duas vezes
             parar.set()
             thread.join(30)

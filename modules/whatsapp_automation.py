@@ -38,6 +38,8 @@ MAX_SUBIDAS_HISTORICO = 150  # Cada subida até o topo da conversa traz as mensa
 SUBIDAS_SEM_NOVIDADE = 4  # Subiu e nada novo apareceu algumas vezes: é o começo da conversa (ou do que o WhatsApp Web guarda)
 ESPERA_HISTORICO_SEG = 2.5
 TEMPO_MAX_FOTO_ANTIGA_SEG = 8
+SEGUNDOS_PARA_A_FOTO_BAIXAR = 6  # Com a página ativa por um instante, a foto chega na hora (e a conversa ganha os tiques azuis)
+MINUTOS_ENTRE_ATIVACOES = 10  # Uma foto presa só ativa a página uma vez a cada tanto
 MINUTOS_FOTO_PRESA = 15  # Foto da conversa principal ainda borrada depois disso: uma linha de diagnóstico no log (uma vez por foto)
 MAX_ANTIGAS_POR_CICLO = 3  # As mensagens antigas vão para a análise aos poucos, e o resto do monitor continua rodando
 TEMPO_MAX_ABRIR_CONVERSA_SEG = 60
@@ -55,6 +57,8 @@ MENSAGEM_SO_PDF = "Segue o meu currículo em PDF, como mencionei na mensagem ant
 NOTA_CURRICULO_NA_CONVERSA = "O meu currículo já está aqui na conversa, nas mensagens acima."
 MOTIVO_SEM_WHATSAPP = "o WhatsApp Web fechou (ou não conectou) antes do envio. Use 'Enviar agora' para tentar de novo."
 FALHAS_ATE_RECARREGAR = 5  # Ciclos seguidos com erro até recarregar o WhatsApp Web
+RECARREGAR_A_CADA_SEG = 60 * 60  # A página aberta há horas pode parar de receber mensagens sem erro nenhum (11/12/2026)
+ESPERA_AO_RECARREGAR_SEG = 120  # Quanto a página recarregada tem para mostrar a lista de conversas
 INTERVALO_RESPOSTAS_SEG = 30  # De quanto em quanto tempo a lista de conversas é conferida (respostas de recrutadores)
 MAX_TENTATIVAS_DE_ABRIR = 3  # Conversa que não abre sai da lista: sem isso o app deixaria a conversa monitorada a cada verificação
 _ROTULOS_SEM_NOME = {"conta comercial", "conta empresarial", "business account"}  # O WhatsApp mostra no cabeçalho, mas não é o nome de ninguém
@@ -869,6 +873,7 @@ class MonitorWhatsApp:
         self._esperas_imagem = {}
         self._fotos_presas = {}  # Conversa principal: message_id -> quando a foto foi vista ainda borrada (time.monotonic)
         self._fotos_avisadas = set()  # Fotos presas que já foram para o log
+        self._fotos_ativadas = {}  # message_id -> quando a página foi ativada por causa dela (time.monotonic)
         self._data_da_foto_avisada = False  # O diagnóstico da data da foto sem legenda vai para o log uma vez por abertura
         self._primeira_leitura = True
         self._nomes_proprios = _nomes_do_dono() | _nomes_aprendidos()  # "Tiago": o seu nome como aparece nas suas mensagens
@@ -929,6 +934,7 @@ class MonitorWhatsApp:
 
     janela_fechada = False  # A janela do Chrome foi fechada com o WhatsApp ligado (e não pelo botão Parar)
     desistiu_de_abrir = ""  # O Chrome não abriu depois de todas as tentativas (o Windows bloqueando por um tempo): o porquê
+    sem_login_desde = None  # Quando o WhatsApp Web passou a pedir o QR Code: o aviso e as linhas do log saem uma vez por saída da conta
 
     def _marcar_janela(self):
         """O título da janela (e da barra de tarefas) diz que ela é do app. A cada ciclo, porque um envio abre a página de novo."""
@@ -944,6 +950,15 @@ class MonitorWhatsApp:
 
     # --- Ciclo principal ---
     def executar(self):
+        """Abre o Chrome e o WhatsApp Web e monitora até parar. O PC fica acordado desde já: em 10/12/2026 ele entrou em suspensão 12 s
+        depois de 'abrindo o Chrome...' (o pedido só vinha com o Chrome aberto), e o WhatsApp só abriu 1 hora depois."""
+        _manter_pc_acordado(True)
+        try:
+            self._abrir_e_monitorar()
+        finally:
+            _manter_pc_acordado(False)
+
+    def _abrir_e_monitorar(self):
         from selenium.common.exceptions import WebDriverException
         self._status("abrindo o Chrome...")
         esperas = list(ESPERAS_PARA_ABRIR_MIN)
@@ -972,7 +987,6 @@ class MonitorWhatsApp:
                     return
                 self._status("abrindo o Chrome de novo...")
         try:
-            _manter_pc_acordado(True)
             self.driver.set_script_timeout(30)
             if not self._abrir_a_pagina() or not self._aguardar_login():
                 return
@@ -982,11 +996,13 @@ class MonitorWhatsApp:
                 except WebDriverException:
                     pass
             falhas_seguidas = 0
+            self._recarregar_em = time.monotonic() + RECARREGAR_A_CADA_SEG
             while not self.parar.is_set():
                 try:
                     self._marcar_janela()
                     self._fotografar_se_pediram()
                     if self.nome_conversa:
+                        self._recarregar_se_antiga()
                         self.verificar()
                         self._canario()
                         if self.leitura_antiga:
@@ -1023,7 +1039,6 @@ class MonitorWhatsApp:
             self._status("a janela do Chrome foi fechada antes de o WhatsApp abrir. Monitoramento encerrado.")
             self.janela_fechada = True  # Fechada durante a abertura: o app abre de novo quando você estiver longe do PC
         finally:
-            _manter_pc_acordado(False)
             if not self.encerrando:  # Fechou antes de terminar (Parar, janela fechada, sem login): avisa o que ficou
                 self._cancelar_pendentes(MOTIVO_SEM_WHATSAPP)
             try:
@@ -1053,9 +1068,28 @@ class MonitorWhatsApp:
         self._status(f"o WhatsApp Web travou ({falhas} erros seguidos). Recarregando a página...")
         try:
             self.driver.get(self.url)
-            self._aguardar_login()
+            self._aguardar_login(continua_esperando=True)
         except Exception as e:
             print_log(f"WhatsApp: não foi possível recarregar a página ({e.__class__.__name__}).")
+
+    def _recarregar_se_antiga(self):
+        """Recarrega o WhatsApp Web de hora em hora, sem envio na fila: a página aberta há horas pode parar de receber mensagens sem erro
+        nenhum. Em 11/12/2026 um convite de entrevista da manhã, para as 14h do mesmo dia, só apareceu para o app às 16:34, quando o
+        WhatsApp dele foi reaberto (em 07/12, uma resposta das 07:39 só apareceu às 13:09). Sem internet, fica para a próxima hora: a página
+        de agora se reconecta sozinha, e a nova seria a página de erro do Chrome."""
+        from selenium.webdriver.common.by import By
+        if time.monotonic() < self._recarregar_em or not self.fila_envios.empty():
+            return
+        self._recarregar_em = time.monotonic() + RECARREGAR_A_CADA_SEG
+        if self.driver.execute_script("return navigator.onLine;") is False:
+            return
+        print_log("WhatsApp: recarregando a página, como a cada hora, para não perder mensagem nova.")
+        self.driver.get(self.url)
+        limite = time.monotonic() + ESPERA_AO_RECARREGAR_SEG
+        while not self.driver.find_elements(By.CSS_SELECTOR, "#pane-side"):
+            if self.driver.find_elements(By.CSS_SELECTOR, "canvas") or time.monotonic() > limite or self.parar.wait(1):
+                return  # O QR Code e a página que não abriu ficam com o verificar(), que avisa e espera como sempre
+        self.abrir_conversa()  # Sem outra linha 'monitorando a conversa' no log a cada hora
 
     def _esperar_proximo_ciclo(self):
         """Espera o intervalo entre as verificações, mas acorda na hora se chegar um envio para fazer."""
@@ -1073,24 +1107,46 @@ class MonitorWhatsApp:
         texto = f"{erro.__class__.__name__} {erro}".lower()
         return any(p in texto for p in ("nosuchwindow", "invalid session id", "not reachable", "disconnected", "no such window"))
 
-    def _aguardar_login(self):
+    def _aguardar_login(self, continua_esperando=False):
+        """Espera você escanear o QR Code. continua_esperando: o monitor segue ligado depois (ele chama de novo); senão, ele para."""
         from selenium.webdriver.common.by import By
-        inicio, avisou_qr = time.monotonic(), False
+        inicio, ja_esperava = time.monotonic(), self.sem_login_desde is not None  # Já avisou desta saída da conta: espera calado
+        avisou_qr = ja_esperava
         while not self.parar.is_set() and time.monotonic() - inicio < TEMPO_MAX_LOGIN_SEG:
             if self.driver.find_elements(By.CSS_SELECTOR, "#pane-side"):
                 self._status("conectado ao WhatsApp Web.")
+                self.sem_login_desde = None
                 return True
             if not avisou_qr and self.driver.find_elements(By.CSS_SELECTOR, "canvas"):
                 self._status("escaneie o QR Code na janela do Chrome (no celular: WhatsApp > Aparelhos conectados).")
-                avisou_qr = True
+                avisou_qr, self.sem_login_desde = True, datetime.now()
             self.parar.wait(1)
-        if not self.parar.is_set():
+        if not self.parar.is_set() and not ja_esperava:
             if avisou_qr:
-                self._status("tempo esgotado esperando o login no WhatsApp Web.")
+                self._avisar_sem_login(continua_esperando)
             else:  # Sem QR Code na tela não era login: a página não carregou (24/11/2026: a internet caiu e o WhatsApp parou até o dia seguinte)
                 self.desistiu_de_abrir = MOTIVO_NAO_CARREGOU
                 self._status(f"{self.desistiu_de_abrir}. Ele tenta de novo mais tarde.")
         return False
+
+    def _avisar_sem_login(self, continua_esperando):
+        """O QR Code ficou TEMPO_MAX_LOGIN_SEG na tela sem ninguém escanear: avisa você (e-mail, Telegram e o canto da tela). Em 07/12/2026
+        o WhatsApp Web saiu da conta às 03h43, e o app esperou até 13h07 sem avisar: as vagas da Rainha ficaram sem leitura."""
+        import modules.notificacoes as notificacoes  # Import local, como no aviso do WhatsApp parado
+        if continua_esperando:
+            self._status(f"o QR Code está na tela desde {self.sem_login_desde:%H:%M} e ninguém escaneou. Avisei você; o app continua "
+                         "esperando, sem repetir isto no log.")
+            como = (f"abra a janela do Chrome '{MARCA_DA_JANELA.rstrip(' –')}' na barra de tarefas (o app continua esperando nela) e escaneie "
+                    "o QR Code")
+        else:
+            self._status("tempo esgotado esperando o login no WhatsApp Web (ninguém escaneou o QR Code). Avisei você; para tentar de novo, "
+                         "clique em Iniciar.")
+            como = "clique em Iniciar na página do WhatsApp do app e escaneie o QR Code que aparecer na janela do Chrome"
+        conversa = f"as vagas da conversa '{self.nome_conversa}' não estão sendo lidas, e " if self.nome_conversa else ""
+        texto = (f"O WhatsApp Web do app saiu da sua conta e pede o QR Code desde {self.sem_login_desde:%d/%m às %H:%M}: {conversa}os envios "
+                 f"pelo WhatsApp não saem. Para voltar, {como} com o celular (WhatsApp > Aparelhos conectados > Conectar um aparelho). "
+                 "Se não foi você que saiu, confira o WhatsApp no celular.")
+        notificacoes.notificar("📵 O WhatsApp do app pede o QR Code", texto, chave="whatsapp-qr")  # Um a cada 6 h: as aberturas só para enviar também param no QR
 
     # --- Conversa ---
     def conversa_aberta(self):
@@ -1331,11 +1387,29 @@ class MonitorWhatsApp:
         if not principal:
             return esperas <= 3
         desde = self._fotos_presas.setdefault(message_id, time.monotonic())
+        self._carregar_a_foto_agora(message_id)
         if message_id not in self._fotos_avisadas and time.monotonic() - desde >= MINUTOS_FOTO_PRESA * 60:
             self._fotos_avisadas.add(message_id)
             print_log(f"WhatsApp (diagnóstico da foto): uma foto de '{conversa}'" + (f" ({data:%d/%m %H:%M})" if data else "")
                       + f" está há {MINUTOS_FOTO_PRESA} minutos sem baixar (página {self._estado_da_pagina()}" + (", janela minimizada" if self.minimizar else "")
                       + "). Ela não foi marcada como lida: o app lê a vaga quando a foto baixar.")
+        return True
+
+    def _carregar_a_foto_agora(self, message_id):
+        """Opção em Configurações > WhatsApp (desligada): liga a página por alguns segundos para a foto presa baixar. Em troca, a conversa
+        mostra os tiques azuis e você aparece online nesse instante. Só vale para a conversa principal."""
+        if not config_mgr.get_config().get("whatsapp_carregar_fotos_presas"):
+            return False
+        ultima = self._fotos_ativadas.get(message_id)
+        if ultima is not None and time.monotonic() - ultima < MINUTOS_ENTRE_ATIVACOES * 60:
+            return False
+        self._fotos_ativadas[message_id] = time.monotonic()
+        self._pagina_ativa(True)
+        try:
+            time.sleep(SEGUNDOS_PARA_A_FOTO_BAIXAR)
+        finally:
+            self._pagina_ativa(False)
+        print_log("WhatsApp: ativei a página por alguns segundos para a foto presa baixar (a conversa fica marcada como lida).")
         return True
 
     def _estado_da_pagina(self):
@@ -1582,13 +1656,19 @@ class MonitorWhatsApp:
     def _desconectado(self):
         """O WhatsApp Web voltou para a tela do QR Code (saiu da conta, ou a conta foi banida): avisa e espera o login."""
         from selenium.webdriver.common.by import By
-        if self.driver.find_elements(By.CSS_SELECTOR, "#pane-side") or not self.driver.find_elements(By.CSS_SELECTOR, "canvas"):
+        if self.driver.find_elements(By.CSS_SELECTOR, "#pane-side"):
+            if self.sem_login_desde:  # Entrou de novo entre uma espera e outra
+                self.sem_login_desde = None
+                self._status("conectado ao WhatsApp Web.")
+            return False
+        if not self.driver.find_elements(By.CSS_SELECTOR, "canvas"):
             return False
         risco = seguranca.detectar_risco([self.driver.execute_script("return document.body ? document.body.innerText : '';") or ""])
         if risco:
             self._registrar_risco(risco)
-        self._status("o WhatsApp Web desconectou (pediu o QR Code de novo). Se não foi você, confira o WhatsApp no celular.")
-        self._aguardar_login()
+        if self.sem_login_desde is None:
+            self._status("o WhatsApp Web desconectou (pediu o QR Code de novo). Se não foi você, confira o WhatsApp no celular.")
+        self._aguardar_login(continua_esperando=True)
         return True
 
     def _checar_avisos(self):
@@ -2316,7 +2396,7 @@ class MonitorWhatsApp:
 
 
 def _manter_pc_acordado(ligar):
-    """Enquanto o WhatsApp Web estiver aberto pelo app, o Windows não entra em suspensão (vale para a thread atual)."""
+    """Enquanto o app abre ou usa o WhatsApp Web, o Windows não entra em suspensão (vale para a thread atual)."""
     if sys.platform != "win32" or (ligar and not config_mgr.get_config().get("manter_pc_acordado", True)):
         return
     try:
@@ -2555,11 +2635,55 @@ def _estado_da_tela():
     except Exception:
         return None
 
+# Janelas do próprio Windows que cobrem a tela toda sem ser tela cheia: a área de trabalho, a tela de bloqueio (e o Iniciar) e a proteção de tela
+_JANELAS_DO_WINDOWS = ("Progman", "WorkerW", "Windows.UI.Core.CoreWindow", "WindowsScreenSaverClass")
+
+def _cobre_o_monitor(janela, monitor):
+    """O retângulo (esquerda, topo, direita, base) da janela cobre o do monitor inteiro."""
+    return janela[0] <= monitor[0] and janela[1] <= monitor[1] and janela[2] >= monitor[2] and janela[3] >= monitor[3]
+
+def _janela_da_frente_cobre_a_tela():
+    """A janela da frente ocupa o monitor inteiro sem estar maximizada: jogo em 'tela cheia sem borda' ou vídeo em tela cheia, que o
+    Windows nem sempre conta como tela cheia (09/12/2026, 01h42: o WhatsApp abriu no meio de um jogo). Só lê a classe e o tamanho da
+    janela, nunca o título. False fora do Windows ou se não der para saber."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class InfoDoMonitor(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+        user32 = ctypes.WinDLL("user32")  # Cópia própria: os tipos abaixo não mudam o ctypes.windll.user32 do resto do app
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        user32.IsZoomed.argtypes = [wintypes.HWND]
+        user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+        user32.MonitorFromWindow.restype = wintypes.HMONITOR
+        user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(InfoDoMonitor)]
+        janela = user32.GetForegroundWindow()
+        if not janela or user32.IsZoomed(janela):  # Maximizada não é tela cheia: a barra de tarefas continua à vista
+            return False
+        classe = ctypes.create_unicode_buffer(256)
+        user32.GetClassNameW(janela, classe, 256)
+        if classe.value in _JANELAS_DO_WINDOWS:
+            return False
+        retangulo, info = wintypes.RECT(), InfoDoMonitor(ctypes.sizeof(InfoDoMonitor))
+        monitor = user32.MonitorFromWindow(janela, 2)  # MONITOR_DEFAULTTONEAREST: o monitor onde a janela está
+        if not user32.GetWindowRect(janela, ctypes.byref(retangulo)) or not monitor or not user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+            return False
+        tela = info.rcMonitor
+        return _cobre_o_monitor((retangulo.left, retangulo.top, retangulo.right, retangulo.bottom), (tela.left, tela.top, tela.right, tela.bottom))
+    except Exception:
+        return False
+
 def tela_ocupada():
     """Um jogo ou programa em tela cheia (ou uma apresentação) está na frente: o mesmo 'não perturbe' que o Windows usa para segurar os
-    avisos. Num jogo com controle, o Windows não conta os botões do controle como uso do PC, e sem isto o WhatsApp abriria no meio da
-    partida. False fora do Windows ou se não der para saber."""
-    return _estado_da_tela() in _TELA_OCUPADA
+    avisos, ou uma janela do tamanho do monitor (jogo em 'tela cheia sem borda'), que o Windows nem sempre conta. Num jogo com controle,
+    o Windows não conta os botões do controle como uso do PC, e sem isto o WhatsApp abriria no meio da partida. False fora do Windows ou
+    se não der para saber."""
+    return _estado_da_tela() in _TELA_OCUPADA or _janela_da_frente_cobre_a_tela()
 
 QUEDAS_POR_HORA = 3  # Paradas por erro que o app reabre sozinho numa hora; depois disso, fica parado até você clicar em Iniciar
 _quedas = []  # Quando (time.monotonic) o WhatsApp parou por erro

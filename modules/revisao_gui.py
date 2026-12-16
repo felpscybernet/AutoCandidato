@@ -243,6 +243,10 @@ def abrir_ritmo(root, modal=True):
                                "para indicar o app a quem ainda está procurando emprego?", parent=dialogo):
             import modules.painel_da_busca as painel_da_busca  # Import local: a mensagem de indicar mora em Minha busca
             painel_da_busca.indicar(root)
+        import modules.painel_da_busca as painel_da_busca
+        if painel_da_busca.LINK_APOIO and messagebox.askyesno("💚 Apoiar o projeto", "O AutoCandidato é grátis e feito por uma pessoa só. "
+                                                              "Se ele ajudou, quer apoiar o projeto?", parent=dialogo):
+            painel_da_busca.apoiar(root)
         return True
 
     def voltar():

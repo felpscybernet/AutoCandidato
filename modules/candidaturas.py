@@ -1,6 +1,7 @@
 """Funil de candidaturas: cada currículo enviado vira uma candidatura com status e linha do tempo (SQLite)."""
 import os
 import re
+import shutil
 import sqlite3
 import threading
 from contextlib import closing, contextmanager
@@ -1544,6 +1545,9 @@ def candidaturas_da_empresa(empresa, excluir_id=None):
 # --- Cópia de segurança, planilha e resumo ---
 PASTA_BACKUPS = "backups"
 BACKUPS_GUARDADOS = 14
+# Mais uma cópia na pasta do Windows, quando os dados ficam em outro disco (09/12/2026: o NTFS achou o disco D: corrompido)
+PASTA_BACKUPS_EXTRA = os.path.join(os.environ["LOCALAPPDATA"], "AutoCandidato", "backups") if os.environ.get("LOCALAPPDATA") else ""
+BACKUPS_EXTRA_GUARDADOS = 7
 DECISOES_TAREFA = ("Inscrição pelo link", "Presencial")  # Vagas que esperam você se inscrever ou ir pessoalmente
 _CANAIS = {PREFIXO_WHATSAPP: "WhatsApp", PREFIXO_LINK: "Link de inscrição", PREFIXO_PRESENCIAL: "Presencial"}
 
@@ -1562,11 +1566,34 @@ def fazer_backup(pasta=None, manter=BACKUPS_GUARDADOS):
     return destino
 
 def listar_backups(pasta=None):
-    """Cópias de segurança guardadas, da mais nova para a mais antiga."""
-    pasta = pasta or os.path.join(os.path.dirname(os.path.abspath(_caminho_db)), PASTA_BACKUPS)
-    if not os.path.isdir(pasta):
-        return []
-    return [os.path.join(pasta, n) for n in sorted(os.listdir(pasta), reverse=True) if n.startswith("candidaturas_") and n.endswith(".db")]
+    """Cópias de segurança guardadas, da mais nova para a mais antiga. Sem `pasta`, junta as do outro disco que não estão na pasta
+    backups: se o disco dos dados estragar e o app for instalado de novo, elas aparecem para restaurar."""
+    pastas = [pasta] if pasta else [os.path.join(os.path.dirname(os.path.abspath(_caminho_db)), PASTA_BACKUPS), PASTA_BACKUPS_EXTRA]
+    achadas = {}
+    for p in pastas:
+        if p and os.path.isdir(p):
+            for nome in os.listdir(p):
+                if nome.startswith("candidaturas_") and nome.endswith(".db"):
+                    achadas.setdefault(nome, os.path.join(p, nome))  # A mesma cópia nas duas pastas aparece uma vez só
+    return [achadas[nome] for nome in sorted(achadas, reverse=True)]
+
+def _mesmo_disco(a, b):
+    return os.path.splitdrive(os.path.abspath(a))[0].lower() == os.path.splitdrive(os.path.abspath(b))[0].lower()
+
+def copiar_para_outro_disco(caminho, pasta=None, manter=BACKUPS_EXTRA_GUARDADOS):
+    """Põe a cópia também na pasta do Windows (AppData), se ela fica em outro disco: assim um disco estragado não leva o banco e todas
+    as cópias juntos. Guarda só as últimas `manter`. Retorna o caminho, ou None se não há outro disco."""
+    pasta = pasta or PASTA_BACKUPS_EXTRA
+    if not pasta or _mesmo_disco(pasta, caminho):
+        return None
+    os.makedirs(pasta, exist_ok=True)
+    destino = os.path.join(pasta, os.path.basename(caminho))
+    shutil.copy2(caminho, destino + ".tmp")
+    os.replace(destino + ".tmp", destino)  # Uma queda de energia no meio não deixa uma cópia pela metade com o nome certo
+    copias = sorted(n for n in os.listdir(pasta) if n.startswith("candidaturas_") and n.endswith(".db"))
+    for nome in copias[:-manter]:
+        os.remove(os.path.join(pasta, nome))
+    return destino
 
 def conferir_backup(caminho):
     """O que há de errado com a cópia, ou None se ela pode ser restaurada."""
@@ -1604,6 +1631,12 @@ def backup_do_dia():
         return None
     caminho = fazer_backup()
     print_log(f"Cópia de segurança do banco de candidaturas: {os.path.join(PASTA_BACKUPS, os.path.basename(caminho))}")
+    try:
+        extra = copiar_para_outro_disco(caminho)
+        if extra:
+            print_log(f"Cópia de segurança: outra igual no disco {os.path.splitdrive(extra)[0]} ({os.path.dirname(extra)}), para o caso de o disco dos dados estragar.")
+    except OSError as e:
+        print_log(f"Cópia de segurança: não deu para guardar a cópia no outro disco ({e}). A da pasta backups foi feita.")
     return caminho
 
 def canal_da_candidatura(destinatario):

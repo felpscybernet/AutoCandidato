@@ -98,6 +98,7 @@ def entrevista_confirmada(entrevista_id, candidatura):
     quando = datetime.strptime(entrevista["data_hora"][:16], "%Y-%m-%d %H:%M")
     titulo = linha_unica(candidatura.get("empresa")) or linha_unica(candidatura.get("vaga")) or "Entrevista"
     notificacoes.notificar(f"📅 Entrevista confirmada: {titulo}", f"{quando:%d/%m/%Y às %H:%M}" + (f" — {linha_unica(entrevista['local'])}" if entrevista.get("local") else "")
+                           + "".join(f"\n{aviso}" for aviso in avisos_de_choque({**entrevista, "id": entrevista_id}))
                            + f"\n\nPôr na agenda (abre o Google Agenda já preenchido):\n{link}", chave=f"agenda:{entrevista_id}:{entrevista['data_hora']}")
     try:
         import modules.telegram_bot as telegram  # Import local: o Telegram é opcional
@@ -164,7 +165,7 @@ def horarios_livres(quantos=2, a_partir_de=None, cfg=None, dias=DIAS_PARA_PROPOR
             momento = datetime.combine(dia, time(inicio.hour + (inicio.minute > 0), 0)) if inicio.minute else datetime.combine(dia, inicio)
             achou = None
             while momento + DURACAO_PADRAO <= datetime.combine(dia, fim):
-                if not any(comeco < momento + DURACAO_PADRAO and momento < termino for comeco, termino in ocupado):
+                if not any(comeco < momento + DURACAO_PADRAO and momento < termino for comeco, termino in ocupado) and not no_horario_de_trabalho(momento, cfg=cfg):
                     achou = momento
                     break
                 momento += timedelta(hours=1)
@@ -174,6 +175,27 @@ def horarios_livres(quantos=2, a_partir_de=None, cfg=None, dias=DIAS_PARA_PROPOR
         if len(livres) >= quantos:
             break
     return livres
+
+def no_horario_de_trabalho(inicio, duracao=DURACAO_PADRAO, cfg=None):
+    """O compromisso (que começa em 'inicio') invade o seu horário de trabalho (Configurações > Seus dados)?"""
+    import modules.config_manager as config_mgr  # Import local: a agenda também é usada sem as configurações
+    faixas = faixas_da_semana((cfg or config_mgr.get_config()).get("meu_horario_de_trabalho"))
+    return any(inicio < datetime.combine(inicio.date(), fim) and inicio + duracao > datetime.combine(inicio.date(), abre)
+               for abre, fim in faixas.get(inicio.weekday(), []))
+
+def avisos_de_choque(entrevista, cfg=None):
+    """['⚠ ...']: a entrevista cai no horário do trabalho ou bate com outra entrevista. Lista vazia quando está tudo livre."""
+    import modules.config_manager as config_mgr
+    cfg = cfg or config_mgr.get_config()
+    inicio = datetime.strptime(entrevista["data_hora"][:16], "%Y-%m-%d %H:%M")
+    avisos = []
+    if no_horario_de_trabalho(inicio, cfg=cfg):
+        avisos.append(f"⚠ Cai no seu horário de trabalho ({cfg.get('meu_horario_de_trabalho')}): combine outro horário ou a sua saída.")
+    for a, b in conflitos(inicio - timedelta(hours=3)):
+        if entrevista.get("id") in (a["id"], b["id"]):
+            outra = b if a["id"] == entrevista.get("id") else a
+            avisos.append(f"⚠ Bate com a entrevista de {linha_unica(outra.get('empresa') or outra.get('vaga')) or 'outra vaga'} às {outra['data_hora'][11:16]}.")
+    return avisos
 
 def descrever_horario(momento):
     """'quinta, 06/11, às 14h' (ou 'às 14h30')."""
@@ -219,6 +241,7 @@ def avisar_entrevistas_de_hoje(agora=None):
         notificacoes.notificar(f"📅 Hoje: {titulo} às {quando:%H:%M}", (f"Local: {linha_unica(e['local'])}\n" if e.get("local") else "")
                                + ("Presencial: saia com folga para o trajeto e chegue 15 minutos antes.\n" if not (e.get("modalidade") or "").lower().startswith("online")
                                   else "Online: teste o link e a câmera 10 minutos antes.\n")
+                               + "".join(f"{aviso}\n" for aviso in avisos_de_choque(e))
                                + f"\nRascunho para confirmar com o recrutador (Início > Responder recrutador):\n{texto_de_confirmacao(e)}",
                                chave=chave)
         avisadas += 1

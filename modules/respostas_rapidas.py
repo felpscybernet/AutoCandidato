@@ -2,7 +2,7 @@
 Para convite de entrevista com dia e hora, vêm antes as respostas prontas com os dados da entrevista: confirmar a presença e pedir outro
 horário. O app só sugere: quem envia é sempre você."""
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .utils import remover_acentos
 import modules.candidaturas as cand_db
@@ -14,6 +14,9 @@ PADRAO = "Responder recrutador"
 CONFIRMAR_ENTREVISTA = "Confirmar entrevista"
 CONFIRMAR_PRESENCA = "✅ Confirmar presença"
 OUTRO_HORARIO = "📅 Pedir outro horário"
+RECUSAR = "🙏 Não vou participar"
+REMARCAR = "📅 Pedir para remarcar"
+DIAS_PARA_REMARCAR = 7  # Entrevista a confirmar que passou há mais tempo que isso já não pede remarcação
 # (palavras na mensagem do recrutador, modelo sugerido)
 TEMAS = ((r"entrevista|pode vir|pode comparecer|comparecer|horario|agendar|disponivel para conversar", CONFIRMAR_ENTREVISTA),
          (r"pretensao|salario|salarial|remuneracao", "Informar pretensão salarial"),
@@ -35,19 +38,22 @@ def preencher(nome_modelo, candidatura, dados_perfil=None):
 
 def sugerir(mensagem, candidatura, dados_perfil=None, limite=3, texto_da_ia="", recebida=""):
     """[(título, texto)] com as respostas mais adequadas à mensagem do recrutador, sem repetir modelo. Entrevista marcada para vir: confirmar
-    a presença e pedir outro horário vêm primeiro (com o dia e a hora); retorno prometido que não veio: o acompanhamento curto vem primeiro.
+    a presença, pedir outro horário e 'não vou participar' vêm primeiro (com o dia e a hora); entrevista a confirmar cujo horário já passou: o pedido para remarcar
+    vem primeiro, e nada confirma a presença; retorno prometido que não veio: o acompanhamento curto vem primeiro.
     `texto_da_ia` (a resposta do robô) dá o nome de quem escreveu; `recebida` (a mensagem inteira) diz se pediram o currículo impresso."""
     base = remover_acentos(mensagem or "").lower()
     entrevista = entrevista_a_responder(candidatura)
-    nomes = [nome for padrao, nome in TEMAS if re.search(padrao, base) and not (entrevista and nome == CONFIRMAR_ENTREVISTA)]
+    passou = None if entrevista else entrevista_que_passou(candidatura)
+    nomes = [nome for padrao, nome in TEMAS if re.search(padrao, base) and not ((entrevista or passou) and nome == CONFIRMAR_ENTREVISTA)]
     nomes = list(dict.fromkeys(nomes + [PADRAO]))[:limite]
     sugestoes = [(nome, texto) for nome in nomes for texto in [preencher(nome, candidatura, dados_perfil)] if texto.strip()]
-    da_entrevista = _respostas_da_entrevista(entrevista, candidatura, dados_perfil, texto_da_ia, recebida or mensagem) if entrevista else []
+    da_entrevista = (_respostas_da_entrevista(entrevista, candidatura, dados_perfil, texto_da_ia, recebida or mensagem) if entrevista else
+                     [_pedir_para_remarcar(passou, candidatura, dados_perfil, texto_da_ia)] if passou else [])
     hoje = _confirmacao_de_hoje(candidatura, dados_perfil)
     if hoje:  # No dia da entrevista marcada, a confirmação curta da manhã ('Bom dia! Confirmo minha presença na entrevista de hoje') vale mais
         da_entrevista = [s for s in da_entrevista if s[0] != CONFIRMAR_PRESENCA]
     primeiras = [s for s in (hoje,) if s] + da_entrevista + [s for s in (_acompanhamento(candidatura, dados_perfil),) if s]
-    return (primeiras + sugestoes)[:max(limite, len(primeiras))] if primeiras else sugestoes
+    return (primeiras + sugestoes)[:max(limite, len(primeiras) + 1)] if primeiras else sugestoes  # E uma sobre o resto da mensagem (pretensão...)
 
 
 # --- Convite de entrevista: confirmar ou pedir outro horário, já com o dia e a hora ---
@@ -59,6 +65,19 @@ def entrevista_a_responder(candidatura, agora=None):
     proximas = [e for e in cand_db.entrevistas_da_candidatura(candidatura["id"])
                 if e["status"] in (cand_db.ENTREVISTA_A_CONFIRMAR, cand_db.ENTREVISTA_AGENDADA) and momento_da(e) and momento_da(e) >= agora]
     return min(proximas, key=momento_da) if proximas else None
+
+def entrevista_que_passou(candidatura, agora=None):
+    """A última entrevista da candidatura, se o horário dela passou há poucos dias e ela continua a confirmar (você não confirmou), ou None.
+    12/12/2026: o convite do hotel era para 11/12 às 14h, o app só o leu de madrugada, e a tela sugeria 'Confirmo a minha presença'."""
+    if not (candidatura or {}).get("id"):
+        return None
+    agora = agora or datetime.now()
+    passadas = [e for e in cand_db.entrevistas_da_candidatura(candidatura["id"])
+                if momento_da(e) and momento_da(e) < agora]  # A cancelada ou a já feita depois do convite também contam: nada a remarcar
+    ultima = max(passadas, key=momento_da) if passadas else None
+    if not ultima or ultima["status"] != cand_db.ENTREVISTA_A_CONFIRMAR or agora - momento_da(ultima) > timedelta(days=DIAS_PARA_REMARCAR):
+        return None
+    return ultima
 
 def momento_da(entrevista):
     try:
@@ -102,11 +121,27 @@ def _respostas_da_entrevista(entrevista, candidatura, dados_perfil, texto_da_ia,
     outro = [f"Agradeço pelo convite para a entrevista{vaga} {quando(momento)}, mas infelizmente não consigo nesse horário.",
              f"Posso {' ou '.join(livres)}?" if livres else "Seria possível outro dia ou horário?",
              "Sigo com muito interesse na vaga."]
-    return [(CONFIRMAR_PRESENCA, _montar(candidatura, dados_perfil, ola, confirmar)), (OUTRO_HORARIO, _montar(candidatura, dados_perfil, ola, outro))]
+    recusar = [f"Agradeço muito pelo convite para a entrevista{vaga} {quando(momento)}.", "No momento, não vou poder seguir no processo seletivo.",
+               "Desejo sucesso na seleção!"]
+    return [(CONFIRMAR_PRESENCA, _montar(candidatura, dados_perfil, ola, confirmar)), (OUTRO_HORARIO, _montar(candidatura, dados_perfil, ola, outro)),
+            (RECUSAR, _montar(candidatura, dados_perfil, ola, recusar))]
+
+def _pedir_para_remarcar(entrevista, candidatura, dados_perfil, texto_da_ia):
+    import modules.agenda as agenda  # Import local: a agenda usa o banco e os avisos
+    vaga = f" para a vaga de {candidatura['vaga']}" if candidatura.get("vaga") else ""
+    livres = [agenda.descrever_horario(h) for h in agenda.horarios_livres(2)]
+    frases = [f"Peço desculpas por não ter confirmado a tempo a entrevista{vaga} {quando(momento_da(entrevista))}.",
+              f"Ainda seria possível remarcar? Posso {' ou '.join(livres)}." if livres else "Ainda seria possível remarcar para outro dia ou horário?",
+              "Sigo com muito interesse na vaga."]
+    return REMARCAR, _montar(candidatura, dados_perfil, saudacao(texto_da_ia), frases)
 
 def confirmou_presenca(texto):
     """O texto que você mandou confirma a presença na entrevista?"""
     return bool(re.search(r"\bconfirmo (?:a )?minha presenca\b", remover_acentos(texto or "").lower()))
+
+def recusou(texto):
+    """O texto que você mandou sai do processo ('não vou poder seguir no processo seletivo')? Pedir outro horário não conta."""
+    return bool(re.search(r"\bnao (?:vou|irei|poderei)(?: poder)? (?:seguir|continuar|participar)(?: no| do)? processo\b", remover_acentos(texto or "").lower()))
 
 
 CONFIRMAR_HOJE = "Confirmar a entrevista de hoje"

@@ -15,7 +15,7 @@ TERMOS = {
          "helpdesk", "suporte tecnico", "suporte de ti", "suporte ti", "tecnico de informatica", "informatica", "sistemas",
          "analista de sistemas", "infraestrutura de ti", "redes de computadores", "python", "java", "javascript", "c#", ".net",
          "php", "front-end", "frontend", "back-end", "backend", "full stack", "fullstack", "qa", "testes de software",
-         "banco de dados", "sql", "power bi", "analista de dados", "ciencia de dados", "engenharia de dados", "cloud", "devops",
+         "banco de dados", "sql", "tecnologia da informacao", "power bi", "analista de dados", "ciencia de dados", "engenharia de dados", "cloud", "devops",
          "seguranca da informacao", "mobile"),
     ADMINISTRATIVO: ("administrativo", "administrativa", "auxiliar de escritorio", "escritorio", "assistente", "secretaria",
                      "secretario", "departamento pessoal", "dp", "rh", "recursos humanos", "financeiro", "contas a pagar",
@@ -34,6 +34,8 @@ TERMOS = {
                   "mercadorias", "conferencia de mercadorias", "empilhadeira"),
 }
 PESO_NO_CARGO = 5
+# Fiscal de loja, de caixa ou de prevenção de perdas é vaga de mercado, não de escritório: em 16/12/2026 uma delas entrou como Administrativo
+_FISCAL_DE_LOJA = re.compile(r"\bfiscal (?:de |da |do )?(?:loja|caixa|prevencao de perdas|prevencao)\b|\bprevencao de perdas\b")
 CURRICULO_AUTOMATICO, CURRICULO_RAPIDO, CURRICULO_COMPLETO = "Automático", "Rápido", "Completo"
 
 # Como avaliar a compatibilidade e escrever a carta em cada tipo (sempre só com fatos do currículo)
@@ -63,12 +65,19 @@ def _conta(categoria, texto_normalizado):
 def classificar(cargo="", texto=""):
     """Tipo da vaga pelo cargo (peso maior) e pelo anúncio. '' quando nada indica o tipo."""
     cargo_n, texto_n = _normalizar(cargo), _normalizar(texto)
+    if _FISCAL_DE_LOJA.search(cargo_n):
+        return OPERACIONAL
     no_cargo = {c: _conta(c, cargo_n) for c in CATEGORIAS}
     pontos = {c: PESO_NO_CARGO * no_cargo[c] + _conta(c, texto_n) for c in CATEGORIAS}
     melhor = max(CATEGORIAS, key=lambda c: pontos[c])  # Empate: vale a ordem de CATEGORIAS
     if not no_cargo[melhor] and pontos[melhor] < 2:
         return ""  # Uma palavra solta no anúncio ("produção de conteúdo") não basta para decidir o tipo
     return melhor
+
+def procurados(cfg):
+    """Os tipos de vaga que você procura (Configurações > Sites de vagas), ou vazio: todos. 'ti, adm' vale TI e Administrativo."""
+    escolhidos = [remover_acentos(t).strip().lower() for t in (cfg.get("tipos_de_vaga") or "").split(",")]
+    return {c for c in CATEGORIAS for e in escolhidos if len(e) >= 2 and remover_acentos(c).lower().startswith(e)}
 
 def validar(categoria, cargo="", texto=""):
     """A categoria sugerida pela IA, se for válida; senão, a classificação local."""

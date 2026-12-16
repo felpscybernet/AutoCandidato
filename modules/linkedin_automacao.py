@@ -364,6 +364,8 @@ def iniciar_se_ligado(momento=None):
         return False
     if conta_errada(cfg) or not conta_conferida():  # Candidatura na conta errada (ou sem saber a conta), nunca
         return False
+    if wpp.tela_ocupada():  # Jogo ou vídeo em tela cheia na frente: a janela do robô não abre por cima; tenta na próxima verificação
+        return False
     fila = vagas_elegiveis()[:_quantas_cabem()]
     if not fila or not _rodando.acquire(blocking=False):
         return False

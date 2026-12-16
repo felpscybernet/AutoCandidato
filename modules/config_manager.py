@@ -1,6 +1,7 @@
 """Configurações do app: valores padrão, seções da página de Configurações e leitura e gravação do config.json."""
 import os
 from tkinter import filedialog
+from urllib.parse import quote
 
 from .utils import carregar_json, salvar_json_para_arquivo, print_log, msg_info, msg_aviso, msg_erro, executar_em_thread
 
@@ -8,11 +9,19 @@ CONFIG_FILE = "config.json"
 SENT_LOG_FILE_KEY = "log_path"
 MODELOS_CLAUDE = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]  # Do mais capaz ao mais barato
 
+# Blog de vagas do DF: o anúncio inteiro vem no feed, quase sempre com o e-mail ou o WhatsApp da empresa (11/12/2026: 20 vagas numa tarde)
+FEED_DO_DF = "https://www.horadoempregodf.com.br/feed/"
+# Entorno do DF (13/12/2026): a Gupy filtra pela cidade e já traz o anúncio; o BNE, só nas cidades maiores. A Catho e a InfoJobs completam
+# a lista das cidades pequenas com vagas de outros estados, e a Vagas.com quase não tem vagas delas.
+FONTES_DO_ENTORNO = (*("https://portal.gupy.io/job-search/state=Goi%C3%A1s&city=" + quote(cidade)
+                       for cidade in ("Valparaíso de Goiás", "Luziânia", "Cidade Ocidental", "Novo Gama", "Águas Lindas de Goiás",
+                                      "Santo Antônio do Descoberto", "Formosa")),
+                     *(f"https://www.bne.com.br/vagas-de-emprego-em-{cidade}-go" for cidade in ("valparaiso-de-goias", "luziania", "cidade-ocidental")))
 FONTES_PADRAO = " ".join(("https://portal.gupy.io/job-search/state=Distrito%20Federal",
                           *(f"https://portal.gupy.io/job-search/term={termo}&state=Distrito%20Federal" for termo in ("auxiliar", "assistente", "suporte", "desenvolvedor", "estagio")),
                           "https://www.vagas.com.br/vagas-de-brasilia", "https://www.catho.com.br/vagas/brasilia-df/",
                           "https://www.bne.com.br/vagas-de-emprego-em-brasilia-df", "https://www.empregos.com.br/vagas/brasilia-df",
-                          "https://www.infojobs.com.br/empregos-em-brasilia,-df.aspx"))
+                          "https://www.infojobs.com.br/empregos-em-brasilia,-df.aspx", FEED_DO_DF, *FONTES_DO_ENTORNO))
 
 FONTES_NOTICIAS = " ".join(("https://convergenciadigital.com.br/feed/", "https://itforum.com.br/feed/", "https://www.tiinside.com.br/feed/", "https://tecnoblog.net/feed/",
                              "https://olhardigital.com.br/rss", "https://feeds.folha.uol.com.br/tec/rss091.xml",
@@ -83,6 +92,8 @@ DEFAULT_CONFIG = {
     "limite_envios_whatsapp_dia": 10,        # Poucos por dia: o WhatsApp pode bloquear contas que enviam demais
     "limite_envios_whatsapp_hora": 5,        # O que passar disso fica agendado para a hora seguinte
     "whatsapp_hora_inicio": 7,               # Envios automáticos pelo WhatsApp só no horário comercial
+    "whatsapp_carregar_fotos_presas": False,  # Liga a página por instantes para a foto presa baixar: a conversa ganha tiques azuis
+    "whatsapp_limite_adaptativo": True,       # O limite de envios baixa sozinho com sinais ruins e volta devagar (nunca passa do configurado)
     "whatsapp_hora_fim": 21,
     "whatsapp_pausa_horas": 24,              # Pausa dos envios quando o WhatsApp mostra um aviso de conta em risco
     "mensagem_whatsapp_ti": "",
@@ -117,12 +128,19 @@ DEFAULT_CONFIG = {
     "bonus_prazo": 20,                       # Pontos para a vaga que vence em até 2 dias
     "fontes_ativo": True,                    # Lê as listas públicas de vagas dos sites, sem login
     "fontes_sites": FONTES_PADRAO,           # Listas de vagas e feeds RSS, separados por espaço
+    "fontes_remotas_ativo": False,           # Vagas remotas de TI do Brasil todo (Programathor): desligado até você ligar
+    "fontes_remotas_sites": "https://programathor.com.br/jobs-city/remoto",
+    "fontes_concursos_ativo": False,         # Concursos e processos seletivos de TI no DF (notícias do PCI Concursos): desligado até você ligar
+    "fontes_concursos_sites": "https://www.pciconcursos.com.br/noticias/",
     "fontes_intervalo_horas": 3,
     "fontes_max_por_ciclo": 12,              # Vagas lidas em cada passada: cada uma pode gastar uma chamada de IA
     "fontes_max_ia_dia": 60,                 # Chamadas do Gemini grátis por dia para as vagas dos sites
     "nota_minima_fontes": 40,                # Nos sites quem se inscreve é você: só entram na tabela as que valem o seu tempo
     "fontes_idade_max_dias": 30,
     "fontes_palavras_fora": "sênior, senior, sr, pleno, pl, coordenador, coordenadora, gerente, supervisor, supervisora, diretor, diretora, especialista",
+    "salario_minimo": "",                    # Vaga que diz um salário menor que isto fica de fora (vazio = desligado)
+    "aviso_imediato_prioridade": 100,        # Vaga dos seus tipos com prioridade a partir daqui vai para o celular na hora (0 desliga)
+    "tipos_de_vaga": "",                     # TI, Administrativo, Atendimento, Operacional: vazio = todos
     "newsletters_ativo": True,               # Lê os alertas de vagas que chegam no e-mail
     "newsletters_remetentes": "gupy.io, infojobs.com.br, catho.com.br, vagas.com.br, indeed.com, glassdoor.com, bne.com.br, empregos.com.br",
     "nao_tenho": "",                         # O que você não tem (ex.: CNH, carro próprio): a vaga que exige isso pede uma conferida
@@ -146,6 +164,7 @@ DEFAULT_CONFIG = {
     "assinatura_email": "",                  # Vai no fim dos e-mails de candidatura
     "minha_pretensao": "",                   # Usados nas respostas sugeridas ao recrutador
     "minha_disponibilidade": "",
+    "meu_horario_de_trabalho": "",           # Ex.: "seg a sex 7h às 17h": entrevista nesse horário ganha aviso e o robô não oferece
     "minha_agenda_semana": "",               # Ex.: "seg a sex 8h às 18h; sáb 8h às 12h": o robô propõe horários livres daqui
     "minha_regiao": "",
     "meu_endereco": "",                      # Rua e número, para as fichas de cadastro em PDF (só vai para a ficha que você gerar)
@@ -223,7 +242,19 @@ DEFAULT_CONFIG = {
 }
 
 # Mudanças que valem uma vez para quem já tinha o config.json: o nome vai para 'migracoes_feitas' e, se você mudar depois, fica o seu valor
-MIGRACOES = (("segundo_plano_4170", {"minimizar_para_bandeja": True}),)  # 06/11/2026: você pediu o app em segundo plano, como a Steam
+def _acrescentar_fontes(*novas):
+    """Quem ainda usa as listas que vêm com o app ganha as fontes novas no fim da lista; quem montou outra lista fica como está."""
+    def migrar(cfg):
+        lista = (cfg.get("fontes_sites") or "").split()
+        faltam = [url for url in novas if url not in lista]
+        if not faltam or not set(lista) & set(FONTES_PADRAO.split()):
+            return {}
+        return {"fontes_sites": " ".join(lista + faltam)}
+    return migrar
+
+MIGRACOES = (("segundo_plano_4170", {"minimizar_para_bandeja": True}),  # 06/11/2026: você pediu o app em segundo plano, como a Steam
+             ("feed_do_df_5035", _acrescentar_fontes(FEED_DO_DF)),  # 11/12/2026: você pediu vagas do DF sem precisar mandar para si mesmo
+             ("entorno_5037", _acrescentar_fontes(*FONTES_DO_ENTORNO)))  # 13/12/2026: você pediu as vagas do Entorno
 
 # Estrutura da página de Configurações: (seção, [(chave, rótulo, tipo, opções)])
 # Tipos: texto, segredo, bool, int, caminho, escolha
@@ -302,12 +333,20 @@ SECOES_CONFIG = [
     ("Sites de vagas e alertas por e-mail", [
         ("fontes_ativo", "Ler as listas públicas de vagas dos sites (sem login: quem se inscreve é você)", "bool", None),
         ("fontes_sites", "Listas de vagas e feeds RSS, separados por espaço", "texto", None),
+        ("fontes_remotas_ativo", "Ler também vagas remotas de TI do Brasil todo (Programathor)", "bool", None),
+        ("fontes_remotas_sites", "Listas das vagas remotas, separadas por espaço", "texto", None),
+        ("fontes_concursos_ativo", "Ler também concursos e processos seletivos de TI no DF (PCI Concursos)", "bool", None),
+        ("fontes_concursos_sites", "Listas dos concursos, separadas por espaço", "texto", None),
         ("fontes_intervalo_horas", "Ler de quantas em quantas horas", "int", None),
         ("fontes_max_por_ciclo", "Vagas lidas em cada passada", "int", None),
         ("fontes_max_ia_dia", "Limite de chamadas do Gemini grátis por dia para essas vagas", "int", None),
         ("nota_minima_fontes", "Nota mínima para a vaga entrar na tabela", "int", None),
         ("fontes_idade_max_dias", "Ignorar vagas publicadas há mais de (dias)", "int", None),
         ("fontes_palavras_fora", "Ignorar vagas com estas palavras no título (separadas por vírgula)", "texto", None),
+        ("salario_minimo", "Salário mínimo que você aceita (ex.: 2500): vaga que diz um salário menor fica de fora; anúncio sem salário entra normal", "texto", None),
+        ("aviso_imediato_prioridade", "Vaga dos seus tipos com prioridade a partir de (0 a 100) vai para o celular na hora, no máximo 5 por dia (0 desliga)", "int", None),
+        ("tipos_de_vaga", "Tipos de vaga que você procura (TI, Administrativo, Atendimento, Operacional; vazio = todos): vale para os "
+                          "sites e para 'Enviar todas as pendentes'", "texto", None),
         ("agencias_trabalhador_ativo", "Agências do Trabalhador do DF: as vagas do dia que combinam com você viram tarefa de comparecimento", "bool", None),
         ("agencias_trabalhador_feed", "Feed das notícias das Agências do Trabalhador", "texto", None),
         ("newsletters_ativo", "Ler os alertas de vagas que chegam no e-mail", "bool", None),
@@ -317,6 +356,7 @@ SECOES_CONFIG = [
         ("nao_tenho", "O que você não tem, separado por vírgula (ex.: CNH, carro próprio): a vaga que exige isso espera você conferir", "texto", None),
         ("minha_pretensao", "Sua pretensão salarial (entra nas respostas sugeridas)", "texto", None),
         ("minha_disponibilidade", "Sua disponibilidade (ex.: imediata, de segunda a sábado)", "texto", None),
+        ("meu_horario_de_trabalho", "Seu horário de trabalho (ex.: seg a sex 7h às 17h): entrevista nele ganha aviso ⚠ e o robô não oferece esses horários", "texto", None),
         ("minha_agenda_semana", "Horários livres para entrevista (ex.: seg a sex 8h às 18h; sáb 8h às 12h): o robô propõe dois", "texto", None),
         ("minha_novidade", "Sua novidade desde as últimas candidaturas (ex.: concluí o 5º semestre): entra na mensagem de reengajamento", "texto", None),
         ("minha_regiao", "Onde você mora (ex.: Ceilândia)", "texto", None),
@@ -423,6 +463,8 @@ SECOES_CONFIG = [
         ("limite_envios_whatsapp_dia", "Máximo de currículos enviados pelo WhatsApp por dia", "int", None),
         ("limite_envios_whatsapp_hora", "Máximo de currículos pelo WhatsApp por hora (o resto fica agendado)", "int", None),
         ("whatsapp_hora_inicio", "Enviar pelo WhatsApp a partir de (hora, 0-23)", "int", None),
+        ("whatsapp_limite_adaptativo", "O limite de envios baixa sozinho com sinais ruins (mensagem não entregue, muitos envios sem resposta) e volta devagar", "bool", None),
+        ("whatsapp_carregar_fotos_presas", "Carregar fotos presas na hora (marca como lida): liga a página por alguns segundos; a conversa ganha os tiques azuis e você aparece online", "bool", None),
         ("whatsapp_hora_fim", "Enviar pelo WhatsApp até (hora, 1-24; 0 e 24 = qualquer hora)", "int", None),
         ("whatsapp_pausa_horas", "Pausar os envios por quantas horas se o WhatsApp avisar que a conta está em risco", "int", None),
         ("whatsapp_todas_as_conversas", "Procurar vagas em todas as conversas (só abre a que tem cara de vaga)", "bool", None),
@@ -596,7 +638,7 @@ def carregar_configuracoes():
     feitas = list(carregado.get("migracoes_feitas") or [])
     novas = [(nome, valores) for nome, valores in MIGRACOES if nome not in feitas]
     for nome, valores in novas:
-        carregado.update(valores)
+        carregado.update(valores(carregado) if callable(valores) else valores)
         feitas.append(nome)
     carregado["migracoes_feitas"] = feitas
     _current_config = _normalizar_tipos({**DEFAULT_CONFIG, **carregado})

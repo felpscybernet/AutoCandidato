@@ -605,6 +605,53 @@ class TestRespostasDaEntrevista(BaseDoRobo):
         self.assertNotIn(respostas.CONFIRMAR_PRESENCA, titulos)
         self.assertIn(respostas.CONFIRMAR_ENTREVISTA, titulos)
 
+    def test_entrevista_que_ja_passou_pede_para_remarcar(self):
+        """12/12/2026: o convite do hotel era para 11/12 às 14h, o app só o leu de madrugada e a tela sugeria 'Confirmo a minha presença na
+        entrevista'. Com o horário passado, o pedido para remarcar vem primeiro, e nenhuma sugestão confirma a presença."""
+        import modules.agenda as agenda
+        import modules.respostas_rapidas as respostas
+        self.momento = (datetime.now() - timedelta(days=1)).replace(hour=14, minute=0, second=0, microsecond=0)
+        c = self._candidatura("whatsapp:61900004837")
+        sugestoes = respostas.sugerir(c["resposta_resumo"], c, self.PERFIL, texto_da_ia=self.DA_IA, recebida=self.CONVITE)
+        titulos = [t for t, _ in sugestoes]
+        self.assertEqual(titulos[0], respostas.REMARCAR)
+        self.assertNotIn(respostas.CONFIRMAR_ENTREVISTA, titulos)
+        self.assertNotIn(respostas.CONFIRMAR_PRESENCA, titulos)
+        self.assertFalse(any(respostas.confirmou_presenca(texto) for _, texto in sugestoes))
+        self.assertEqual(sugestoes[0][1], f"Olá, Denila! Peço desculpas por não ter confirmado a tempo a entrevista para a vaga de Caixa "
+                                          f"{respostas.quando(self.momento)}. Ainda seria possível remarcar para outro dia ou horário? "
+                                          "Sigo com muito interesse na vaga.")
+        livre = (datetime.now() + timedelta(days=2)).replace(hour=9, minute=0, second=0, microsecond=0)
+        with mock.patch.object(agenda, "horarios_livres", return_value=[livre]):  # Com a agenda da semana nas configurações
+            remarcar = dict(respostas.sugerir(c["resposta_resumo"], c, self.PERFIL))[respostas.REMARCAR]
+        self.assertIn(f"Ainda seria possível remarcar? Posso {agenda.descrever_horario(livre)}. Sigo", remarcar)
+
+    def test_entrevista_antiga_ou_seguida_de_outra_nao_pede_para_remarcar(self):
+        import modules.respostas_rapidas as respostas
+        self.momento = datetime.now() - timedelta(days=respostas.DIAS_PARA_REMARCAR + 1)
+        c = self._candidatura("rh@lojaboa.com.br")
+        self.assertIsNone(respostas.entrevista_que_passou(c))  # Passou há mais de uma semana
+        ontem = (datetime.now() - timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
+        cand_db.agendar_entrevista(c["id"], ontem - timedelta(days=2), status=cand_db.ENTREVISTA_A_CONFIRMAR)
+        cand_db.agendar_entrevista(c["id"], ontem, status=cand_db.ENTREVISTA_AGENDADA)  # Depois do convite, outra foi marcada e aconteceu
+        self.assertIsNone(respostas.entrevista_que_passou(c))
+        self.assertIn(respostas.CONFIRMAR_ENTREVISTA, [t for t, _ in respostas.sugerir("Podemos marcar outra entrevista?", c, self.PERFIL)])
+
+    def test_tela_poe_o_pedido_para_remarcar_primeiro(self):
+        import modules.respostas_rapidas as respostas
+        root = tkinter.Tk()
+        root.withdraw()
+        self.addCleanup(root.destroy)
+        cand_gui._refs["root"] = root
+        self.addCleanup(cand_gui._refs.pop, "root", None)
+        self.momento = (datetime.now() - timedelta(days=1)).replace(hour=14, minute=0, second=0, microsecond=0)
+        c = self._candidatura("whatsapp:61900004837")
+        robo.responder_whatsapp(c, self.CONVITE, "whatsapp:3EB0CONVITE")
+        janela = cand_gui.abrir_respostas(c["id"], modal=False)
+        self.assertEqual(list(janela["opcoes"])[:2], [respostas.REMARCAR, robo.ROTULO_DA_IA])
+        self.assertEqual(janela["escolha"].get(), respostas.REMARCAR)
+        self.assertIsNone(janela["entrevista"])  # Nenhuma entrevista por vir para marcar como confirmada
+
     def test_tela_mostra_as_opcoes_e_a_confirmacao_marca_a_entrevista(self):
         import modules.respostas_rapidas as respostas
         root = tkinter.Tk()
@@ -626,6 +673,43 @@ class TestRespostasDaEntrevista(BaseDoRobo):
         self.assertIn("Confirmo minha presença", envio.texto)
         self.assertEqual(cand_db.entrevistas_da_candidatura(c["id"])[0]["status"], cand_db.ENTREVISTA_AGENDADA)  # Você confirmou: marcada
 
+
+    def test_nao_vou_participar_fica_pronto_com_o_dia_e_a_hora(self):
+        """13/12/2026: um emprego novo e duas entrevistas a confirmar; a janela só oferecia confirmar ou pedir outro horário."""
+        import modules.respostas_rapidas as respostas
+        c = self._candidatura("rh@lojaboa.com.br")
+        sugestoes = respostas.sugerir(c["resposta_resumo"], c, self.PERFIL, texto_da_ia=self.DA_IA, recebida=self.CONVITE)
+        titulos = [t for t, _ in sugestoes]
+        self.assertEqual(titulos[:3], [respostas.CONFIRMAR_PRESENCA, respostas.OUTRO_HORARIO, respostas.RECUSAR])
+        self.assertIn(respostas.PADRAO, titulos)  # A resposta sobre o resto da mensagem continua
+        recusar = dict(sugestoes)[respostas.RECUSAR]
+        self.assertTrue(recusar.startswith("Olá, Denila!"))
+        self.assertIn(f"Agradeço muito pelo convite para a entrevista para a vaga de Caixa {respostas.quando(self.momento)}.", recusar)
+        self.assertIn("não vou poder seguir no processo seletivo", recusar)
+        self.assertTrue(recusar.endswith("Atenciosamente,\nMaria Silva"))
+        self.assertTrue(respostas.recusou(recusar))
+        self.assertFalse(respostas.confirmou_presenca(recusar))
+        self.assertEqual([t for t, texto in sugestoes if respostas.recusou(texto)], [respostas.RECUSAR])
+        self.assertFalse(respostas.recusou("Não vou poder comparecer nesse horário. Seria possível remarcar?"))  # Remarcar não é sair
+
+    def test_nao_vou_participar_enviado_pelo_app_cancela_a_entrevista(self):
+        import modules.respostas_rapidas as respostas
+        root = tkinter.Tk()
+        root.withdraw()
+        self.addCleanup(root.destroy)
+        cand_gui._refs["root"] = root
+        self.addCleanup(cand_gui._refs.pop, "root", None)
+        c = self._candidatura("whatsapp:61900004837")
+        janela = cand_gui.abrir_respostas(c["id"], modal=False)
+        janela["escolha"].set(respostas.RECUSAR)
+        janela["mostrar"]()
+        with mock.patch.object(cand_gui.messagebox, "askyesno", return_value=True), \
+                mock.patch.object(cand_gui, "executar_em_thread", side_effect=lambda funcao, *a: funcao(*a)), mock.patch.object(cand_gui.tema, "mostrar_toast"):
+            janela["enviar_pelo_app"]()
+        envio, = self.ambiente.envios_whatsapp()
+        self.assertIn("não vou poder seguir no processo seletivo", envio.texto)
+        self.assertEqual(cand_db.entrevistas_da_candidatura(c["id"])[0]["status"], cand_db.ENTREVISTA_CANCELADA)  # Os lembretes param
+        self.assertFalse([a for a in proximas_acoes.listar() if a["candidatura_id"] == c["id"] and a["tipo"] == proximas_acoes.CONFIRMAR])
 
     def test_entrevista_a_confirmar_leva_a_resposta(self):
         """O que fazer hoje > Confirmar entrevista abre a tela da entrevista: dali, um botão leva à resposta pronta para o recrutador."""

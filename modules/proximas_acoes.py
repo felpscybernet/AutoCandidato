@@ -187,6 +187,11 @@ def _do_processo(momento):
 
 def _dos_conflitos(momento):
     acoes = []
+    for e in cand_db.entrevistas_desde(momento):  # Entrevista no horário do trabalho (Configurações > Seus dados)
+        if e["status"] in (cand_db.ENTREVISTA_AGENDADA, cand_db.ENTREVISTA_A_CONFIRMAR) and agenda.avisos_de_choque({**e, "id": None}):
+            acoes.append(_acao(f"choque_trabalho:{e['id']}:{e['data_hora']}", CONFLITO, _nome(e),
+                               f"{e['data_hora'][8:10]}/{e['data_hora'][5:7]} às {e['data_hora'][11:16]} cai no seu horário de trabalho: combine outro horário ou a saída",
+                               datetime.strptime(e["data_hora"][:16], "%Y-%m-%d %H:%M"), e["candidatura_id"]))
     for e, outra in agenda.conflitos(momento):
         acoes.append(_acao(f"conflito:{e['id']}:{outra['id']}:{e['data_hora']}:{outra['data_hora']}", CONFLITO, f"{_nome(e)} × {_nome(outra)}",
                            f"{e['data_hora'][8:10]}/{e['data_hora'][5:7]} às {e['data_hora'][11:16]} e às {outra['data_hora'][11:16]}: remarque uma delas",

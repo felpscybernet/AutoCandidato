@@ -12,9 +12,11 @@ from email.utils import parsedate_to_datetime
 from .utils import print_log, linha_unica, contem_palavra, remover_acentos, converter_data, FORMATO_DATA_LOG
 import modules.candidaturas as cand_db
 import modules.categorias_vaga as categorias
+import modules.condicoes_vaga as condicoes_vaga
 import modules.config_manager as config_mgr
 import modules.notificacoes as notificacoes
 
+META_AVISOU_QUEDA = "agencias_avisou_queda"
 FEED = "https://soubrasilia.com/tag/agencias-do-trabalhador/feed/"
 ORIGEM = "Agências do Trabalhador"
 DIAS_DA_NOTICIA = 2  # Notícia mais velha que isso: as vagas já foram
@@ -115,11 +117,12 @@ def noticias(conteudo):
 
 # --- O que serve para você ---
 def combina(ocupacao, cfg=None):
-    """A ocupação é de um dos seus tipos de vaga e não tem palavra que você tirou (Configurações > Vagas)."""
+    """A ocupação é de um dos tipos de vaga que você procura (todos, se não escolheu) e não tem palavra que você tirou (Configurações > Vagas)."""
     cfg = cfg or config_mgr.get_config()
     if any(contem_palavra(ocupacao, p.strip()) for p in (cfg.get("fontes_palavras_fora") or "").split(",") if p.strip()):
         return False
-    return bool(categorias.classificar(ocupacao))
+    tipo, tipos = categorias.classificar(ocupacao), categorias.procurados(cfg)
+    return bool(tipo) and (not tipos or tipo in tipos)
 
 def tarefa_da_noticia(noticia, cfg=None, momento=None):
     """A tarefa de comparecimento da notícia (dict para a tabela de vagas), ou None: notícia velha, sem vagas no título ou sem nenhuma
@@ -131,7 +134,8 @@ def tarefa_da_noticia(noticia, cfg=None, momento=None):
     if noticia["data"] and momento - noticia["data"] > timedelta(days=DIAS_DA_NOTICIA):
         return None
     lista = ocupacoes(noticia["html"])
-    servem = sorted((o for o in lista if combina(o[0], cfg)), key=lambda o: -o[1])
+    servem = sorted((o for o in lista if combina(o[0], cfg) and not condicoes_vaga.salario_abaixo_do_minimo(o[2], cfg.get("salario_minimo"))),
+                    key=lambda o: -o[1])
     if lista and not servem:
         return None  # A tabela veio, mas nada é para você
     dia = f"{noticia['data']:%d/%m}" if noticia["data"] else "hoje"
@@ -164,9 +168,12 @@ def verificar(forcar=False, momento=None, baixar=None, permitido=None):
     permitido = permitido or (lambda endereco: fontes._permitido(endereco, {}))
     cand_db.meta_salvar(META_ULTIMA_LEITURA, momento.strftime(FORMATO_DATA_LOG))  # Antes da conferência: uma recusa também espera 3 horas
     if not permitido(url):
-        print_log(f"Agências do Trabalhador: não deu para confirmar no robots.txt de {cand_db.dominio_do_link(url)} que o feed pode ser lido "
-                  f"(o site pode estar fora do ar). Tento de novo daqui a {HORAS_ENTRE_LEITURAS} horas.")
+        if not cand_db.meta_obter(META_AVISOU_QUEDA):  # Uma vez só por queda: em 15/12/2026 o mesmo aviso saiu 4 vezes no dia
+            cand_db.meta_salvar(META_AVISOU_QUEDA, "1")
+            print_log(f"Agências do Trabalhador: não deu para confirmar no robots.txt de {cand_db.dominio_do_link(url)} que o feed pode ser lido "
+                      f"(o site pode estar fora do ar). Tento de novo daqui a {HORAS_ENTRE_LEITURAS} horas, sem avisar de novo até voltar.")
         return []
+    cand_db.meta_salvar(META_AVISOU_QUEDA, "")
     baixado = (baixar or leitor.baixar)(url)
     if not baixado:
         return []

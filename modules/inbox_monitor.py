@@ -322,10 +322,10 @@ def testar_conexao(dados_perfil, fabrica=imaplib.IMAP4_SSL):
         finally:
             imap.logout()
         return True, f"Conexão com {servidor} OK. Mensagens na caixa de entrada: {total}."
+    except (imaplib.IMAP4.abort, OSError) as e:  # A conexão caiu no meio ('socket error: EOF'): não é a senha
+        return False, f"Não foi possível conectar a {servidor}: {e}"
     except imaplib.IMAP4.error as e:
         return False, f"Login recusado ({e}). Use a mesma senha de app do envio e confirme que o IMAP está ativo no Gmail."
-    except OSError as e:
-        return False, f"Não foi possível conectar a {servidor}: {e}"
 
 def pasta_de_enviados(imap):
     """O nome da pasta de enviados (no Gmail em português, '[Gmail]/E-mails enviados'), achado pela marca \\Sent da lista de pastas."""
@@ -584,10 +584,10 @@ def verificar_respostas(fabrica=imaplib.IMAP4_SSL):
             continue
         try:
             novidades += _verificar_conta(remetente, senha, candidaturas, fabrica)
+        except (imaplib.IMAP4.abort, OSError) as e:  # A conexão caiu no meio ('socket error: EOF'): não é a senha (11/12/2026)
+            print_log(f"Sem conexão com o servidor IMAP ({remetente}): {e}")
         except imaplib.IMAP4.error as e:
             print_log(f"Falha no login IMAP de {remetente}: {e}. Confira a senha de app e se o IMAP está ativo.")
-        except OSError as e:
-            print_log(f"Sem conexão com o servidor IMAP ({remetente}): {e}")
     return novidades
 
 def _dados_perfil_ativo_email():

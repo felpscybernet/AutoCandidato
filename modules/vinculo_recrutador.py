@@ -124,6 +124,26 @@ def fala_com_voce(texto, meus_nomes=(), so_com_voce=False):
     nome = any(_parecido(p, n) for n in meus_nomes if len(n) >= 3 for p in palavras[:60])
     return nome or bool(re.search(r"\bvoce\b|\bte\b|\bseu curriculo\b|\bsua candidatura\b|\bconvida l[oa]\b", limpo))
 
+_DEPOIS_DE_VAGA = re.compile(r"\b(?:vagas?|cargos?|funcao|oportunidades?|posicao)\b([^.,;:!?\n]*)")
+PALAVRAS_DEPOIS_DE_VAGA = 10  # O cargo vem logo depois de 'vaga': o resto da frase não conta
+
+def _da_vaga_citada(previa, notas):
+    """Convite que escreve o cargo depois de 'vaga', 'cargo', 'função', 'oportunidade' ou 'posição', em qualquer ordem: a candidatura com
+    todas as palavras do cargo (duas ou mais) nesse trecho, de empresa desconhecida ou citada na mensagem; a de cargo mais completo, se for
+    só uma. Em 11/12/2026 o convite do hotel dizia 'vaga Analista de estoque e compras' (a candidatura era 'Analista de Compras e Estoque',
+    sem empresa) e se apresentava pelo 'Departamento Pessoal', cargo de outras candidaturas: cinco empataram e o convite ficou sem
+    resposta. notas: [(pontos, motivos, candidatura)] de pontuar."""
+    trechos = [set(_comparavel(t).split()[:PALAVRAS_DEPOIS_DE_VAGA]) for t in _DEPOIS_DE_VAGA.findall(remover_acentos(previa or "").lower())]
+    achadas = []
+    for _, motivos, candidatura in notas:
+        empresa = _comparavel(candidatura.get("empresa"))
+        cargo = {p for p in _comparavel(candidatura.get("vaga")).split() if len(p) >= 2 and p not in PALAVRAS_SEM_PESO}
+        empresa_sem_citar = empresa not in EMPRESAS_GENERICAS and len(empresa) >= 4 and not any(m.startswith("cita a empresa") for m in motivos)
+        if len(cargo) >= 2 and not empresa_sem_citar and any(cargo <= trecho for trecho in trechos):
+            achadas.append((len(cargo), candidatura))
+    achadas.sort(key=lambda achada: -achada[0])
+    return achadas[0][1] if achadas and (len(achadas) == 1 or achadas[0][0] > achadas[1][0]) else None
+
 def pontuar(previa, candidaturas, meus_nomes, convite=False):
     """A prévia de uma conversa (ou o começo de um e-mail) de quem não recebeu currículo tem cara de recrutador? Retorna None (não parece) ou
     {'candidatura': a vaga mais provável ou None, 'pontos': n, 'motivo': texto}."""
@@ -136,14 +156,18 @@ def pontuar(previa, candidaturas, meus_nomes, convite=False):
     notas = sorted((_pontos_da_vaga(texto, palavras, c) + (c,) for c in candidaturas), key=lambda nota: -nota[0])
     melhor, motivos_da_vaga, vaga = notas[0] if notas else (0, [], None)
     segunda = notas[1][0] if len(notas) > 1 else 0
-    if not (selecao and (nome or melhor >= 4)) and melhor < 6:
+    citada = _da_vaga_citada(previa, notas) if convite and selecao else None
+    if not (selecao and (nome or melhor >= 4 or citada)) and melhor < 6:
         return None
     pontos = (2 if nome else 0) + (2 if selecao else 0) + melhor
-    if pontos < PONTOS_PARA_SUGERIR:
+    if pontos < PONTOS_PARA_SUGERIR and not citada:
         return None
     motivos = (["cita o seu nome"] if nome else []) + (["fala de currículo, vaga ou seleção"] if selecao else []) + motivos_da_vaga
     # Num convite de entrevista ('Vaga de Arte-Finalista / Marketing'), o cargo inteiro da candidatura basta, se ninguém mais chega perto
     escolhida = vaga if (melhor >= 4 or (convite and melhor >= 3)) and melhor - segunda >= FOLGA_PARA_ESCOLHER else None
+    if escolhida is None and citada:  # Antes da regra de baixo: 'Analista de Estoque' também está escrito em 'Analista de estoque e compras'
+        escolhida = citada
+        motivos.append(f"convida para a vaga {citada.get('vaga')}")
     if convite and escolhida is None:  # Só uma candidatura com o cargo (de duas palavras ou mais; siglas como SDR e TI contam) escrito na mensagem: é ela
         inteiras = [nota[2] for nota in notas
                     if len([p for p in _comparavel(_cargo_citado(texto, nota[2].get("vaga"))).split() if len(p) >= 2 and p not in PALAVRAS_SEM_PESO]) >= 2]

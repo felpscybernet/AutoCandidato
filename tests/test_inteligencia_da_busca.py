@@ -560,6 +560,16 @@ class TestComparecimentos(Base):
         self.assertIn("Mercado Bom", titulo)
         self.assertIn("Rua 10", texto)
 
+    def test_de_madrugada_espera_as_7h_e_o_titulo_diz_o_dia(self):
+        """09/12/2026: às 00h02 chegou 'Amanhã' para uma ida na quinta; de madrugada, parecia ser a quarta que começava."""
+        self._presencial()
+        with mock.patch.object(vagas.notificacoes, "notificar") as notificar:
+            self.assertEqual(vagas.avisar_comparecimentos(datetime(2026, 11, 4, 0, 2)), 0)
+            self.assertEqual(vagas.avisar_comparecimentos(datetime(2026, 11, 4, 6, 59)), 0)
+            notificar.assert_not_called()
+            self.assertEqual(vagas.avisar_comparecimentos(datetime(2026, 11, 4, 7)), 1)
+        self.assertEqual(notificar.call_args.args[0], "📍 Amanhã (quinta, 05/11): Mercado Bom")
+
     def test_tela_lista_os_comparecimentos(self):
         daqui_a_pouco = date.today() + timedelta(days=3)  # A tela compara com hoje: uma data fixa vence (em 06/11/2026 venceu a de 05/11)
         self._presencial(prazo=daqui_a_pouco.isoformat(), prazo_texto=f"{daqui_a_pouco:%d/%m}")

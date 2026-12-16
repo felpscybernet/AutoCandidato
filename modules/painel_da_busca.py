@@ -5,6 +5,8 @@ from collections import Counter
 from datetime import datetime, timedelta
 from statistics import median
 
+import os
+import webbrowser
 from tkinter import filedialog
 
 import customtkinter as ctk
@@ -20,6 +22,9 @@ import modules.ui_tema as tema
 import modules.vagas_whatsapp as vagas
 import modules.versao_nova as versao_nova
 
+# O link público de apoio ao projeto: a página do Apoia.se ou uma chave Pix aleatória. Nunca telefone, e-mail ou CPF (a faxina confere).
+# Vazio, o botão "💚 Apoiar o projeto" não aparece.
+LINK_APOIO = ""
 DIAS_DO_MERCADO = 30
 MINIMO_DE_RESPOSTAS = 5  # Menos que isso não mostra padrão nenhum
 VAGAS_PARA_AS_PALAVRAS = 40
@@ -160,6 +165,26 @@ def indicar(root, avisar=None):
     perto do relógio usa o aviso do Windows, porque a janela pode estar escondida; sem ele, aparece o aviso do canto da janela."""
     _copiar(root, TEXTO_PARA_INDICAR, "📣 Mensagem copiada", "Cole numa conversa com quem também está procurando emprego.", avisar)
 
+def apoiar(root, avisar=None):
+    """Abre a página de apoio; com uma chave Pix no lugar do link, copia a chave."""
+    if not LINK_APOIO:
+        return False
+    if LINK_APOIO.lower().startswith("http"):
+        webbrowser.open(LINK_APOIO)
+    else:
+        _copiar(root, LINK_APOIO, "💚 Chave Pix copiada", "Cole no app do seu banco. Obrigado por apoiar o projeto!", avisar)
+    return True
+
+def gerar_imagem(root, dias):
+    """A imagem do resultado (PNG 1080x1080) e a pasta dela aberta. Só números: nada de empresa, recrutador ou contato."""
+    import modules.imagem_do_resultado as imagem_do_resultado  # Import local: só esta tela usa o Pillow
+    caminho = imagem_do_resultado.gerar(dias=dias)
+    abrir_pasta = (lambda: os.startfile(os.path.dirname(caminho))) if hasattr(os, "startfile") else None
+    tema.mostrar_toast(root, "🖼 Imagem pronta", os.path.basename(caminho), tipo="sucesso", acao=abrir_pasta, texto_acao="Abrir a pasta")
+    if abrir_pasta:
+        abrir_pasta()
+    return caminho
+
 def copiar_raio_x(root):
     _copiar(root, texto_do_raio_x(), "📊 Raio-X copiado", "Cole no LinkedIn ou num grupo de vagas. São só números: nada de empresa, recrutador ou contato.")
 
@@ -191,6 +216,14 @@ def abrir(root):
                   command=lambda: indicar(root)).pack(side="left", padx=(8, 0))
     ctk.CTkButton(barra, text="📊 Copiar Raio-X das vagas", width=200, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
                   command=lambda: copiar_raio_x(root)).pack(side="left", padx=(8, 0))
+    periodo = ctk.CTkSegmentedButton(barra, values=["Semana", "Mês"])
+    periodo.set("Semana")
+    ctk.CTkButton(barra, text="🖼 Imagem do meu resultado", width=200, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
+                  command=lambda: gerar_imagem(root, {"Semana": 7, "Mês": 30}[periodo.get()])).pack(side="left", padx=(8, 0))
+    periodo.pack(side="left", padx=(6, 0))
+    if LINK_APOIO:
+        ctk.CTkButton(barra, text="💚 Apoiar o projeto", width=160, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
+                      command=lambda: apoiar(root)).pack(side="left", padx=(8, 0))
     ctk.CTkButton(barra, text="Fechar", width=90, command=dialogo.destroy).pack(side="right")
     dialogo.bind("<Escape>", lambda e: dialogo.destroy())
     return {"dialogo": dialogo, "caixa": caixa, "salvar_pdf": salvar_pdf}

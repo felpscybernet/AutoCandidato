@@ -18,6 +18,11 @@ PAUSA_POR_FALHAS_HORAS = 2
 TIPO_AVISO, TIPO_FALHAS, TIPO_SUA = "Aviso do WhatsApp", "Envios falhando", "Pausa sua"
 HORAS_DE_RECUPERACAO = 48  # Depois de um aviso de risco, os envios voltam devagar: metade do limite
 CHAVE_FALHAS = "whatsapp_falhas_seguidas"
+CHAVE_FATOR, CHAVE_FATOR_EM = "whatsapp_fator_limite", "whatsapp_fator_limite_em"
+FATOR_MINIMO = 0.25  # O limite nunca cai abaixo de um quarto do que você configurou (e nunca passa do que você configurou)
+BAIXA_PARA = 0.75  # Cada sinal ruim leva o limite a 75% do que valia
+RECUPERA_POR_DIA = 0.1  # Sem novos sinais, o limite volta 10 pontos por dia
+ENVIOS_SEM_RESPOSTA = 15  # Tantos envios seguidos (com mais de um dia) sem nenhuma resposta: o limite cai pela metade
 
 # Avisos de conta em risco (comparados sem acentos e em minúsculas). Só os textos da interface do WhatsApp são
 # conferidos (janelas, faixas e rodapé), nunca o conteúdo das mensagens.
@@ -80,6 +85,7 @@ def registrar_resultado(ok, conta=True, detalhe=""):
         return None
     if not conta:
         return None
+    registrar_sinal_ruim(f"envio não entregue: {detalhe}")
     falhas = int(cand_db.meta_obter(CHAVE_FALHAS, 0) or 0) + 1
     cand_db.meta_salvar(CHAVE_FALHAS, falhas)
     if falhas >= FALHAS_ATE_PAUSAR and not pausa_ativa():  # Envio seu durante uma pausa não gera outro alerta
@@ -120,8 +126,45 @@ def recuperacao_ate(momento=None):
     ate = aviso["fim"] + timedelta(hours=HORAS_DE_RECUPERACAO)
     return ate if momento < ate else None
 
+def _fator_dos_sinais(momento):
+    """O que sobrou do último sinal ruim (mensagem não entregue, envios falhando), voltando devagar até 1."""
+    base = float(cand_db.meta_obter(CHAVE_FATOR, 1.0) or 1.0)
+    desde = converter_data(cand_db.meta_obter(CHAVE_FATOR_EM))
+    if base >= 1 or not desde:
+        return 1.0
+    return min(1.0, base + RECUPERA_POR_DIA * max(0.0, (momento - desde).total_seconds() / 86400))
+
+def _sem_resposta_ha_muitos_envios(momento):
+    """Os últimos ENVIOS_SEM_RESPOSTA currículos pelo WhatsApp (todos com mais de um dia) sem uma resposta sequer."""
+    limite = (momento - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+    with cand_db._conexao() as con:
+        linhas = con.execute("SELECT resposta_em FROM candidaturas WHERE destinatario LIKE ? AND criado_em <= ? ORDER BY id DESC LIMIT ?",
+                             (cand_db.PREFIXO_WHATSAPP + "%", limite, ENVIOS_SEM_RESPOSTA)).fetchall()
+    return len(linhas) >= ENVIOS_SEM_RESPOSTA and not any(l[0] for l in linhas)
+
+def fator_do_limite(momento=None, cfg=None):
+    """Quanto do limite que você configurou vale agora (1 = tudo). Cai com sinais ruins e volta devagar; nunca passa de 1."""
+    momento = momento or datetime.now()
+    cfg = cfg or config_mgr.get_config()
+    if not cfg.get("whatsapp_limite_adaptativo", True):
+        return 1.0
+    fator = _fator_dos_sinais(momento) * (0.5 if _sem_resposta_ha_muitos_envios(momento) else 1.0)
+    return max(FATOR_MINIMO, min(1.0, fator))
+
+def registrar_sinal_ruim(motivo, momento=None):
+    """Mensagem não entregue ou envios falhando: o limite baixa e volta devagar. Retorna o fator novo."""
+    momento = momento or datetime.now()
+    novo = max(FATOR_MINIMO, round(_fator_dos_sinais(momento) * BAIXA_PARA, 3))
+    cand_db.meta_salvar(CHAVE_FATOR, novo)
+    cand_db.meta_salvar(CHAVE_FATOR_EM, momento.strftime("%Y-%m-%d %H:%M:%S"))
+    print_log(f"WhatsApp: o limite de envios baixou para {round(novo * 100)}% do que você configurou ({linha_unica(motivo)[:100]}). Ele volta sozinho, aos poucos.")
+    return novo
+
 def _limites(cfg, momento=None):
     por_hora, por_dia = int(cfg.get("limite_envios_whatsapp_hora", 5) or 0), int(cfg.get("limite_envios_whatsapp_dia", 10) or 0)
+    fator = fator_do_limite(momento, cfg)
+    if fator < 1:
+        por_hora, por_dia = (max(1, int(por_hora * fator)) if por_hora else 0, max(1, int(por_dia * fator)) if por_dia else 0)
     if recuperacao_ate(momento):
         return (max(1, por_hora // 2) if por_hora else 0, max(1, por_dia // 2) if por_dia else 0)
     return por_hora, por_dia
@@ -201,6 +244,9 @@ def resumo(momento=None, cfg=None):
     ultima_hora, hoje, _ = _contagens(momento)
     limites = (f"{len(ultima_hora)} envio(s) na última hora" + (f" (máx. {por_hora})" if por_hora else "") +
                f", {len(hoje)} hoje" + (f" (máx. {por_dia})" if por_dia else ""))
+    fator = fator_do_limite(momento, cfg)
+    if fator < 1:
+        limites += f"; limite ajustado para {round(fator * 100)}% do configurado por sinais ruins (volta sozinho)"
     recuperacao = recuperacao_ate(momento)
     if recuperacao:
         limites += f"; modo recuperação até {recuperacao:%d/%m às %H:%M} (metade do limite, depois do aviso do WhatsApp)"

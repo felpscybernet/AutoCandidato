@@ -107,6 +107,19 @@ def marcar_abertura(pasta, agora=None):
     """O app chama ao abrir: a conferência de 30 em 30 minutos só reabre o app que foi aberto depois do seu último Sair."""
     _anotar(pasta, "aberto_em", agora)
 
+ARGUMENTOS_QUE_CONFEREM_O_SAIR = ("--reaberto", "--depois-de-entrar")  # Aberturas automáticas: o app confere o seu Sair (e a chave) antes
+
+def marcar_pedido_de_abertura(pasta, argv, agora=None):
+    """Você (ou o atalho de abrir com o Windows) abriu o app: anota já, antes das bibliotecas grandes. Em 09/12/2026, ao ligar o PC, o app
+    caiu no import do customtkinter (o disco D: com erro), a abertura nunca foi anotada, e a conferência de 30 em 30 minutos achou que você
+    tinha saído pelo ícone: ele ficou fechado a noite toda. As aberturas automáticas não anotam aqui. Retorna True se anotou.
+    shortcut: se o app não abrir nunca, a conferência tenta de 30 em 30 minutos (cada vez deixa o erro no log); se isso acontecer, conte as
+    tentativas sem abertura e desista depois de algumas."""
+    if any(argumento in argv for argumento in ARGUMENTOS_QUE_CONFEREM_O_SAIR):
+        return False
+    marcar_abertura(pasta, agora)
+    return True
+
 def anotar_desistencia(pasta, agora=None):
     """O guardião desistiu de reabrir (vezes demais): a conferência também espera você abrir o app."""
     _anotar(pasta, "desistiu_em", agora)
@@ -264,7 +277,7 @@ def conferir(pasta, comando=None, aberto=app_aberto, vivo=guardiao_vivo, desliga
     decisao = decidir_conferencia(estado, agora, aberto(pasta), vivo(pasta), desligando())
     if decisao == REABRIR:
         anotar_no_log(pasta, "o app não estava aberto, e você não tinha saído pelo ícone (o app e o guardião foram fechados juntos, por outro "
-                             "programa ou pelo Gerenciador de Tarefas). Abro de novo no ícone ao lado do relógio.")
+                             "programa ou pelo Gerenciador de Tarefas, ou o app caiu logo ao abrir). Abro de novo no ícone ao lado do relógio.")
         abrir_app(comando or comando_da_conferencia(pasta), pasta)
         anotar_reinicio(pasta, agora)
     return decisao

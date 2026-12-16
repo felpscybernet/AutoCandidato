@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 122 módulos e 547 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 124 módulos e 562 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -58,6 +58,7 @@ graph LR
     agenda
     analise_curriculo
     analise_da_busca
+    apagar_dados
     atalho_global
     audio_vaga
     auditoria_ambiente
@@ -80,6 +81,7 @@ graph LR
     followup
     fotografia_pagina
     guardiao
+    imagem_do_resultado
     inicio_windows
     injetor_teclado
     inscricoes_por_email
@@ -139,6 +141,7 @@ graph LR
   end
   agencias_trabalhador --> candidaturas
   agencias_trabalhador --> categorias_vaga
+  agencias_trabalhador --> condicoes_vaga
   agencias_trabalhador --> config_manager
   agencias_trabalhador --> notificacoes
   agenda --> candidaturas
@@ -146,6 +149,17 @@ graph LR
   analise_da_busca --> candidaturas
   analise_da_busca --> logistica_vaga
   analise_da_busca --> vagas_whatsapp
+  apagar_dados --> agenda
+  apagar_dados --> candidaturas
+  apagar_dados --> config_manager
+  apagar_dados --> curriculo_por_vaga
+  apagar_dados --> fotografia_pagina
+  apagar_dados --> gmail_oauth
+  apagar_dados --> linkedin_api
+  apagar_dados --> pacote_entrevista
+  apagar_dados --> profile_manager
+  apagar_dados --> registro_envios
+  apagar_dados --> x_api
   audio_vaga --> candidaturas
   automacoes --> agencias_trabalhador
   automacoes --> candidaturas
@@ -303,6 +317,7 @@ graph LR
   ia_processing --> profile_manager
   ia_processing --> ui_tema
   ia_processing --> vagas_whatsapp
+  imagem_do_resultado --> candidaturas
   inbox_monitor --> agenda
   inbox_monitor --> candidaturas
   inbox_monitor --> config_manager
@@ -403,6 +418,7 @@ graph LR
   post_automatico --> post_linkedin
   post_automatico --> post_navegador
   post_automatico --> post_redes
+  post_automatico --> whatsapp_automation
   post_automatico --> x_api
   post_facebook --> fotografia_pagina
   post_facebook --> whatsapp_automation

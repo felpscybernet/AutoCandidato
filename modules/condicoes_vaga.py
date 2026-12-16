@@ -37,6 +37,31 @@ def _salario(original):
             return achado[0]
     return ""
 
+_VALOR = re.compile(r"\d[\d.]*(?:,\d{1,2})?")
+# shortcut: valor abaixo de R$ 300 é hora, dia ou salário em milhares e não conta (a vaga entra normal); se aparecer anúncio com 'R$ 15/hora', ler a unidade
+VALOR_MENSAL_MINIMO = 300
+
+def valor_do_salario(texto):
+    """O maior valor em reais de 'R$ 1.800,00 a R$ 2.200' (2200.0), ou None quando não há um valor mensal."""
+    valores = []
+    for achado in _VALOR.findall(texto or ""):
+        try:
+            valor = float(achado.replace(".", "").replace(",", "."))
+        except ValueError:
+            continue
+        if valor >= VALOR_MENSAL_MINIMO:
+            valores.append(valor)
+    return max(valores) if valores else None
+
+def salario_abaixo_do_minimo(salario, minimo):
+    """O salário escrito ('R$ 1.500 a R$ 1.800') fica abaixo do mínimo que você aceita ('2.500')? Sem valor de um lado ou do outro, não."""
+    teto, piso = valor_do_salario(salario), valor_do_salario(minimo)
+    return bool(teto and piso and teto < piso)
+
+def anuncio_abaixo_do_minimo(texto, minimo):
+    """O anúncio diz um salário menor que o seu mínimo (Configurações > Vagas)? Anúncio sem salário entra normal."""
+    return bool(minimo) and salario_abaixo_do_minimo(extrair(texto)["salario"], minimo)
+
 def _exigido(base, achado):
     """'CNH desejável' ou 'carro próprio não obrigatório' não são exigências."""
     return not _OPCIONAL.search(base[max(0, achado.start() - 30):achado.end() + 30])

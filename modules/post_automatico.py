@@ -16,6 +16,7 @@ import modules.notificacoes as notificacoes
 import modules.post_linkedin as post_linkedin
 import modules.post_navegador as post_navegador
 import modules.post_redes as post_redes
+import modules.whatsapp_automation as wpp
 import modules.x_api as x_api
 
 NAVEGADOR, API = "Navegador", "API oficial"
@@ -111,6 +112,9 @@ def publicar_o_do_dia(momento=None):
     if motivos_para_segurar(post):
         if not _tentar_outra_noticia(post):
             _avisar_uma_vez(dia, "segurado", "⚠ Post de hoje precisa de você", "O texto não passou nas conferências e ficou como rascunho. Abra o Post do dia para ver o motivo.")
+        return None
+    if not pela_api and wpp.tela_ocupada():  # A API não abre janela nenhuma; o robô abriria o Chrome por cima do jogo
+        print_log("Post do LinkedIn: um jogo ou vídeo em tela cheia está na frente. O robô espera para não abrir o Chrome por cima; tento na próxima verificação.")
         return None
     cand_db.meta_salvar(f"post_tentado:{dia}", cand_db.agora())
     urn = _pela_api(post, dia) if pela_api else _pelo_navegador(post, dia)

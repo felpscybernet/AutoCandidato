@@ -281,6 +281,15 @@ def so_encerra_a_conversa(texto):
         return False
     return not re.sub(r"[\W_]+", "", _ENCERRAMENTO.sub(" ", limpo))  # Sobrou só pontuação, espaço ou emoji
 
+def _entrevista_que_ja_passou(mensagem, idade=None):
+    """O dia e a hora da entrevista escritos no convite, se já passaram (o app viu o convite tarde), ou None. Em 11/12/2026 o convite da
+    manhã era para as 14h, e o app só o viu às 16:34: a resposta 'vou confirmar e já retorno' não pode sair sozinha."""
+    import modules.entrevistas as entrevistas  # Import local, como os outros do robô
+    agora = datetime.now()
+    dia, hora = entrevistas.sugerir_data(mensagem, agora - idade if idade else agora)  # 'amanhã' e 'quinta' contam do dia da mensagem
+    quando = datetime.combine(dia, hora) if dia and hora else None
+    return quando if quando and quando < agora else None
+
 def decidir(analise, canal, fatos, cfg, sozinhas_na_conversa, sozinhas_hoje, idade=None, mensagem=""):
     """(situação, motivo) de uma resposta nova: SEM_RESPOSTA (a mensagem é sua ou automática), ENVIANDO (sai sozinha) ou ESPERANDO."""
     if analise["quem_escreveu"] == CANDIDATO:
@@ -308,6 +317,9 @@ def decidir(analise, canal, fatos, cfg, sozinhas_na_conversa, sozinhas_hoje, ida
         return ESPERANDO, f"limite de {limite} respostas sozinho por dia"
     if any(h in analise["resposta"] for h in horarios_para_propor(cfg)):
         return ESPERANDO, "a resposta oferece horários da sua agenda: confira antes de enviar"
+    passou = _entrevista_que_ja_passou(mensagem, idade) if categoria == ENTREVISTA else None
+    if passou:
+        return ESPERANDO, f"o convite era para {passou:%d/%m às %H:%M}, e esse horário já passou: responda você (peça outro horário, se ainda quiser a vaga)"
     if idade is not None and idade > timedelta(hours=HORAS_PARA_SAIR_SOZINHA):
         return ESPERANDO, f"a mensagem chegou há mais de {HORAS_PARA_SAIR_SOZINHA} horas (o app estava fechado?): confira antes de responder"
     return ENVIANDO, ""

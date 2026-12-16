@@ -4,7 +4,7 @@ import sys
 import tempfile
 import time
 import tkinter as tk
-from tkinter import StringVar, BooleanVar, Text, Entry, filedialog, messagebox
+from tkinter import StringVar, BooleanVar, Text, Entry, filedialog, messagebox, simpledialog
 
 # Os arquivos de dados (config.json, profiles.json, candidaturas.db...) ficam ao lado do script/executável,
 # independentemente da pasta de onde o programa foi iniciado.
@@ -42,9 +42,13 @@ if "--limpar-ao-desinstalar" in sys.argv:  # O desinstalador chama o .exe assim:
 if "--conferir-pacotes" in sys.argv:  # O gerador do instalador confere o executável assim, antes de montar o instalador
     from modules import diagnostico
     sys.exit(diagnostico.conferir_pacotes(sys.argv[sys.argv.index("--conferir-pacotes") + 1]))
+if __name__ == "__main__" and not MODO_DEMO:  # Antes das bibliotecas grandes: se uma delas não abrir, a conferência abre o app de novo
+    from modules import guardiao
+    guardiao.marcar_pedido_de_abertura(BASE_DIR, sys.argv)
 
 import customtkinter as ctk
 
+import modules.apagar_dados as apagar_dados
 import modules.automacoes as automacoes
 import modules.atalho_global as atalho_global
 import modules.bandeja as bandeja
@@ -82,7 +86,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.25"
+APP_VERSAO = "5.0.41"
 
 # (chave, texto no menu, título da página)
 PAGINAS = [
@@ -606,6 +610,32 @@ def criar_aba_backups(aba):
             relatorios.exportar_tudo(caminho)
             tema.mostrar_toast(aba.winfo_toplevel(), "📦 Dados exportados", f"{os.path.basename(caminho)}: banco, registro dos envios e modelos, sem senhas.", tipo="sucesso")
 
+    def apagar_meus_dados():
+        """Privacidade: gera o .zip, pede para digitar APAGAR, apaga só os dados (nunca o código) e fecha o app."""
+        root = aba.winfo_toplevel()
+        if not messagebox.askyesno("Apagar meus dados", "Isto apaga do computador tudo o que o app guardou de você: candidaturas, configurações, perfis, "
+                                   "modelos, currículos copiados, o login do WhatsApp e do LinkedIn no app, logs e as senhas e chaves do app no "
+                                   "Gerenciador de Credenciais. O programa em si não é apagado.\n\nPrimeiro o app gera uma cópia dos seus dados "
+                                   "(.zip) para você guardar. Continuar?", parent=root):
+            return
+        caminho = filedialog.asksaveasfilename(parent=root, title="Onde guardar a cópia dos seus dados", defaultextension=".zip",
+                                               filetypes=[("Arquivo zip", "*.zip")], initialfile=f"AutoCandidato_dados_{time.strftime('%Y-%m-%d')}.zip")
+        if not caminho:
+            return
+        try:
+            apagar_dados.gerar_copia_antes(caminho)
+        except Exception as e:  # Sem a cópia, nada é apagado
+            messagebox.showerror("Apagar meus dados", f"Não deu para gerar a cópia, então nada foi apagado:\n{e}", parent=root)
+            return
+        messagebox.showinfo("Cópia dos seus dados", f"A cópia ficou em:\n{caminho}\n\nGuarde esse arquivo: depois de apagar, não há como voltar.", parent=root)
+        if not apagar_dados.confirmou(simpledialog.askstring("Apagar meus dados", f"Para apagar de vez, digite {apagar_dados.PALAVRA_DE_CONFIRMACAO}:", parent=root)):
+            messagebox.showinfo("Apagar meus dados", "Nada foi apagado.", parent=root)
+            return
+        resultado = apagar_dados.apagar()
+        messagebox.showinfo("Dados apagados", f"{resultado['apagados']} item(ns) apagado(s) e {resultado['credenciais']} senha(s) tirada(s) do "
+                                              "Gerenciador de Credenciais. O app vai fechar agora.", parent=root)
+        _encerrar(root)
+
     def importar_tudo():
         caminho = filedialog.askopenfilename(filetypes=[("Arquivo zip", "*.zip")])
         if not caminho:
@@ -655,6 +685,8 @@ def criar_aba_backups(aba):
                   command=restaurar).pack(side="left", padx=8)
     ctk.CTkButton(botoes, text="Atualizar lista", width=110, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
                   command=recarregar).pack(side="right")
+    ctk.CTkButton(botoes, text="🗑 Apagar meus dados", width=170, fg_color="transparent", border_width=1, text_color=("#b91c1c", "#f87171"),
+                  command=apagar_meus_dados).pack(side="right", padx=8)
     recarregar()
 
 def mostrar_verificacao_do_sistema(master):

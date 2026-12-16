@@ -615,6 +615,13 @@ if (parametros.get("cenario") === "vaga_whatsapp") {
     texto: "BSB 29.10.26\nVendedor Externo\n\nR$ 1.621,00 (+ Comissão)\nNovo Gama - GO\nEmpresa: Vero Internet\n\n" +
            "Interessados devem enviar o currículo e o cargo desejado pelo WhatsApp no número\n(61) 90000-4333" }), 2500);
 }
+// Cenário da página parada (11/12/2026): o que chegou enquanto a página estava parada só aparece quando ela carrega de novo
+if (parametros.get("cenario") === "parada") {
+  const carga = Number(sessionStorage.getItem("carga") || 0) + 1;
+  sessionStorage.setItem("carga", String(carga));
+  if (carga > 1) setTimeout(() => adicionarMensagem("Rainha", { id: "DEPOIS", meta: meta(new Date(), "Rainha"),
+    texto: "Vaga de Auxiliar de Almoxarifado. Interessados enviar o currículo para almox@exemplo.com.br" }), 500);
+}
 // O WhatsApp Web desconecta no meio do monitoramento (ou mostra que a conta foi banida)
 if (parametros.get("cenario") === "desconectar") setTimeout(() => desconectar(""), 3000);
 if (parametros.get("cenario") === "banida") {

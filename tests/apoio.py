@@ -119,6 +119,7 @@ class AmbienteDeTeste:
                          mock.patch.object(claude, "_criar_cliente", side_effect=AssertionError("chamada real à API do Claude")),
                          mock.patch.object(profile_mgr, "keyring", None),
                          mock.patch.object(config_mgr, "CONFIG_FILE", temporario("config.json")),
+                         mock.patch.object(cand_db, "PASTA_BACKUPS_EXTRA", temporario("backups_outro_disco")),  # Nunca a pasta AppData de verdade
                          mock.patch.object(profile_mgr, "PROFILES_FILE", temporario("profiles.json")),
                          mock.patch.object(email_mgr, "EMAIL_TEMPLATES_FILE", temporario("email_templates.json")),
                          mock.patch.object(email_mgr, "BLOCKED_EMAILS_FILE", temporario("blocked_emails.json")),
@@ -132,6 +133,7 @@ class AmbienteDeTeste:
                          mock.patch.object(wpp, "_monitor_atual", None),
                          mock.patch.object(wpp, "_quedas", []),  # Cada teste começa sem paradas do WhatsApp por erro
                          mock.patch.object(wpp, "_estado_da_tela", return_value=None),  # Nada em tela cheia (seja o que for que está na sua tela)
+                         mock.patch.object(wpp, "_janela_da_frente_cobre_a_tela", return_value=False),  # Nem a janela da frente
                          mock.patch.object(wpp, "_fechar_chrome_esquecido", return_value=False),  # Nunca procura nem fecha Chrome de verdade
                          mock.patch.object(manutencao, "_encerrar", side_effect=AssertionError("fechar processo de verdade nos testes")),
                          mock.patch.dict(wpp._refs, clear=True),
