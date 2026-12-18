@@ -278,6 +278,8 @@ def _motivo_para_ficar_de_fora(vaga, cfg):
         return "vencida"
     if condicoes_vaga.anuncio_abaixo_do_minimo(vaga.get("texto"), cfg.get("salario_minimo")):
         return "salário abaixo do mínimo"
+    if condicoes_vaga.contrato_nao_aceito(f"{vaga.get('cargo')} {vaga.get('texto')}", cfg.get("contratos_fora")):
+        return "contrato que você não quer"
     if not _na_regiao(vaga, cfg):
         return "fora da região"
     if not vagas.filtro_palavras(vaga.get("texto") or "")[0] or filtro_golpe.sinais_de_golpe(vaga.get("texto")):

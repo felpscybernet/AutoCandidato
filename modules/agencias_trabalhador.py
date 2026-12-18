@@ -134,7 +134,7 @@ def tarefa_da_noticia(noticia, cfg=None, momento=None):
     if noticia["data"] and momento - noticia["data"] > timedelta(days=DIAS_DA_NOTICIA):
         return None
     lista = ocupacoes(noticia["html"])
-    servem = sorted((o for o in lista if combina(o[0], cfg) and not condicoes_vaga.salario_abaixo_do_minimo(o[2], cfg.get("salario_minimo"))),
+    servem = sorted((o for o in lista if combina(o[0], cfg) and not condicoes_vaga.contrato_nao_aceito(o[0], cfg.get("contratos_fora")) and not condicoes_vaga.salario_abaixo_do_minimo(o[2], cfg.get("salario_minimo"))),
                     key=lambda o: -o[1])
     if lista and not servem:
         return None  # A tabela veio, mas nada é para você

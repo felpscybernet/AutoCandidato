@@ -138,6 +138,7 @@ DEFAULT_CONFIG = {
     "nota_minima_fontes": 40,                # Nos sites quem se inscreve é você: só entram na tabela as que valem o seu tempo
     "fontes_idade_max_dias": 30,
     "fontes_palavras_fora": "sênior, senior, sr, pleno, pl, coordenador, coordenadora, gerente, supervisor, supervisora, diretor, diretora, especialista",
+    "contratos_fora": "",                    # Tipos de contrato que você não quer, separados por vírgula (ex.: estágio, aprendiz); vazio = todos entram
     "salario_minimo": "",                    # Vaga que diz um salário menor que isto fica de fora (vazio = desligado)
     "aviso_imediato_prioridade": 100,        # Vaga dos seus tipos com prioridade a partir daqui vai para o celular na hora (0 desliga)
     "tipos_de_vaga": "",                     # TI, Administrativo, Atendimento, Operacional: vazio = todos
@@ -343,6 +344,7 @@ SECOES_CONFIG = [
         ("nota_minima_fontes", "Nota mínima para a vaga entrar na tabela", "int", None),
         ("fontes_idade_max_dias", "Ignorar vagas publicadas há mais de (dias)", "int", None),
         ("fontes_palavras_fora", "Ignorar vagas com estas palavras no título (separadas por vírgula)", "texto", None),
+        ("contratos_fora", "Contratos que você NÃO quer, separados por vírgula (ex.: estágio, aprendiz, temporário, PJ): vaga que cita um deles fica de fora", "texto", None),
         ("salario_minimo", "Salário mínimo que você aceita (ex.: 2500): vaga que diz um salário menor fica de fora; anúncio sem salário entra normal", "texto", None),
         ("aviso_imediato_prioridade", "Vaga dos seus tipos com prioridade a partir de (0 a 100) vai para o celular na hora, no máximo 5 por dia (0 desliga)", "int", None),
         ("tipos_de_vaga", "Tipos de vaga que você procura (TI, Administrativo, Atendimento, Operacional; vazio = todos): vale para os "

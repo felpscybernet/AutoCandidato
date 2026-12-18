@@ -58,6 +58,15 @@ def salario_abaixo_do_minimo(salario, minimo):
     teto, piso = valor_do_salario(salario), valor_do_salario(minimo)
     return bool(teto and piso and teto < piso)
 
+def contrato_nao_aceito(texto, fora):
+    """O anúncio fala de um contrato que você não quer (Configurações > Vagas, ex.: 'estágio, aprendiz')? Devolve o nome ('Estágio') ou ''.
+    shortcut: procura no texto todo, então 'oferecemos oportunidade de estágio' também barra; quem se importa tira o tipo da lista."""
+    quer_fora = [remover_acentos(n).strip().lower() for n in re.split(r"[,;\n]", fora or "") if n.strip()]
+    if not quer_fora:
+        return ""
+    base = remover_acentos(texto or "").lower()
+    return next((nome for nome, padrao in _CONTRATOS if any(q in remover_acentos(nome).lower() for q in quer_fora) and re.search(padrao, base)), "")
+
 def anuncio_abaixo_do_minimo(texto, minimo):
     """O anúncio diz um salário menor que o seu mínimo (Configurações > Vagas)? Anúncio sem salário entra normal."""
     return bool(minimo) and salario_abaixo_do_minimo(extrair(texto)["salario"], minimo)

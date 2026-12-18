@@ -432,6 +432,9 @@ def filtro_palavras(texto):
     proibida = next((p for p in lista("palavras_chave_proibidas") if contem_palavra(texto, p)), None)
     if proibida:
         return False, f"Contém a palavra proibida '{proibida}'."
+    contrato = condicoes_vaga.contrato_nao_aceito(texto, cfg.get("contratos_fora"))
+    if contrato:
+        return False, f"Contrato que você não quer: {contrato}."
     if condicoes_vaga.anuncio_abaixo_do_minimo(texto, cfg.get("salario_minimo")):
         return False, f"Salário abaixo do mínimo que você aceita (R$ {cfg.get('salario_minimo')})."
     return True, ""
@@ -1574,12 +1577,13 @@ def vagas_pendentes():
     quase todas as pendentes eram de loja, restaurante, limpeza e frentista, e você procura TI)."""
     pendentes, destinos = [], set()
     cfg = config_mgr.get_config()
-    tipos, salario_minimo = categorias.procurados(cfg), cfg.get("salario_minimo")
+    tipos, salario_minimo, contratos_fora = categorias.procurados(cfg), cfg.get("salario_minimo"), cfg.get("contratos_fora")
     for vaga in cand_db.listar_vagas_recebidas(limite=1000):
         destino = vaga["email"] or (cand_db.PREFIXO_WHATSAPP + vaga["whatsapp"] if vaga["whatsapp"] else "")
         if (vaga["decisao"] not in DECISOES_PENDENTES or not destino or destino in destinos or (tipos and vaga["categoria"] not in tipos)
                 or (vaga["email"] and email_mgr.esta_bloqueado(vaga["email"])) or any(conferir_contato(vaga, destino))
-                or condicoes_vaga.anuncio_abaixo_do_minimo(vaga["texto"], salario_minimo)):
+                or condicoes_vaga.anuncio_abaixo_do_minimo(vaga["texto"], salario_minimo)
+                or condicoes_vaga.contrato_nao_aceito(vaga["texto"], contratos_fora)):
             continue
         destinos.add(destino)
         pendentes.append(vaga)
