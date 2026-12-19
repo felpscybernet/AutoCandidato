@@ -196,12 +196,16 @@ def _copiar(root, texto, titulo, detalhe, avisar=None):
     else:
         tema.mostrar_toast(root, titulo, detalhe, tipo="sucesso")
 
+def abrir_treino_tecnico(root, tecnologia=None):
+    import modules.treino_tecnico_gui as treino_tecnico_gui  # Import local: só esta janela usa
+    return treino_tecnico_gui.abrir(root, tecnologia)
+
 def abrir_radar(root):
     import modules.radar_gui as radar_gui  # Import local: só esta janela usa
     return radar_gui.abrir(root)
 
 def abrir(root):
-    dialogo = tema.criar_dialogo(root, "Minha busca", 980, 620)
+    dialogo = tema.criar_dialogo(root, "Minha busca", 1200, 620)
     caixa = ctk.CTkTextbox(dialogo, wrap="word", font=tema.fonte(13))
     caixa.insert("1.0", resumo())
     caixa.configure(state="disabled")
@@ -222,6 +226,8 @@ def abrir(root):
                   command=lambda: copiar_raio_x(root)).pack(side="left", padx=(8, 0))
     ctk.CTkButton(barra, text="🧭 Radar de tecnologias", width=190, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
                   command=lambda: abrir_radar(root)).pack(side="left", padx=(8, 0))
+    ctk.CTkButton(barra, text="🧠 Treino técnico de TI", width=190, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
+                  command=lambda: abrir_treino_tecnico(root)).pack(side="left", padx=(8, 0))
     periodo = ctk.CTkSegmentedButton(barra, values=["Semana", "Mês"])
     periodo.set("Semana")
     ctk.CTkButton(barra, text="🖼 Imagem do meu resultado", width=200, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),

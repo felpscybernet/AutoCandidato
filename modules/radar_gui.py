@@ -10,6 +10,7 @@ import modules.artigo_ti as artigo_ti
 import modules.curriculo_ia as curriculo_ia
 import modules.email_manager as email_mgr
 import modules.radar_ti as radar_ti
+import modules.treino_tecnico_gui as treino_tecnico_gui
 import modules.ui_tema as tema
 
 
@@ -58,6 +59,7 @@ def abrir(root):
         threading.Thread(target=trabalhar, daemon=True).start()
 
     ctk.CTkButton(barra, text="📚 Trilha de estudo", width=150, command=trilha).pack(side="left", padx=(8, 0))
+    ctk.CTkButton(barra, text="🧠 Treinar esta tecnologia", width=180, command=lambda: treino_tecnico_gui.abrir(root, escolha.get())).pack(side="left", padx=(8, 0))
     ctk.CTkButton(barra, text="✍ Escrever artigo para o blog", width=210, command=artigo).pack(side="left", padx=(8, 0))
     ctk.CTkButton(barra, text="Fechar", width=90, command=dialogo.destroy).pack(side="right")
     dialogo.bind("<Escape>", lambda e: dialogo.destroy())
