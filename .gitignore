@@ -70,3 +70,7 @@ pacotes_entrevista/
 guardiao.json
 guardiao.json.tmp
 atualizacao.json
+
+# Intermediários do app Android (a chave de assinatura fica fora do projeto)
+android/_obj/
+*.jks

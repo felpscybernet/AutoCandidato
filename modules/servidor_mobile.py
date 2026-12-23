@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import os
 import re
 import secrets
 import socket
@@ -25,6 +26,7 @@ from .utils import linha_unica, print_log
 import modules.candidaturas as cand_db
 import modules.config_manager as config_mgr
 
+APK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "android", "AutoCandidato.apk")
 PORTA = 8765  # Se estiver ocupada, a página tenta as 5 seguintes
 CHAVE_CODIGO, CHAVE_SESSOES, MAX_SESSOES = "celular_codigo", "celular_sessoes", 10
 TENTATIVAS, MINUTOS_TRAVADO = 5, 15
@@ -235,8 +237,9 @@ button{background:#2563eb;color:#fff;border:0;font-weight:600}button:disabled{op
 <input id="foto" type="file" accept="image/*"><button id="botao_mandar">Mandar para o PC</button></div>
 <div id="painel"%VAGA%><h2 style="font-size:16px;margin:16px 0 4px">⚙️ Controle do app</h2><div id="estado" style="white-space:pre-wrap">...</div>
 <button id="botao_parar" style="background:#b91c1c">⛔ Parar tudo por 12 horas</button><button id="botao_retomar" style="background:#15803d">▶️ Retomar tudo</button></div>
-<div id="saida"></div></div><script>
+<div id="saida"></div><p id="baixar_app" style="font-size:13px;margin-top:16px"><a href="/AutoCandidato.apk">📥 Baixar o app Android</a> (um ícone só para esta página)</p></div><script>
 const saida = document.getElementById("saida");
+if (navigator.userAgent.indexOf("AutoCandidatoApp") >= 0) { document.getElementById("baixar_app").hidden = true; }
 async function chamar(caminho, corpo) {
   const resposta = await fetch(caminho, {method: "POST", headers: {"Content-Type": "application/json", "X-AutoCandidato": "1"},
                                          body: JSON.stringify(corpo), credentials: "same-origin"});
@@ -303,7 +306,10 @@ class _Pedido(BaseHTTPRequestHandler):
         return _da_rede_de_casa(self.client_address[0])
 
     def _responder(self, status, corpo, tipo="application/json; charset=utf-8", cookie=None):
-        dados = corpo.encode("utf-8") if isinstance(corpo, str) else json.dumps(corpo, ensure_ascii=False).encode("utf-8")
+        if isinstance(corpo, bytes):
+            dados = corpo
+        else:
+            dados = corpo.encode("utf-8") if isinstance(corpo, str) else json.dumps(corpo, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(dados)))
@@ -340,6 +346,12 @@ class _Pedido(BaseHTTPRequestHandler):
             return self._responder(200, MANIFESTO, tipo="application/manifest+json; charset=utf-8")
         if self.path.split("?")[0] == "/icone.svg":
             return self._responder(200, ICONE, tipo="image/svg+xml")
+        if self.path.split("?")[0] == "/AutoCandidato.apk":  # O app Android: o celular baixa direto do PC, sem loja
+            try:
+                with open(APK, "rb") as f:
+                    return self._responder(200, f.read(), tipo="application/vnd.android.package-archive")
+            except OSError:
+                return self._responder(404, {"erro": "o app Android não veio nesta instalação"})
         if self.path.split("?")[0] != "/":
             return self._responder(404, {"erro": "não existe"})
         dentro = _sessao_valida(self.headers.get("Cookie"))

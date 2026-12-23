@@ -12,6 +12,8 @@ dados = (collect_data_files('customtkinter')  # Temas e ícones do CustomTkinter
          # Os scripts do Selenium (getAttribute.js, isDisplayed.js) e o Selenium Manager, que baixa o driver do Chrome: só o do Windows
          + [(origem, destino) for origem, destino in collect_data_files('selenium')
             if not any(parte in destino.replace('\\', '/') for parte in ('/linux', '/macos'))]
+         + ([(os.path.join(SPECPATH, 'android', 'AutoCandidato.apk'), 'android')]  # O app Android que a página do celular entrega
+            if os.path.exists(os.path.join(SPECPATH, 'android', 'AutoCandidato.apk')) else [])
          + copy_metadata('keyring'))  # O keyring acha o cofre do Windows pelos metadados do pacote
 
 a = Analysis(

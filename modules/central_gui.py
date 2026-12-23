@@ -196,17 +196,22 @@ def abrir_pagina_do_celular(root):
     endereco.pack(fill="x", padx=16, pady=(4, 2))
     situacao = ctk.CTkLabel(dialogo, text="", wraplength=480, justify="left", anchor="w", text_color=tema.cor_par("texto_secundario"))
     situacao.pack(fill="x", padx=16, pady=(0, 8))
+    app_android = ctk.CTkLabel(dialogo, text="", wraplength=480, justify="left", anchor="w")
+    app_android.pack(fill="x", padx=16, pady=(0, 8))
     botoes = ctk.CTkFrame(dialogo, fg_color="transparent")
     botoes.pack(side="bottom", fill="x", padx=16, pady=14)
 
     def mostrar():
         if servidor_mobile.ligada():
             endereco.configure(text=f"{servidor_mobile.endereco()}\nCódigo: {servidor_mobile.codigo()}")
+            app_android.configure(text=f"📱 App Android: no navegador do celular abra {servidor_mobile.endereco()}/AutoCandidato.apk, baixe e instale "
+                                       "(o Android pede para permitir instalar de fora da loja: a decisão é sua). Depois abra o app e digite o endereço acima.")
             situacao.configure(text="Ligada. Se o Windows perguntar se o Python pode usar a rede, a decisão é sua: sem permitir, o celular "
                                     "não consegue abrir a página. Só aparelhos da rede de casa são atendidos.")
             alternar.configure(text="Desligar")
         else:
             endereco.configure(text="Desligada")
+            app_android.configure(text="")
             situacao.configure(text="Clique em Ligar para ver o endereço e o código.")
             alternar.configure(text="Ligar")
 
