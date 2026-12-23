@@ -196,6 +196,10 @@ def _copiar(root, texto, titulo, detalhe, avisar=None):
     else:
         tema.mostrar_toast(root, titulo, detalhe, tipo="sucesso")
 
+def abrir_trilha_de_carreira(root):
+    import modules.trilha_carreira_gui as trilha_carreira_gui  # Import local: só esta janela usa
+    return trilha_carreira_gui.abrir(root)
+
 def abrir_treino_tecnico(root, tecnologia=None):
     import modules.treino_tecnico_gui as treino_tecnico_gui  # Import local: só esta janela usa
     return treino_tecnico_gui.abrir(root, tecnologia)
@@ -228,6 +232,10 @@ def abrir(root):
                   command=lambda: abrir_radar(root)).pack(side="left", padx=(8, 0))
     ctk.CTkButton(barra, text="🧠 Treino técnico de TI", width=190, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
                   command=lambda: abrir_treino_tecnico(root)).pack(side="left", padx=(8, 0))
+    barra_ti = ctk.CTkFrame(dialogo, fg_color="transparent")
+    barra_ti.pack(fill="x", padx=16, pady=(0, 12))
+    ctk.CTkButton(barra_ti, text="🎓 Trilha de carreira em TI", width=210, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
+                  command=lambda: abrir_trilha_de_carreira(root)).pack(side="left")
     periodo = ctk.CTkSegmentedButton(barra, values=["Semana", "Mês"])
     periodo.set("Semana")
     ctk.CTkButton(barra, text="🖼 Imagem do meu resultado", width=200, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),

@@ -239,6 +239,8 @@ modules/
 ├── radar_ti.py             # Radar de tecnologias: o que as vagas de TI pedem e o que o currículo não cita
 ├── radar_gui.py            # Janela do radar: trilha de estudo e rascunho de artigo
 ├── comando_por_email.py    # Parar e retomar tudo por e-mail, com segredo
+├── trilha_carreira.py      # Trilha de carreira em TI: degraus, certificações e projetos para marcar
+├── trilha_carreira_gui.py  # Janela da trilha, com o Radar e o atalho de estudo
 ├── pausa_geral.py          # Pausa geral: /parar e /retomar pelo Telegram
 ├── treino_tecnico.py       # Cartões de TI com repetição espaçada
 ├── treino_tecnico_gui.py   # Janela do treino técnico
@@ -360,7 +362,7 @@ modules/
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
 ├── versao_nova.py           # Versão nova no programa instalado: o aviso e o Atualizar agora (baixa, confere o SHA-256, instala e reabre)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 2096 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 2105 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 android/                    # App Android (WebView, sem Gradle): compilar.sh gera o AutoCandidato.apk que a página do celular entrega
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar
