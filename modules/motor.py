@@ -37,7 +37,10 @@ def linhas(agora=None):
         pausa = seguranca.pausa_ativa(agora)
     except Exception:  # O banco ocupado não derruba o menu
         pausa = None
-    if pausa:
+    import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
+    if pausa_geral.ativa():
+        resultado.insert(0, "⛔ " + pausa_geral.motivo())
+    elif pausa:
         resultado.append(f"Envios do WhatsApp pausados até {pausa['pausa_ate']:%d/%m %H:%M}")
     if automacoes.em_execucao():
         resultado.append("Gmail e sites: verificando agora")

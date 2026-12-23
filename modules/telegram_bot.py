@@ -44,7 +44,8 @@ AJUDA = ("🤖 AutoCandidato no celular\n\n"
          "✏️ Editar e responda à mensagem que eu mandar.\n\n"
          "/fila: o que está esperando você\n/hoje: os números de hoje\n/estado: o que o app está fazendo agora\n"
          "/pausar 3: pausa os envios pelo WhatsApp por 3 horas (sem número: o "
-         "padrão das configurações)\n/retomar: volta a enviar\n\nO PC precisa estar ligado com o app aberto.")
+         "padrão das configurações)\n/parar 6: PARA TUDO por 6 horas (sem número: 12): nada de e-mail, WhatsApp, robô, post, Gmail e sites\n"
+         "/retomar: volta a enviar e desliga a pausa geral\n\nO PC precisa estar ligado com o app aberto.")
 
 EM_SEGUNDO_PLANO = True  # Os avisos com botões não seguram quem chamou (a thread do WhatsApp, do robô); os testes desligam
 _trava = threading.RLock()
@@ -386,10 +387,16 @@ def _comando(texto, cred):
         horas = int(partes[1]) if len(partes) > 1 and partes[1].isdigit() and 0 < int(partes[1]) <= 72 else None
         ate = seguranca.pausar("pausado por você pelo Telegram", tipo=seguranca.TIPO_SUA, horas=horas)
         _mandar_texto(token, chat_id, f"⛔ Envios pelo WhatsApp pausados até {ate:%d/%m às %H:%M}. Para voltar antes: /retomar")
+    elif comando == "/parar":
+        import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
+        horas = int(partes[1]) if len(partes) > 1 and partes[1].isdigit() and 0 < int(partes[1]) <= pausa_geral.HORAS_MAXIMAS else pausa_geral.HORAS_PADRAO
+        fim = pausa_geral.parar(horas)
+        _mandar_texto(token, chat_id, f"⛔ PAUSA GERAL até {fim:%d/%m às %H:%M}. O app não manda e-mail nem WhatsApp, o robô não responde sozinho e o Gmail e os sites "
+                                      "não são verificados. Para voltar antes: /retomar")
     elif comando == "/retomar":
-        import modules.vagas_whatsapp as vagas  # Import local: carrega o WhatsApp só quando precisa
-        voltaram = vagas.retomar_envios()
-        _mandar_texto(token, chat_id, "▶️ Envios pelo WhatsApp retomados" + (f": {voltaram} vaga(s) voltaram para a agenda." if voltaram else "."))
+        import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
+        voltaram = pausa_geral.retomar()
+        _mandar_texto(token, chat_id, "▶️ Tudo retomado (pausa geral desligada)" + (f": {voltaram} vaga(s) do WhatsApp voltaram para a agenda." if voltaram else "."))
     else:
         _mandar_texto(token, chat_id, AJUDA)
     _atualizar_tela()

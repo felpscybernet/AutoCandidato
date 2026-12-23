@@ -95,10 +95,11 @@ def _pelo_navegador(post, dia):
 
 def publicar_o_do_dia(momento=None):
     """Roda nas verificações periódicas. Retorna o id do post publicado, ou None. Uma tentativa por dia: um erro de rede pode ter publicado mesmo assim, e post repetido é pior que post nenhum."""
+    import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
     momento = momento or datetime.now()
     cfg = config_mgr.get_config()
     post = post_linkedin.rascunho_de_hoje(momento)
-    if not (ligado(cfg) and post and hora(cfg) <= momento.hour < HORA_LIMITE):
+    if pausa_geral.ativa(momento) or not (ligado(cfg) and post and hora(cfg) <= momento.hour < HORA_LIMITE):
         return None
     dia = post["dia"]
     if cand_db.meta_obter(f"post_copiado:{dia}") or cand_db.meta_obter(f"post_tentado:{dia}"):

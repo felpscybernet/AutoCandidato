@@ -356,7 +356,7 @@ class TestVagasEComandos(BaseDoTelegram):
         self.rodada()
         self.assertIsNone(seguranca.pausa_ativa())
         textos = [m["text"] for m in self.falso.mandadas]
-        self.assertTrue(any(t.startswith("▶️ Envios pelo WhatsApp retomados") for t in textos))
+        self.assertTrue(any(t.startswith("▶️ Tudo retomado") for t in textos))
         self.assertTrue(any(t.startswith("📋 Esperando você: 0 resposta(s) do robô e 1 vaga(s) duvidosa(s)") for t in textos))
         self.assertTrue(any(t.startswith("🟡 Vaga duvidosa") for t in textos))  # O /fila manda de novo, com os botões
         self.assertEqual(textos[-1], telegram.AJUDA)

@@ -111,6 +111,9 @@ def _cabecalhos_resposta(c):
 def enviar_followup(c, smtp=None, dados_perfil=None):
     """Envia o follow-up de uma candidatura. Retorna (sucesso, detalhe). `c` é a candidatura como estava na lista: se outro follow-up saiu
     depois que a lista foi montada (ou está saindo agora), este não sai."""
+    import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
+    if pausa_geral.ativa():
+        return False, pausa_geral.motivo()
     with _trava_envio:
         if c["id"] in _enviando:
             return False, "esse follow-up já está sendo enviado"

@@ -77,6 +77,10 @@ class _Adiado(Exception):
     """A tarefa fica para depois (modo bateria)."""
 
 def _executar(manual):
+    import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
+    if pausa_geral.ativa():
+        print_log(f"{pausa_geral.motivo()}: a verificação do Gmail e dos sites ficou para depois.")
+        return
     if not _lock.acquire(blocking=False):
         return
     minutos = max(5, int(config_mgr.get_config().get("intervalo_verificacao_inbox_min", 30) or 30))

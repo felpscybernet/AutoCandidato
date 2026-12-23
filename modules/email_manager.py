@@ -299,6 +299,9 @@ def enviar_email_core(email_destino, assunto, corpo, modelo_usado_log, dados_per
     """Envia o currículo e registra a candidatura no funil. Retorna (sucesso, detalhe). O envio fica gravado como 'em andamento' (com o
     Message-ID) até a candidatura estar registrada: se o app cair no meio, ele confere na pasta Enviados antes de mandar de novo."""
     import modules.envio_seguro as envio_seguro  # Import local: o envio seguro usa o banco
+    import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
+    if pausa_geral.ativa():
+        return False, pausa_geral.motivo() + ": o currículo não foi enviado"
     if modelo_incompleto(corpo):  # A última barreira: nenhum caminho manda o currículo com '...' no lugar do texto
         print_log(f"Envio para {email_destino} barrado: {MOTIVO_INCOMPLETO}.")
         return False, f"{MOTIVO_INCOMPLETO}: o currículo não foi enviado"

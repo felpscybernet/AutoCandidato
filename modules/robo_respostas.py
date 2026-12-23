@@ -453,6 +453,9 @@ def enviar(resposta_id, texto=None, sozinha=False, conferir=False, _reservada=Fa
     """Envia a resposta (o texto que você editou ou o da IA): por e-mail, na mesma conversa do recrutador, ou pela fila do WhatsApp.
     Retorna (ok, detalhe). Pelo WhatsApp, ok quer dizer que entrou na fila: o resultado chega depois. Com conferir (você aprovou de longe,
     pelo celular), o app confere antes, como faz quando responde sozinho, se você já respondeu pelo celular."""
+    import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
+    if sozinha and pausa_geral.ativa():  # Só barra o envio sozinho: o que você aprova com o dedo continua saindo
+        return False, pausa_geral.motivo()
     if not _reservada and not _reservar(resposta_id):
         return False, "Essa resposta já está sendo enviada."
     pela_fila = False
