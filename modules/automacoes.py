@@ -78,6 +78,11 @@ class _Adiado(Exception):
 
 def _executar(manual):
     import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
+    try:
+        import modules.comando_por_email as comando_por_email  # Import local: só quem escreveu o segredo usa
+        comando_por_email.conferir()  # Antes da pausa: assim o RETOMAR por e-mail também funciona
+    except Exception as erro:
+        print_log(f"Comando por e-mail: não deu para conferir ({erro.__class__.__name__}).")
     if pausa_geral.ativa():
         print_log(f"{pausa_geral.motivo()}: a verificação do Gmail e dos sites ficou para depois.")
         return

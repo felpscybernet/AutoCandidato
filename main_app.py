@@ -86,7 +86,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.45"
+APP_VERSAO = "5.0.46"
 
 # (chave, texto no menu, título da página)
 PAGINAS = [

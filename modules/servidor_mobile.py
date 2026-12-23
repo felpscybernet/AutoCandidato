@@ -23,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .utils import linha_unica, print_log
 import modules.candidaturas as cand_db
+import modules.config_manager as config_mgr
 
 PORTA = 8765  # Se estiver ocupada, a página tenta as 5 seguintes
 CHAVE_CODIGO, CHAVE_SESSOES, MAX_SESSOES = "celular_codigo", "celular_sessoes", 10
@@ -48,16 +49,23 @@ def ip_da_rede(destino=("192.168.0.1", 9)):
         return None
     return ip if _da_rede_de_casa(ip) and not ipaddress.ip_address(ip).is_loopback else None
 
+TAILSCALE = ipaddress.ip_network("100.64.0.0/10")  # A faixa que o Tailscale usa: só entra com a opção ligada
+
+def _tailscale_ligado():
+    return bool(config_mgr.get_config().get("celular_pela_internet_tailscale"))
+
 def _da_rede_de_casa(ip):
     try:
         endereco = ipaddress.ip_address(ip)
     except ValueError:
         return False
+    if endereco in TAILSCALE:
+        return _tailscale_ligado()
     return endereco.is_private and not endereco.is_link_local
 
 
 # --- Ligar e desligar ---
-def ligar(processar=None, ip=None, porta=PORTA):
+def ligar(processar=None, ip=None, porta=PORTA, controle=None):
     """Liga a página. Devolve (endereço, código). `processar(texto, imagem_b64, mime_type)` -> lista de resultados (nos testes, falso)."""
     with _trava:
         if _estado["servidor"] is not None:
@@ -65,10 +73,10 @@ def ligar(processar=None, ip=None, porta=PORTA):
         ip = ip or ip_da_rede()
         if not ip:
             raise OSError("o PC não está numa rede de casa (Wi-Fi ou cabo): a página do celular precisa da mesma rede")
-        servidor = _abrir_servidor(ip, porta)
+        servidor = _abrir_servidor("0.0.0.0" if _tailscale_ligado() else ip, porta)  # Com o Tailscale ligado, escuta em todas as placas (quem entra é filtrado por faixa)
         codigo, sessoes = _guardados()
         _estado.update(servidor=servidor, endereco=f"http://{ip}:{servidor.server_address[1]}", codigo=codigo, sessoes=sessoes, erros=0,
-                       travado_ate=0.0, envios=[], processar=processar or _processar_de_verdade)
+                       travado_ate=0.0, envios=[], processar=processar or _processar_de_verdade, controle=controle or _controle_de_verdade())
         _estado["thread"] = threading.Thread(target=servidor.serve_forever, name="pagina_do_celular", daemon=True)
         _estado["thread"].start()
     print_log(f"Página do celular ligada em {_estado['endereco']} (só na rede de casa, com o código que aparece no app).")
@@ -191,6 +199,12 @@ def ler_vaga(dados):
         raise ValueError("mande o texto ou a foto da vaga")
     return texto, imagem_b64, mime_type
 
+def _controle_de_verdade():
+    """O que o painel do celular faz de verdade: o estado do app e a pausa geral (nos testes, falso)."""
+    import modules.motor as motor  # Import local: o estado junta um pouco de cada parte do app
+    import modules.pausa_geral as pausa_geral
+    return {"estado": motor.linhas, "parar": pausa_geral.parar, "retomar": pausa_geral.retomar, "pausada": pausa_geral.ativa}
+
 def _processar_de_verdade(texto, imagem_b64, mime_type):
     import modules.vagas_whatsapp as vagas  # Import local: carrega as vagas só quando precisa
     return vagas.processar_mensagem(texto, origem=ORIGEM, message_id=f"celular:{secrets.token_hex(6)}", imagem_b64=imagem_b64,
@@ -207,7 +221,7 @@ def resumo(resultados):
 
 # --- A página ---
 PAGINA = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AutoCandidato</title><style>
+<title>AutoCandidato</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icone.svg"><meta name="theme-color" content="#2563eb"><style>
 body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#f4f5f7;color:#1d1f23}h1{font-size:20px;margin:0 0 12px}
 textarea,input,button{width:100%;box-sizing:border-box;font-size:16px;border-radius:10px;border:1px solid #c9ccd1;padding:12px;margin:6px 0}
 button{background:#2563eb;color:#fff;border:0;font-weight:600}button:disabled{opacity:.5}#saida{white-space:pre-wrap;margin-top:12px}
@@ -219,6 +233,8 @@ button{background:#2563eb;color:#fff;border:0;font-weight:600}button:disabled{op
 <div id="vaga"%VAGA%><p>Cole o texto da vaga ou escolha a foto do cartaz. A vaga segue as mesmas regras das vagas da Rainha.</p>
 <textarea id="texto" rows="7" placeholder="Texto da vaga (opcional se tiver foto)"></textarea>
 <input id="foto" type="file" accept="image/*"><button id="botao_mandar">Mandar para o PC</button></div>
+<div id="painel"%VAGA%><h2 style="font-size:16px;margin:16px 0 4px">⚙️ Controle do app</h2><div id="estado" style="white-space:pre-wrap">...</div>
+<button id="botao_parar" style="background:#b91c1c">⛔ Parar tudo por 12 horas</button><button id="botao_retomar" style="background:#15803d">▶️ Retomar tudo</button></div>
 <div id="saida"></div></div><script>
 const saida = document.getElementById("saida");
 async function chamar(caminho, corpo) {
@@ -238,6 +254,19 @@ function diminuir(arquivo) {  // A foto vai menor (até 1600 px), para chegar r�
     leitor.readAsDataURL(arquivo);
   });
 }
+async function atualizarEstado() {
+  const caixa = document.getElementById("estado");
+  if (!caixa) { return; }
+  try { const [status, dados] = await chamar("/estado", {}); caixa.textContent = status === 200 ? dados.linhas.join("\\n") : ""; } catch (e) { caixa.textContent = "Sem resposta do PC."; }
+}
+async function controlar(caminho, corpo) {
+  const [status, dados] = await chamar(caminho, corpo);
+  saida.textContent = status === 200 ? dados.mensagem : (dados.erro || "Não deu certo.");
+  atualizarEstado();
+}
+document.getElementById("botao_parar").onclick = () => controlar("/parar", {horas: 12});
+document.getElementById("botao_retomar").onclick = () => controlar("/retomar", {});
+if (!document.getElementById("painel").hidden) { atualizarEstado(); setInterval(atualizarEstado, 30000); }
 document.getElementById("botao_entrar").onclick = async () => {
   const [status, dados] = await chamar("/entrar", {codigo: document.getElementById("codigo").value});
   if (status === 200) { location.reload(); } else { saida.textContent = dados.erro || "Não deu para entrar."; }
@@ -254,6 +283,12 @@ document.getElementById("botao_mandar").onclick = async () => {
   botao.disabled = false;
 };
 </script></body></html>"""
+
+
+MANIFESTO = json.dumps({"name": "AutoCandidato", "short_name": "AutoCandidato", "start_url": "/", "display": "standalone", "background_color": "#f4f5f7",
+                        "theme_color": "#2563eb", "icons": [{"src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]})
+ICONE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#2563eb"/>'
+         '<text x="50" y="68" font-size="52" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#fff">AC</text></svg>')
 
 
 class _Pedido(BaseHTTPRequestHandler):
@@ -275,16 +310,36 @@ class _Pedido(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; "
-                                                    "connect-src 'self'; form-action 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; "
+                                                    "connect-src 'self'; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'")
         if cookie:
             self.send_header("Set-Cookie", f"{COOKIE}={cookie}; HttpOnly; SameSite=Strict; Path=/")
         self.end_headers()
         self.wfile.write(dados)
 
+    def _painel(self, caminho, dados):
+        """O controle do app pelo celular: o estado, parar tudo e retomar (a mesma pausa geral do /parar do Telegram)."""
+        controle = _estado["controle"]
+        try:
+            if caminho == "/estado":
+                return self._responder(200, {"linhas": [linha_unica(x) for x in controle["estado"]()] or ["App aberto."], "pausada": bool(controle["pausada"]())})
+            if caminho == "/parar":
+                horas = dados.get("horas") if isinstance(dados.get("horas"), int) and 0 < dados.get("horas") <= 72 else 12
+                fim = controle["parar"](horas)
+                return self._responder(200, {"ok": True, "mensagem": f"⛔ Tudo parado até {fim:%d/%m às %H:%M}."})
+            controle["retomar"]()
+            return self._responder(200, {"ok": True, "mensagem": "▶️ Tudo retomado."})
+        except Exception as e:  # Um erro aqui nunca derruba a página
+            print_log(f"Página do celular: o controle falhou ({e.__class__.__name__}).")
+            return self._responder(500, {"erro": "Não deu para fazer isso agora."})
+
     def do_GET(self):
         if not self._da_casa():
             return self._responder(403, {"erro": "só para a rede de casa"})
+        if self.path.split("?")[0] == "/manifest.json":  # Para "Adicionar à tela inicial": vira um ícone, como um aplicativo
+            return self._responder(200, MANIFESTO, tipo="application/manifest+json; charset=utf-8")
+        if self.path.split("?")[0] == "/icone.svg":
+            return self._responder(200, ICONE, tipo="image/svg+xml")
         if self.path.split("?")[0] != "/":
             return self._responder(404, {"erro": "não existe"})
         dentro = _sessao_valida(self.headers.get("Cookie"))
@@ -309,10 +364,12 @@ class _Pedido(BaseHTTPRequestHandler):
         if caminho == "/entrar":
             ok, motivo = _conferir_codigo(dados.get("codigo"))
             return self._responder(200, {"ok": True}, cookie=_nova_sessao()) if ok else self._responder(401, {"erro": motivo})
-        if caminho != "/vaga":
+        if caminho not in ("/vaga", "/estado", "/parar", "/retomar"):
             return self._responder(404, {"erro": "não existe"})
         if not _sessao_valida(self.headers.get("Cookie")):
             return self._responder(401, {"erro": "entre de novo com o código do app"})
+        if caminho != "/vaga":
+            return self._painel(caminho, dados)
         try:
             texto, imagem_b64, mime_type = ler_vaga(dados)
         except ValueError as e:

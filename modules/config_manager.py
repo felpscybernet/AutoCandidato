@@ -238,6 +238,8 @@ DEFAULT_CONFIG = {
     "injetor_teclado_ativo": True,           # Ctrl+Alt+Shift+D cola o próximo dado, Ctrl+Alt+Shift+R a resposta da pergunta copiada, no campo em que você clicou
     "injetor_em_sequencia": False,           # O Ctrl+Alt+Shift+D cola Nome, Tab, E-mail, Tab, Telefone de uma vez
     "reabrir_se_fechar_com_erro": True,      # O guardião (um processo pequeno, separado) abre o app de novo se ele fechar de repente
+    "comando_por_email_codigo": "",          # Segredo (6+ letras) do comando AUTOCANDIDATO PARAR/RETOMAR <segredo> por e-mail; vazio = desligado
+    "celular_pela_internet_tailscale": False,  # Deixa a página do celular responder também por uma rede privada Tailscale (de fora de casa)
     "celular_na_rede_ativo": False,          # Página do celular no Wi-Fi de casa (liga junto com o app); Ferramentas > Página do celular
     "migracoes_feitas": [],                  # Mudanças que valeram uma vez para o seu arquivo (não voltam a rodar)
 }
@@ -514,6 +516,8 @@ SECOES_CONFIG = [
         ("injetor_em_sequencia", "O Ctrl+Alt+Shift+D cola Nome, Tab, E-mail, Tab, Telefone de uma vez (confira: cada site tem uma ordem)", "bool", None),
         ("reabrir_se_fechar_com_erro", "Se o app fechar de repente (erro, falta de memória, outro programa), abrir de novo sozinho, no "
                                        "ícone ao lado do relógio (até 3 vezes por hora; vale ao abrir o app de novo)", "bool", None),
+        ("comando_por_email_codigo", "Parar tudo por e-mail: escreva um segredo (6+ letras) e mande para o seu e-mail um assunto 'AUTOCANDIDATO PARAR segredo 6' (ou 'AUTOCANDIDATO RETOMAR segredo'). Vazio = desligado", "texto", None),
+        ("celular_pela_internet_tailscale", "Página do celular também de fora de casa, pelo Tailscale (instale o Tailscale no PC e no celular; o código continua valendo)", "bool", None),
         ("celular_na_rede_ativo", "Página do celular no Wi-Fi de casa: ligar junto com o app (o endereço e o código ficam em Ferramentas > "
                                   "Página do celular; o Windows pode perguntar se o Python pode usar a rede)", "bool", None),
     ]),
