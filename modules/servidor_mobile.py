@@ -137,6 +137,18 @@ def endereco():
 def codigo():
     return _estado["codigo"]
 
+def link_de_pareamento():
+    """O que vai no QR Code: abre a página já com o código certo (só funciona na rede de casa). '' se estiver desligada."""
+    return f"{_estado['endereco']}/parear?c={_estado['codigo']}" if ligada() else ""
+
+def qr_png(texto, escala=6):
+    """Bytes de um PNG com o QR Code do texto."""
+    import io
+    import segno  # Import local: só a janela do celular usa
+    saida = io.BytesIO()
+    segno.make(texto, error="m").save(saida, kind="png", scale=escala, border=2)
+    return saida.getvalue()
+
 
 # --- As regras ---
 def _conferir_codigo(tentativa, agora=None):
@@ -237,9 +249,9 @@ button{background:#2563eb;color:#fff;border:0;font-weight:600}button:disabled{op
 <input id="foto" type="file" accept="image/*"><button id="botao_mandar">Mandar para o PC</button></div>
 <div id="painel"%VAGA%><h2 style="font-size:16px;margin:16px 0 4px">⚙️ Controle do app</h2><div id="estado" style="white-space:pre-wrap">...</div>
 <button id="botao_parar" style="background:#b91c1c">⛔ Parar tudo por 12 horas</button><button id="botao_retomar" style="background:#15803d">▶️ Retomar tudo</button></div>
-<div id="saida"></div><p id="baixar_app" style="font-size:13px;margin-top:16px"><a href="/AutoCandidato.apk">📥 Baixar o app Android</a> (um ícone só para esta página)</p></div><script>
+<div id="saida"></div>%APP%<p id="baixar_app" style="font-size:13px;margin-top:16px"><a href="/AutoCandidato.apk">📥 Baixar o app Android</a> (um ícone só para esta página)</p></div><script>
 const saida = document.getElementById("saida");
-if (navigator.userAgent.indexOf("AutoCandidatoApp") >= 0) { document.getElementById("baixar_app").hidden = true; }
+if (navigator.userAgent.indexOf("AutoCandidatoApp") >= 0) { for (const id of ["baixar_app", "abrir_app"]) { const e = document.getElementById(id); if (e) { e.hidden = true; } } }
 async function chamar(caminho, corpo) {
   const resposta = await fetch(caminho, {method: "POST", headers: {"Content-Type": "application/json", "X-AutoCandidato": "1"},
                                          body: JSON.stringify(corpo), credentials: "same-origin"});
@@ -346,6 +358,17 @@ class _Pedido(BaseHTTPRequestHandler):
             return self._responder(200, MANIFESTO, tipo="application/manifest+json; charset=utf-8")
         if self.path.split("?")[0] == "/icone.svg":
             return self._responder(200, ICONE, tipo="image/svg+xml")
+        if self.path.split("?")[0] == "/parear":  # O QR Code do PC: entra com o código do link e oferece abrir no app
+            tentativa = re.search(r"[?&]c=(\d{1,12})(?:&|$)", self.path)
+            ok, _motivo = _conferir_codigo(tentativa.group(1) if tentativa else "")
+            if not ok:
+                return self._responder(401, self._pagina(False), tipo="text/html; charset=utf-8")
+            host = self.headers.get("Host") or ""
+            link = ""
+            if re.fullmatch(r"[\w.\-]+(:\d{1,5})?", host):
+                link = (f'<p id="abrir_app"><a href="autocandidato://parear?u=http://{host}&c={tentativa.group(1)}" style="font-size:18px">'
+                        '📲 Abrir no app do AutoCandidato</a></p>')
+            return self._responder(200, self._pagina(True, link), tipo="text/html; charset=utf-8", cookie=_nova_sessao())
         if self.path.split("?")[0] == "/AutoCandidato.apk":  # O app Android: o celular baixa direto do PC, sem loja
             try:
                 with open(APK, "rb") as f:
@@ -354,9 +377,11 @@ class _Pedido(BaseHTTPRequestHandler):
                 return self._responder(404, {"erro": "o app Android não veio nesta instalação"})
         if self.path.split("?")[0] != "/":
             return self._responder(404, {"erro": "não existe"})
-        dentro = _sessao_valida(self.headers.get("Cookie"))
-        pagina = PAGINA.replace("%ENTRAR%", ' hidden' if dentro else "").replace("%VAGA%", "" if dentro else ' hidden')
-        self._responder(200, pagina, tipo="text/html; charset=utf-8")
+        self._responder(200, self._pagina(_sessao_valida(self.headers.get("Cookie"))), tipo="text/html; charset=utf-8")
+
+    @staticmethod
+    def _pagina(dentro, extra=""):
+        return PAGINA.replace("%ENTRAR%", ' hidden' if dentro else "").replace("%VAGA%", "" if dentro else ' hidden').replace("%APP%", extra)
 
     def do_POST(self):
         if not self._da_casa():

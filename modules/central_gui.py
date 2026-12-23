@@ -188,7 +188,7 @@ def abrir_ferramentas(root, comandos):
 def abrir_pagina_do_celular(root):
     """Liga e desliga a página do celular no Wi-Fi de casa e mostra o endereço e o código para digitar no celular."""
     import modules.servidor_mobile as servidor_mobile  # Import local: só esta janela usa
-    dialogo = tema.criar_dialogo(root, "Página do celular", 520, 430)
+    dialogo = tema.criar_dialogo(root, "Página do celular", 520, 760)
     tema.texto_ajuda(dialogo, "Com o PC e o celular no mesmo Wi-Fi, abra no navegador do celular o endereço abaixo e mande o texto ou a foto "
                               "de uma vaga: ela segue as mesmas regras das vagas da Rainha. Na primeira vez, a página pede o código. Longe de "
                               "casa, use o bot do Telegram.", wraplength=480).pack(fill="x", padx=16, pady=(14, 8))
@@ -198,10 +198,35 @@ def abrir_pagina_do_celular(root):
     situacao.pack(fill="x", padx=16, pady=(0, 8))
     app_android = ctk.CTkLabel(dialogo, text="", wraplength=480, justify="left", anchor="w")
     app_android.pack(fill="x", padx=16, pady=(0, 8))
+    imagem_qr = ctk.CTkLabel(dialogo, text="")
+    imagem_qr.pack(pady=(0, 4))
+    legenda_qr = ctk.CTkLabel(dialogo, text="", wraplength=480, justify="center", text_color=tema.cor_par("texto_secundario"))
+    legenda_qr.pack(fill="x", padx=16)
     botoes = ctk.CTkFrame(dialogo, fg_color="transparent")
     botoes.pack(side="bottom", fill="x", padx=16, pady=14)
 
+    def desenhar_qr():
+        """QR Code com o endereço e o código: a câmera do celular abre a página já logada (a foto do QR nunca sai do PC)."""
+        link = servidor_mobile.link_de_pareamento()
+        if not link:
+            imagem_qr.configure(image=None, text="")
+            legenda_qr.configure(text="")
+            return
+        try:
+            import io
+            from PIL import Image
+            foto = Image.open(io.BytesIO(servidor_mobile.qr_png(link)))
+            imagem = ctk.CTkImage(light_image=foto, dark_image=foto, size=(220, 220))
+            imagem_qr.configure(image=imagem, text="")
+            imagem_qr.imagem = imagem  # Sem guardar a referência, o Tk apaga a figura
+            legenda_qr.configure(text="📷 Aponte a câmera do celular para este QR Code: a página abre já com o código. "
+                                      "Com o app Android instalado, toque em \"Abrir no app\".")
+        except Exception as e:  # Sem o QR a janela continua útil: o endereço e o código aparecem em texto
+            print_log(f"Página do celular: não deu para desenhar o QR Code ({e.__class__.__name__}).")
+            legenda_qr.configure(text="Não deu para desenhar o QR Code: digite o endereço e o código no celular.")
+
     def mostrar():
+        desenhar_qr()
         if servidor_mobile.ligada():
             endereco.configure(text=f"{servidor_mobile.endereco()}\nCódigo: {servidor_mobile.codigo()}")
             app_android.configure(text=f"📱 App Android: no navegador do celular abra {servidor_mobile.endereco()}/AutoCandidato.apk, baixe e instale "

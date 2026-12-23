@@ -360,7 +360,7 @@ modules/
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
 ├── versao_nova.py           # Versão nova no programa instalado: o aviso e o Atualizar agora (baixa, confere o SHA-256, instala e reabre)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 2090 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 2096 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 android/                    # App Android (WebView, sem Gradle): compilar.sh gera o AutoCandidato.apk que a página do celular entrega
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar

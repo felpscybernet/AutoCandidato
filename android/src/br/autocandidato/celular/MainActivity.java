@@ -66,10 +66,49 @@ public class MainActivity extends Activity {
         raiz.addView(web, new LinearLayout.LayoutParams(-1, -1));
         setContentView(raiz);
         String url = prefs.getString("url", "");
-        if (url.isEmpty()) {
+        if (parear(getIntent())) {
+            // já abriu a página com o código
+        } else if (url.isEmpty()) {
             mostrarConfiguracao("Digite o endereço que o AutoCandidato mostra no PC (Ferramentas > Página do celular), por exemplo 192.168.0.10:8765.");
         } else {
             abrir(url);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        parear(i);
+    }
+
+    /** Link do QR (autocandidato://parear?u=http://IP:PORTA&c=CODIGO): guarda o endereço e abre a página já com o código. */
+    private boolean parear(Intent i) {
+        Uri d = i == null ? null : i.getData();
+        if (d == null || !"autocandidato".equals(d.getScheme())) return false;
+        String u = d.getQueryParameter("u"), c = d.getQueryParameter("c");
+        if (u == null || c == null || !c.matches("\\d{1,12}") || !u.matches("http://[\\w.\\-]+(:\\d{1,5})?") || !redeLocal(Uri.parse(u).getHost())) {
+            mostrarConfiguracao("Esse link de pareamento não parece do seu PC. Digite o endereço à mão.");
+            return true;
+        }
+        prefs.edit().putString("url", u).apply();
+        campo.setText(u.replace("http://", ""));
+        configuracao.setVisibility(View.GONE);
+        web.setVisibility(View.VISIBLE);
+        web.loadUrl(u + "/parear?c=" + c);
+        return true;
+    }
+
+    /** Só endereços de rede de casa ou Tailscale: um link de fora não leva o app para outro site. */
+    private static boolean redeLocal(String h) {
+        if (h == null) return false;
+        if (h.equals("localhost")) return true;
+        String[] p = h.split("\\.");
+        if (p.length != 4) return false;
+        try {
+            int a = Integer.parseInt(p[0]), b = Integer.parseInt(p[1]);
+            return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31) || (a == 100 && b >= 64 && b <= 127);
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 

@@ -7,6 +7,7 @@ pytesseract>=0.3.10
 selenium>=4.11
 keyring>=24.0
 pystray>=0.19
+segno>=1.6
 anthropic>=2.0
 # Dependência do anthropic: a DLL do jiter 0.18.0 foi bloqueada pelo Controle de Aplicativo do Windows; a 0.17 carrega.
 jiter<0.18

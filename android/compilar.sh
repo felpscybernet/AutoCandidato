@@ -8,7 +8,7 @@ AQUI="$(cd "$(dirname "$0")" && pwd)"; OBJ="$AQUI/_obj"
 rm -rf "$OBJ"; mkdir -p "$OBJ/classes" "$OBJ/dex"
 "$BT/aapt2.exe" compile --dir "$AQUI/res" -o "$OBJ/res.zip"
 "$BT/aapt2.exe" link -o "$OBJ/base.apk" -I "$PL" --manifest "$AQUI/AndroidManifest.xml" --min-sdk-version 29 --target-sdk-version 34 "$OBJ/res.zip"
-javac -source 8 -target 8 -Xlint:-options -cp "$PL" -d "$OBJ/classes" "$AQUI"/src/br/autocandidato/celular/*.java
+javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -cp "$PL" -d "$OBJ/classes" "$AQUI"/src/br/autocandidato/celular/*.java
 CL=$(find "$OBJ/classes" -name '*.class')
 "$BT/d8.bat" --lib "$PL" --min-api 29 --output "$OBJ/dex" $CL
 cp "$OBJ/base.apk" "$OBJ/sem_assinar.apk"
