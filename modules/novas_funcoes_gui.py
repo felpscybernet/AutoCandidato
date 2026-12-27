@@ -13,8 +13,11 @@ import modules.candidaturas as cand_db
 import modules.candidaturas_gui as candidaturas_gui
 import modules.central_gui as central_gui
 import modules.config_manager as config_mgr
+import modules.faixa_salarial_gui as faixa_salarial_gui
 import modules.painel_da_busca as painel_da_busca
+import modules.plano_de_estudos_gui as plano_de_estudos_gui
 import modules.post_gui as post_gui
+import modules.revisor_perfil_gui as revisor_perfil_gui
 import modules.rede_gui as rede_gui
 import modules.revisao_gui as revisao_gui
 import modules.robo_gui as robo_gui
@@ -29,6 +32,8 @@ AJUDA = ("Todas as funções do app, as novas e as que já existiam. Use a lupa 
 # (nome do grupo, ajuda do grupo, [(título, o que faz, alvo, palavras que ajudam a achar)]). As funções novas dizem "Novo na 5.0.x".
 GRUPOS = [
     ("Crescer em TI", "", [
+        ("📅 Plano de estudos da semana", "Monta um plano de estudos de 7 dias, com até 30 minutos por dia (cartões do treino técnico, passos da trilha de carreira e tecnologias que as vagas pedem e o seu currículo não cita); você marca o que fez e vê a barra da semana e os dias seguidos. Novo na 5.0.52.", "plano_de_estudos_gui:abrir",
+         "plano estudos estudo semana semanal rotina habito sequencia dias seguidos tarefas treino trilha radar cartoes"),
         ("🎓 Trilha de carreira em TI", "Degraus do suporte N1 até redes e segurança, cada um com habilidades, uma certificação e um projeto. "
          "Você marca o que já fez e o app mostra o próximo passo. Novo na 5.0.49.", "painel_da_busca:abrir_trilha_de_carreira",
          "carreira estudar certificado ccna comptia plano"),
@@ -46,12 +51,16 @@ GRUPOS = [
          "simulador microfone voz ouvir pergunta"),
         ("✍ Post do dia", "Prepara o texto do post do dia (LinkedIn, X e Facebook) para você revisar e publicar; a publicação automática só "
          "roda se você ligar.", "post_gui:abrir", "linkedin publicar artigo"),
+        ("🔍 Revisar meu perfil do LinkedIn", "Você cola o título e o texto Sobre do seu perfil do LinkedIn e o app mostra, com ✔ ou ✘ e uma dica em cada, se tamanho, cargo, tecnologias, números, o que você procura e contato estão bons; dá uma nota de 0 a 100 e lista as tecnologias que as vagas de TI lidas pelo app pedem e o seu texto não cita. A IA só sugere se você pedir; nada é postado e o app não guarda o texto. Novo na 5.0.52.", "revisor_perfil_gui:abrir",
+         "linkedin perfil titulo headline sobre revisar nota recrutador palavras tecnologias mercado sugestoes ia"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
          "dia continua valendo.", "revisao_gui:abrir_lote", "triagem atalhos"),
         ("💰 Salários e benefícios", "As vagas abertas com salário escrito no anúncio, do maior para o menor.", "revisao_gui:abrir_beneficios",
          "salario pagamento"),
+        ("💵 Faixa salarial por cargo (TI)", "Mostra quanto os anúncios de TI que o app leu nos últimos 90 dias pagam em cada tipo de cargo (menor, mediana e maior salário escrito) e copia a pretensão sugerida: a mediana do cargo que você escolher. Novo na 5.0.52.",
+         "faixa_salarial_gui:abrir", "faixa salarial salario pretensao cargo ti mediana minimo maximo anuncios quanto pagam suporte help desk infraestrutura redes desenvolvimento dados bi seguranca copiar"),
         ("🏃 Maratona de inscrições", "As inscrições pelo link, uma a uma, das que vencem primeiro, com cronômetro. No fim, o resumo vai para "
          "o diário da busca.", "barra_de_copia:abrir_maratona", "formulario inscricao"),
         ("📍 Feirões e comparecimentos", "As vagas em que você precisa ir (feirão, presencial) numa tela só, com aviso no celular na véspera.",
@@ -112,7 +121,8 @@ def _robo(root):
 def _imagem_do_resultado(root):
     painel_da_busca.gerar_imagem(root, 7)
 
-MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, central_gui, painel_da_busca, post_gui, rede_gui, revisao_gui, robo_gui,
+MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, central_gui, faixa_salarial_gui, painel_da_busca, plano_de_estudos_gui, post_gui, rede_gui, revisao_gui, revisor_perfil_gui,
+                                                      robo_gui,
                                                       sys.modules[__name__])}
 
 
@@ -217,13 +227,16 @@ def filtrar(texto):
     _refs["resumo"].configure(text=resumo)
 
 def abrir_primeira():
-    """Enter na lupa: abre a primeira função que combina com o que foi digitado."""
-    if not _chave(_refs.get("consulta", "")):
+    """Enter na lupa: abre a primeira função que combina com o que foi digitado. Quem combina pelo nome vem antes de quem só cita a palavra na
+    descrição: 'radar' abre o Radar, e não o plano de estudos que fala dele."""
+    consulta = _refs.get("consulta", "")
+    if not _chave(consulta):
         return
     preparar()
-    for linha in _refs.get("linhas", []):
-        if casa(_refs["consulta"], linha["indice"]):
-            return abrir_alvo(linha["alvo"], _refs["root"], _refs["mostrar_pagina"], _refs["abrir_config"])
+    achadas = [linha for linha in _refs.get("linhas", []) if casa(consulta, linha["indice"])]
+    pelo_nome = [linha for linha in achadas if casa(consulta, _chave(linha["titulo"]))]
+    if achadas:
+        return abrir_alvo((pelo_nome or achadas)[0]["alvo"], _refs["root"], _refs["mostrar_pagina"], _refs["abrir_config"])
 
 
 # --- O "• novo" do menu ---

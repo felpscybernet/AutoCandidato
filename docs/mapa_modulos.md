@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 135 módulos e 603 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 141 módulos e 630 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -12,16 +12,19 @@ graph LR
     candidaturas_gui
     central_gui
     empresas_gui
+    faixa_salarial_gui
     ficha_gui
     laboratorio_gui
     logs_gui
     lote_gui
     novas_funcoes_gui
+    plano_de_estudos_gui
     post_gui
     processo_gui
     radar_gui
     rede_gui
     revisao_gui
+    revisor_perfil_gui
     robo_gui
     treino_tecnico_gui
     trilha_carreira_gui
@@ -82,6 +85,7 @@ graph LR
     entrevistas
     experimentos
     explicar_decisao
+    faixa_salarial
     ficha_pdf
     filtro_golpe
     followup
@@ -107,6 +111,7 @@ graph LR
     pacote_entrevista
     painel_da_busca
     pausa_geral
+    plano_de_estudos
     portfolio
     post_facebook
     post_linkedin
@@ -123,6 +128,7 @@ graph LR
     relatorios
     relatorios_laboratorio
     respostas_rapidas
+    revisor_perfil
     robo_respostas
     salario_liquido
     servidor_mobile
@@ -300,6 +306,11 @@ graph LR
   explicar_decisao --> filtro_golpe
   explicar_decisao --> prazos_vaga
   explicar_decisao --> whatsapp_seguranca
+  faixa_salarial --> candidaturas
+  faixa_salarial --> categorias_vaga
+  faixa_salarial --> inteligencia_salarial
+  faixa_salarial_gui --> faixa_salarial
+  faixa_salarial_gui --> ui_tema
   ficha_gui --> config_manager
   ficha_gui --> ficha_pdf
   ficha_gui --> ui_tema
@@ -418,10 +429,13 @@ graph LR
   novas_funcoes_gui --> candidaturas_gui
   novas_funcoes_gui --> central_gui
   novas_funcoes_gui --> config_manager
+  novas_funcoes_gui --> faixa_salarial_gui
   novas_funcoes_gui --> painel_da_busca
+  novas_funcoes_gui --> plano_de_estudos_gui
   novas_funcoes_gui --> post_gui
   novas_funcoes_gui --> rede_gui
   novas_funcoes_gui --> revisao_gui
+  novas_funcoes_gui --> revisor_perfil_gui
   novas_funcoes_gui --> robo_gui
   novas_funcoes_gui --> ui_tema
   objecoes --> config_manager
@@ -440,6 +454,15 @@ graph LR
   painel_da_busca --> vagas_whatsapp
   painel_da_busca --> versao_nova
   pausa_geral --> candidaturas
+  plano_de_estudos --> candidaturas
+  plano_de_estudos --> curriculo_ia
+  plano_de_estudos --> profile_manager
+  plano_de_estudos --> radar_ti
+  plano_de_estudos --> treino_tecnico
+  plano_de_estudos --> trilha_carreira
+  plano_de_estudos_gui --> plano_de_estudos
+  plano_de_estudos_gui --> treino_tecnico_gui
+  plano_de_estudos_gui --> ui_tema
   portfolio --> candidaturas
   post_automatico --> candidaturas
   post_automatico --> config_manager
@@ -549,6 +572,13 @@ graph LR
   revisita_links --> condicoes_vaga
   revisita_links --> config_manager
   revisita_links --> leitor_de_links
+  revisor_perfil --> ia_cliente
+  revisor_perfil --> post_linkedin
+  revisor_perfil --> radar_ti
+  revisor_perfil_gui --> ia_cliente
+  revisor_perfil_gui --> radar_ti
+  revisor_perfil_gui --> revisor_perfil
+  revisor_perfil_gui --> ui_tema
   robo_gui --> candidaturas
   robo_gui --> config_manager
   robo_gui --> ui_tema

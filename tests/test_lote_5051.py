@@ -184,7 +184,13 @@ class TestPagina(unittest.TestCase):
             abrir.assert_not_called()
             nf.filtrar("radar")
             nf.abrir_primeira()
-            self.assertEqual(abrir.call_args[0][0], "painel_da_busca:abrir_radar")
+            self.assertEqual(abrir.call_args[0][0], "painel_da_busca:abrir_radar")  # O plano de estudos cita o radar, mas vem antes na lista
+            nf.filtrar("linkedin")
+            nf.abrir_primeira()  # 'Post do dia' só tem linkedin nas palavras; o revisor tem no nome
+            self.assertEqual(abrir.call_args[0][0], "revisor_perfil_gui:abrir")
+            nf.filtrar("novo")
+            nf.abrir_primeira()  # Ninguém tem 'novo' no nome: vale a primeira da lista
+            self.assertEqual(abrir.call_args[0][0], "plano_de_estudos_gui:abrir")
             nf.filtrar("zzzz")
             abrir.reset_mock()
             nf.abrir_primeira()
