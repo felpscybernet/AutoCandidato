@@ -42,13 +42,15 @@ def linhas(agora=None):
         resultado.insert(0, "⛔ " + pausa_geral.motivo())
     elif pausa:
         resultado.append(f"Envios do WhatsApp pausados até {pausa['pausa_ate']:%d/%m %H:%M}")
+    import modules.motor_separado as motor_separado  # Import local: o motor em processo próprio só aparece quando a opção está ligada
+    nome = "Gmail e sites (motor separado)" if motor_separado.ligado() else "Gmail e sites"
     if automacoes.em_execucao():
-        resultado.append("Gmail e sites: verificando agora")
+        resultado.append(f"{nome}: verificando agora")
     else:
         ultima, proxima = automacoes.ultima_verificacao(), automacoes.proxima_verificacao()
         partes = ([f"última às {ultima:%H:%M}"] if ultima else []) + ([f"próxima às {proxima:%H:%M}"] if proxima else [])
         if partes:
-            resultado.append("Gmail e sites: " + ", ".join(partes))
+            resultado.append(f"{nome}: " + ", ".join(partes))
     ligados = [nome.rsplit("+", 1)[-1] for nome, ligado in atalho_global.ligados().items() if ligado]
     if ligados:
         resultado.append("Atalhos: Ctrl+Alt+Shift+" + ", ".join(ligados))

@@ -59,6 +59,8 @@ flowchart LR
 - **Colar no formulário pelo atalho**: no site da vaga (Gupy, Catho, Google Forms), clique no campo e aperte **Ctrl+Alt+Shift+D**: o app cola ali o próximo dado seu (Nome, depois E-mail, Telefone, Onde moro...), e a barra de inscrição mostra qual vem agora, com ◀ ▶ para escolher. **Ctrl+Alt+Shift+R** cola a resposta da pergunta que você copiou (do modo inscrição: resposta salva, os seus dados ou a IA), e só se a mesma janela continuar na frente quando ela ficar pronta. O site vê um Ctrl+V comum: o app nunca aperta Enter, nunca clica em Enviar e nunca preenche sozinho. Opcional: Nome, Tab, E-mail, Tab, Telefone de uma vez.
 - **Vaga por áudio vira texto**: encaminhe o áudio para o bot do Telegram ou escolha o arquivo em Analisar vaga > Arquivo / OCR: o Gemini (grátis) transcreve, e o texto segue como as vagas escritas. Áudio na conversa das vagas do WhatsApp vira texto quando a página já tem o arquivo; o app nunca aperta o play (quem mandou veria como ouvido), então sem o arquivo aparece um aviso no canto da tela (no máximo um a cada 30 minutos). Vaga que veio de áudio sempre espera você conferir o contato, e há um teto de 20 transcrições por dia.
 - **Motor e guardião**: o menu do ícone ao lado do relógio mostra o que o motor está fazendo (WhatsApp, pausa dos envios, a última e a próxima verificação, os atalhos ligados) e tem Verificar agora, Pausar os envios do WhatsApp por 2 horas e Retomar; no Telegram, /estado. O guardião, um processo pequeno e separado, abre o app de novo, no ícone, se ele fechar de repente: nunca quando você fechou pelo Sair, nem com o Windows desligando, nem mais de 3 vezes por hora. Se o app e o guardião forem fechados juntos (por outro programa ou pelo Gerenciador de Tarefas), uma tarefa do Windows confere de 30 em 30 minutos e abre o app de novo, mas nunca depois do seu Sair.
+- **Motor em processo separado (opcional, desligado)**: em Configurações > Geral, a leitura do Gmail e dos sites de vagas passa a rodar num segundo processo do app, com prioridade baixa (não atrapalha o jogo) e ligado à janela por um cano. Se ele travar ou cair, a janela continua e abre outro no ciclo seguinte; caindo duas vezes seguidas, o app volta sozinho ao jeito de sempre. O WhatsApp, o Chrome, o Telegram e a página do celular continuam na janela: a vaga que o motor mandaria pelo WhatsApp fica agendada e a janela a libera no minuto seguinte. O menu do ícone passa a dizer "Gmail e sites (motor separado)".
+- **Aba Novas funções e lupa de pesquisa**: o item *✨ Novas funções* do menu lista todas as funções do app (as novas, marcadas com "Novo na 5.0.x", e as que já existiam), cada uma com o que faz e um botão: *Abrir* abre a janela, *Configurar* leva direto à aba certa das Configurações e *Ir para a página* troca de página. A lupa 🔎 no topo de todas as páginas acha qualquer função pelo começo do nome ("trei", "radar", "celular"), sem acento e sem maiúscula, e Enter abre a primeira; escrever "novo" mostra só o que chegou nas últimas versões. As outras Ferramentas, as páginas do menu e as abas das Configurações entram sozinhas na lista. Em cada versão nova, o item do menu mostra "• novo" até você abrir a aba.
 - **Modo inscrição e maratona**: na barra de inscrição, ligue o 🎯 Modo inscrição e copie a pergunta do formulário (Ctrl+C): a resposta fica pronta para colar, vinda de uma resposta sua salva, dos seus dados (pretensão, disponibilidade) ou da IA (só com o anúncio e os seus dados, sem inventar experiência), respeitando o limite de caracteres. Outra versão, Mais curta e Salvar como padrão. O modo avisa que está lendo a área de transferência e desliga sozinho em 30 minutos sem pergunta. A maratona (Ferramentas) passa pelas tarefas de inscrição uma a uma, com cronômetro, e anota o resumo no diário da busca. O clique de enviar o formulário é sempre seu.
 - **Treino falado**: no Treinar, "Responder com áudio" transcreve a sua resposta gravada (pelo Gemini grátis), conta os vícios de linguagem ("tipo", "né", "aí") e mede o ritmo. "🔊 Ouvir a pergunta" lê a pergunta com a voz do Windows, e o "🎤 Modo entrevista" faz o ciclo inteiro: lê a pergunta, liga o microfone, transcreve a resposta, avalia e, no "Próxima", lê a seguinte.
 - **Ritmo da busca**: Urgente, Equilibrado ou Seletivo com um clique (nota mínima, limite do dia, follow-ups), e "Voltar ao que era". A proteção da conta e as travas de segurança nunca mudam.
@@ -292,6 +294,7 @@ modules/
 ├── atalho_global.py         # Atalhos do Windows: Ctrl+Alt+Shift+V (vaga copiada) e os do formulário, numa thread só
 ├── injetor_teclado.py       # Ctrl+Alt+Shift+D e R: cola o próximo dado ou a resposta da pergunta copiada no campo em que você clicou
 ├── motor.py                 # O motor visto de fora da janela: estado e controle no menu do ícone, e a abertura do guardião
+├── motor_separado.py        # Motor em processo próprio (opção): lê o Gmail e os sites num segundo processo, ligado à janela por um cano
 ├── guardiao.py              # Processo separado que abre o app de novo se ele fechar de repente (até 3 vezes por hora); confere de 30 em 30 min
 ├── servidor_mobile.py       # Página do celular no Wi-Fi de casa (http.server): texto ou foto da vaga, com código e só na rede de casa
 ├── modo_demo.py             # Modo demonstração: dados fictícios, sem internet e sem as suas contas
@@ -301,6 +304,7 @@ modules/
 ├── busca_rapida.py          # Índice de texto do SQLite (FTS5) para a busca
 ├── lote_presencial.py       # PDF com roteiro e currículos para as vagas presenciais, e a rota
 ├── painel_da_busca.py       # Meta da semana, saúde do funil e o que o mercado pede
+├── novas_funcoes_gui.py     # Aba Novas funções e a lupa do topo: todas as funções do app numa lista, achadas pelo começo do nome
 ├── inicio_windows.py        # Atalho na pasta Inicializar do usuário
 ├── fontes_de_vagas.py       # Listas públicas dos sites de vagas, portal da Gupy e feeds RSS, respeitando o robots.txt
 ├── agencias_trabalhador.py  # Vagas do dia das Agências do Trabalhador do DF: as ocupações que combinam viram tarefa de comparecimento
@@ -362,7 +366,7 @@ modules/
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
 ├── versao_nova.py           # Versão nova no programa instalado: o aviso e o Atualizar agora (baixa, confere o SHA-256, instala e reabre)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 2105 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 2157 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 android/                    # App Android (WebView, sem Gradle): compilar.sh gera o AutoCandidato.apk que a página do celular entrega
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar
@@ -483,7 +487,7 @@ Enquanto o Google não verificar o app, até 100 pessoas podem entrar, e elas ve
 - As notas de compatibilidade e a distância são estimativas, feitas para ordenar a fila, nunca para descartar vaga.
 - Testado no Windows 11. O envio usa Gmail: contas pessoais da Microsoft não aceitam senha de app em SMTP.
 - O app só trabalha com o computador ligado. O post agendado fica no próprio LinkedIn, então sai mesmo com ele desligado.
-- O motor e a janela continuam no mesmo processo (o guardião é que é separado): uma queda leva os dois, e o guardião reabre em uns 15 segundos.
+- Por padrão o motor e a janela continuam no mesmo processo (o guardião é que é separado): uma queda leva os dois, e o guardião reabre em uns 15 segundos. A opção "Motor em processo separado" (Configurações > Geral) tira desse processo a leitura do Gmail e dos sites; o WhatsApp e o Chrome seguem na janela.
 - Áudio do WhatsApp só vira texto se a página já tiver o arquivo: o app não aperta o play. Os atalhos do formulário colam no campo da
   janela da frente; programa aberto como administrador não aceita a colagem.
 - O robô de respostas escreve com a IA e pode errar o tom. Por isso só o simples sai sozinho, e nada que confirme, aceite ou traga um número fora dos seus dados sai sem você.

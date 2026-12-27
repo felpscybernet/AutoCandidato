@@ -42,6 +42,9 @@ if "--limpar-ao-desinstalar" in sys.argv:  # O desinstalador chama o .exe assim:
 if "--conferir-pacotes" in sys.argv:  # O gerador do instalador confere o executável assim, antes de montar o instalador
     from modules import diagnostico
     sys.exit(diagnostico.conferir_pacotes(sys.argv[sys.argv.index("--conferir-pacotes") + 1]))
+if "--motor" in sys.argv:  # O motor em processo próprio (Configurações > Geral): sem janela, ele recebe os pedidos da janela pelo cano
+    from modules import motor_separado as _motor_separado
+    _motor_separado.principal()
 if __name__ == "__main__" and not MODO_DEMO:  # Antes das bibliotecas grandes: se uma delas não abrir, a conferência abre o app de novo
     from modules import guardiao
     guardiao.marcar_pedido_de_abertura(BASE_DIR, sys.argv)
@@ -67,6 +70,8 @@ import modules.laboratorio_ia as laboratorio_ia
 import modules.linkedin_automacao as linkedin_automacao
 import modules.logs_gui as logs_gui
 import modules.motor as motor
+import modules.motor_separado as motor_separado
+import modules.novas_funcoes_gui as novas_funcoes_gui
 import modules.modo_demo as modo_demo
 import modules.painel_da_busca as painel_da_busca
 import modules.versao_nova as versao_nova
@@ -86,11 +91,12 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.49"
+APP_VERSAO = "5.0.51"
 
 # (chave, texto no menu, título da página)
 PAGINAS = [
     ("inicio", "🏠  Início", "Início"),
+    ("novas", "✨  Novas funções", "Novas funções"),
     ("candidaturas", "📊  Candidaturas", "Candidaturas"),
     ("vaga", "🔎  Analisar vaga", "Analisar vaga"),
     ("manual", "📧  Envio manual", "Envio manual"),
@@ -133,6 +139,32 @@ def mostrar_pagina(chave):
         email_mgr.popular_historico_envios()
     elif chave == "whatsapp":
         whatsapp_gui.atualizar()
+    elif chave == "novas":
+        novas_funcoes_gui.preparar()
+        novas_funcoes_gui.marcar_como_vista(APP_VERSAO)
+        _botoes_menu["novas"].configure(text=TEXTOS_MENU["novas"])  # Tira o "• novo"
+
+def procurar_funcao(evento=None):
+    """A lupa do topo, em todas as páginas: ao escrever, a aba Novas funções abre só com o que combina (Enter abre a primeira)."""
+    texto = _ui["busca"].get()
+    if texto == _ui.get("busca_anterior", ""):  # Tab, setas e Shift soltam teclas sem mudar o texto
+        return
+    _ui["busca_anterior"] = texto
+    if _ui.get("pagina_atual") != "novas":
+        if not texto.strip():
+            return
+        mostrar_pagina("novas")
+        _ui["busca"].focus_set()  # Trocar de página tira o foco do campo
+    novas_funcoes_gui.filtrar(texto)
+
+def limpar_busca(evento=None):
+    _ui["busca"].delete(0, "end")
+    procurar_funcao()
+
+def abrir_configuracao(aba):
+    """Vai para as Configurações já na aba pedida (usado pela aba Novas funções)."""
+    mostrar_pagina("config")
+    _ui["abas_config"].set(aba)
 
 def atualizar_badge_candidaturas(followups_pendentes):
     texto = TEXTOS_MENU["candidaturas"] + (f"   •  {followups_pendentes}" if followups_pendentes else "")
@@ -154,11 +186,11 @@ def criar_menu_lateral(root):
     ctk.CTkLabel(menu, text=f"v{APP_VERSAO}  •  candidaturas no automático", font=tema.fonte(11),
                  text_color=tema.cor_par("texto_secundario"), anchor="w").grid(row=1, column=0, sticky="ew", padx=20, pady=(0, 16))
 
-    for linha, (chave, texto, _) in enumerate(PAGINAS, start=2):
-        botao = ctk.CTkButton(menu, text=texto, anchor="w", height=38, corner_radius=8, fg_color="transparent",
+    for linha, (chave, texto, _) in enumerate(PAGINAS, start=2):  # Mais baixos que antes: com a aba nova, o menu ainda cabe numa tela de 768 px
+        botao = ctk.CTkButton(menu, text=texto + novas_funcoes_gui.selo(chave, APP_VERSAO), anchor="w", height=34, corner_radius=8, fg_color="transparent",
                               text_color=tema.cor_par("texto"), hover_color=tema.cor_par("nav_ativo"), font=tema.fonte(14),
                               command=lambda c=chave: mostrar_pagina(c))
-        botao.grid(row=linha, column=0, sticky="ew", padx=12, pady=2)
+        botao.grid(row=linha, column=0, sticky="ew", padx=12, pady=1)
         _botoes_menu[chave] = botao
 
     proxima = len(PAGINAS) + 2
@@ -188,6 +220,11 @@ def criar_area_conteudo(root):
     _ui["titulo"].pack(side="left")
     curriculo_var = StringVar(master=root)
     ctk.CTkLabel(cabecalho, textvariable=curriculo_var, text_color=tema.cor_par("texto_secundario"), font=tema.fonte(12)).pack(side="right")
+    busca = _ui["busca"] = ctk.CTkEntry(cabecalho, placeholder_text="🔎  Procurar função...", width=220)
+    busca.pack(side="right", padx=(0, 14))
+    busca.bind("<KeyRelease>", procurar_funcao)
+    busca.bind("<Return>", lambda e: novas_funcoes_gui.abrir_primeira())
+    busca.bind("<Escape>", limpar_busca)
 
     container = ctk.CTkFrame(area, fg_color="transparent")
     container.grid(row=1, column=0, sticky="nsew")
@@ -413,7 +450,7 @@ def criar_pagina_historico(pagina):
 def criar_pagina_config(pagina):
     pagina.grid_columnconfigure(0, weight=1)
     pagina.grid_rowconfigure(0, weight=1)
-    abas = ctk.CTkTabview(pagina, corner_radius=12)
+    abas = _ui["abas_config"] = ctk.CTkTabview(pagina, corner_radius=12)
     abas.grid(row=0, column=0, sticky="nsew")
     rolagens = {}
     for nome, secoes in config_mgr.ABAS_CONFIG.items():
@@ -723,6 +760,7 @@ def construir_interface(root):
 
     central_gui.criar_pagina(_nova_pagina(container, "inicio"), root, ARQUIVO_LOG_EXECUCAO, lambda: copiar_relatorio(root),
                              lambda: mostrar_verificacao_do_sistema(root), lambda: gerar_relatorio_do_projeto(root), mostrar_pagina)
+    novas_funcoes_gui.criar_pagina(_nova_pagina(container, "novas"), root, mostrar_pagina, abrir_configuracao, PAGINAS)
     cand_gui.criar_pagina(_nova_pagina(container, "candidaturas"), root, atualizar_badge_candidaturas, mostrar_pagina)
     criar_pagina_vaga(_nova_pagina(container, "vaga"), root)
     criar_pagina_manual(_nova_pagina(container, "manual"))
@@ -1081,6 +1119,7 @@ def _encerrar(root):
     bandeja.encerrar()
     atalho_global.encerrar()
     telegram_bot.encerrar()
+    motor_separado.encerrar()  # O motor em processo próprio fecha junto (sem ele aberto, não faz nada)
     _desligar_pagina_do_celular()
     whatsapp_auto.encerrar_monitoramento_whatsapp_agora(silencioso=True)
     root.destroy()

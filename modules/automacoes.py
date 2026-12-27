@@ -73,8 +73,74 @@ def executar_agora(manual=True):
     executar_em_thread(_executar, manual)
     return True
 
-class _Adiado(Exception):
-    """A tarefa fica para depois (modo bateria)."""
+def bloco_caixa(manual, economico):
+    """Primeiro bloco do motor: a caixa de entrada. Devolve o que entra no resultado do ciclo. Roda aqui ou no motor em processo próprio."""
+    try:
+        inbox.consertar_textos_crus()  # Uma vez: os e-mails guardados crus antes da 4.18.0
+        inbox.consertar_notificacoes_sociais()  # Uma vez: as notificações do LinkedIn que viraram candidaturas falsas
+        inbox.consertar_golpes_nas_respostas()  # Uma vez: a resposta com cara de golpe que tinha virado entrevista
+    except Exception as e:
+        print_log(f"Erro ao consertar os textos de e-mail antigos: {e}")
+    novidades = []
+    try:
+        novidades = inbox.verificar_respostas()
+    except Exception as e:
+        print_log(f"Erro ao verificar a caixa de entrada: {e}")
+    return {"novidades": novidades}
+
+def bloco_sites(manual, economico):
+    """Segundo bloco do motor: alertas do LinkedIn, fotos de anúncio, sites de vagas, manutenção e o rascunho do post. Roda aqui ou no motor
+    em processo próprio. Nada aqui abre o WhatsApp nem o Chrome."""
+    resultado = {}
+    try:
+        resultado["vagas_linkedin"] = linkedin.verificar_alertas()
+    except Exception as e:
+        print_log(f"Erro ao ler os alertas do LinkedIn: {e}")
+    try:
+        vagas.reler_fotos_guardadas()  # Fotos de anúncio que a IA (sobrecarregada) não leu: mais uma tentativa
+    except Exception as e:
+        print_log(f"Erro ao reler as fotos de anúncio guardadas: {e}")
+    try:
+        if not economico or manual:  # Na bateria fraca, os sites ficam para quando voltar à tomada
+            resultado["vagas_sites"] = fontes.verificar_fontes(forcar=manual) + newsletters.verificar_newsletters() + agencias.verificar(forcar=manual)
+    except Exception as e:
+        print_log(f"Erro ao ler os sites de vagas: {e}")
+    try:
+        agencias.dar_prazo_as_antigas()  # Uma vez: as vagas do dia das Agências de antes da 4.21.3 ganham prazo
+        vagas.dar_prazo_as_entrevistas()  # Uma vez: 'Ir à entrevista' de antes da 4.22.0 ganha a data da entrevista como prazo
+        vagas.rebaixar_as_so_pcd()  # Uma vez: as tarefas só para PcD de antes da 4.24.4 descem na fila
+        vagas.marcar_perdidas_por_prazo()
+        vagas.avisar_comparecimentos()
+        manutencao.verificacao_semanal()
+    except Exception as e:
+        print_log(f"Erro na manutenção periódica: {e}")
+    try:
+        silencio.arquivar_parados()  # 30 dias sem resposta: 'Sem retorno'
+        revisita_links.revisitar()  # O anúncio das suas inscrições foi encerrado ou mudou?
+    except Exception as e:
+        print_log(f"Erro ao rever as candidaturas paradas: {e}")
+    try:
+        if not economico or manual:  # O post fica para quando o notebook voltar à tomada
+            resultado["post_id"] = post_linkedin.preparar_do_dia()
+    except Exception as e:
+        print_log(f"Erro ao preparar o post do LinkedIn: {e}")
+    return resultado
+
+BLOCOS = {"caixa": bloco_caixa, "sites": bloco_sites}  # O que o motor em processo próprio sabe fazer
+
+def _bloco(nome, manual, economico):
+    """Roda um bloco: no motor em processo próprio, se a opção está ligada e ele responde; senão aqui mesmo, como sempre foi. Se o motor caiu no
+    meio do bloco, ele não se repete aqui (o que já foi feito não se faz duas vezes): o bloco fica para o ciclo seguinte."""
+    import modules.motor_separado as motor_separado  # Import local: o cano só existe com a opção ligada
+    if motor_separado.ligado():
+        try:
+            return motor_separado.pedir(nome, manual=manual, economico=economico)
+        except motor_separado.MotorIndisponivel as erro:
+            print_log(f"Motor em processo próprio: {erro}.")
+            if erro.comecou:
+                return {}
+            print_log(f"O bloco '{nome}' roda na janela neste ciclo.")
+    return BLOCOS[nome](manual, economico)
 
 def _executar(manual):
     import modules.pausa_geral as pausa_geral  # Import local: a pausa geral usa o banco
@@ -106,16 +172,7 @@ def _executar(manual):
         economico = energia.modo_economico()
         if economico:
             print_log(energia.texto())
-        try:
-            inbox.consertar_textos_crus()  # Uma vez: os e-mails guardados crus antes da 4.18.0
-            inbox.consertar_notificacoes_sociais()  # Uma vez: as notificações do LinkedIn que viraram candidaturas falsas
-            inbox.consertar_golpes_nas_respostas()  # Uma vez: a resposta com cara de golpe que tinha virado entrevista
-        except Exception as e:
-            print_log(f"Erro ao consertar os textos de e-mail antigos: {e}")
-        try:
-            resultado["novidades"] = inbox.verificar_respostas()
-        except Exception as e:
-            print_log(f"Erro ao verificar a caixa de entrada: {e}")
+        resultado.update(_bloco("caixa", manual, economico))  # Motor: a caixa de entrada
         try:
             robo.responder_novidades(resultado["novidades"])  # A IA escreve a resposta de cada recrutador (e envia o simples, se você ligou)
             robo.retomar_interrompidas()  # O app fechou no meio de um envio: a resposta volta para você, em vez de sumir
@@ -123,46 +180,19 @@ def _executar(manual):
             robo.aposentar_superadas()  # A pendente que a resposta seguinte da mesma conversa já cobriu sai da lista
         except Exception as e:
             print_log(f"Erro no robô de respostas: {e}")
+        resultado.update(_bloco("sites", manual, economico))  # Motor: alertas, sites, manutenção e o rascunho do post
         try:
-            resultado["vagas_linkedin"] = linkedin.verificar_alertas()
-        except Exception as e:
-            print_log(f"Erro ao ler os alertas do LinkedIn: {e}")
-        try:
-            vagas.reler_fotos_guardadas()  # Fotos de anúncio que a IA (sobrecarregada) não leu: mais uma tentativa
-        except Exception as e:
-            print_log(f"Erro ao reler as fotos de anúncio guardadas: {e}")
-        try:
-            if not economico or manual:  # Na bateria fraca, os sites ficam para quando voltar à tomada
-                resultado["vagas_sites"] = fontes.verificar_fontes(forcar=manual) + newsletters.verificar_newsletters() + agencias.verificar(forcar=manual)
-        except Exception as e:
-            print_log(f"Erro ao ler os sites de vagas: {e}")
-        try:
-            agencias.dar_prazo_as_antigas()  # Uma vez: as vagas do dia das Agências de antes da 4.21.3 ganham prazo
-            vagas.dar_prazo_as_entrevistas()  # Uma vez: 'Ir à entrevista' de antes da 4.22.0 ganha a data da entrevista como prazo
-            vagas.rebaixar_as_so_pcd()  # Uma vez: as tarefas só para PcD de antes da 4.24.4 descem na fila
-            vagas.marcar_perdidas_por_prazo()
-            vagas.avisar_comparecimentos()
-            manutencao.verificacao_semanal()
             conversa_de_volta.talvez_resumo()  # Domingo à noite: o resumo da semana para quem manda as vagas
             import modules.proximas_acoes as proximas_acoes  # Import local: a lista do que fazer usa muitos módulos
             proximas_acoes.talvez_mandar_resumo()  # De manhã: o que fazer hoje, no celular
         except Exception as e:
             print_log(f"Erro na manutenção periódica: {e}")
         try:
-            silencio.arquivar_parados()  # 30 dias sem resposta: 'Sem retorno'
-            revisita_links.revisitar()  # O anúncio das suas inscrições foi encerrado ou mudou?
+            if not economico or manual:
+                resultado["post_publicado"] = post_automatico.publicar_o_do_dia()  # Só faz algo se você ligou a chave
+                resultado["post_no_x"] = post_automatico.publicar_no_x_o_do_dia()  # Só com o X conectado e a chave do X ligada
         except Exception as e:
-            print_log(f"Erro ao rever as candidaturas paradas: {e}")
-        try:
-            if economico and not manual:
-                raise _Adiado()
-            resultado["post_id"] = post_linkedin.preparar_do_dia()
-            resultado["post_publicado"] = post_automatico.publicar_o_do_dia()  # Só faz algo se você ligou a chave
-            resultado["post_no_x"] = post_automatico.publicar_no_x_o_do_dia()  # Só com o X conectado e a chave do X ligada
-        except _Adiado:
-            pass  # O post fica para quando o notebook voltar à tomada
-        except Exception as e:
-            print_log(f"Erro ao preparar o post do LinkedIn: {e}")
+            print_log(f"Erro ao publicar o post: {e}")
         linkedin_automacao.iniciar_se_ligado()
 
         pendentes = followup.pendentes()

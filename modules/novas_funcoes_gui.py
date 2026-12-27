@@ -1,0 +1,244 @@
+"""Aba "Novas funções" e a lupa do topo: todas as funções do app (as novas e as que já existiam) numa lista só, com um botão para abrir
+cada uma. O alvo de cada função é uma função do app ("modulo:funcao"), uma aba das Configurações ("config:Aba") ou outra página do menu
+("pagina:chave"). A lupa, que fica em todas as páginas, deixa só o que combina com o começo das palavras digitadas. Quando uma versão nova
+abre pela primeira vez, o item do menu mostra "• novo" até você abrir a aba."""
+import re
+import sys
+
+import customtkinter as ctk
+
+from .utils import remover_acentos
+import modules.barra_de_copia as barra_de_copia
+import modules.candidaturas as cand_db
+import modules.candidaturas_gui as candidaturas_gui
+import modules.central_gui as central_gui
+import modules.config_manager as config_mgr
+import modules.painel_da_busca as painel_da_busca
+import modules.post_gui as post_gui
+import modules.rede_gui as rede_gui
+import modules.revisao_gui as revisao_gui
+import modules.robo_gui as robo_gui
+import modules.ui_tema as tema
+
+CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
+SELO = "   •  novo"
+AJUDA = ("Todas as funções do app, as novas e as que já existiam. Use a lupa 🔎 no canto de cima (ela fica em todas as páginas): escreva o "
+         "começo do nome, como trei, radar ou celular, e só o que combina aparece; Enter abre a primeira. Escreva novo para ver só o que "
+         "chegou nas últimas versões.")
+
+# (nome do grupo, ajuda do grupo, [(título, o que faz, alvo, palavras que ajudam a achar)]). As funções novas dizem "Novo na 5.0.x".
+GRUPOS = [
+    ("Crescer em TI", "", [
+        ("🎓 Trilha de carreira em TI", "Degraus do suporte N1 até redes e segurança, cada um com habilidades, uma certificação e um projeto. "
+         "Você marca o que já fez e o app mostra o próximo passo. Novo na 5.0.49.", "painel_da_busca:abrir_trilha_de_carreira",
+         "carreira estudar certificado ccna comptia plano"),
+        ("🧠 Treino técnico de TI", "Cartões de pergunta e resposta de suporte, redes, Linux, SQL, programação, Git, segurança, nuvem e Windows. "
+         "O que você erra volta já; o que acerta volta em 1, 3 e 7 dias. Sem IA e sem internet. Novo na 5.0.44.",
+         "painel_da_busca:abrir_treino_tecnico", "estudar flashcards prova perguntas"),
+        ("🧭 Radar de tecnologias", "Conta quais tecnologias mais aparecem nas vagas de TI que o app leu e mostra se o seu currículo cita cada "
+         "uma. Para a que falta, abre buscas de curso grátis e faz um rascunho de artigo. Novo na 5.0.43.", "painel_da_busca:abrir_radar",
+         "mercado python docker sql linux"),
+        ("🧩 Meus projetos", "Cadastre o que você fez, com as tecnologias e o link. Em cada vaga, o app sugere os projetos que combinam com o "
+         "anúncio.", "revisao_gui:abrir_projetos", "portfolio github"),
+        ("🎤 Treinar entrevista", "Simulador de entrevista: o app lê a pergunta com a voz do Windows, você responde falando e recebe a "
+         "avaliação. Na página Candidaturas, escolha uma vaga e clique em 🎤 Treinar. Novo na 5.0.39: o Modo entrevista, que faz tudo isso "
+         "em sequência.", "pagina:candidaturas",
+         "simulador microfone voz ouvir pergunta"),
+        ("✍ Post do dia", "Prepara o texto do post do dia (LinkedIn, X e Facebook) para você revisar e publicar; a publicação automática só "
+         "roda se você ligar.", "post_gui:abrir", "linkedin publicar artigo"),
+    ]),
+    ("Achar e escolher vagas", "", [
+        ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
+         "dia continua valendo.", "revisao_gui:abrir_lote", "triagem atalhos"),
+        ("💰 Salários e benefícios", "As vagas abertas com salário escrito no anúncio, do maior para o menor.", "revisao_gui:abrir_beneficios",
+         "salario pagamento"),
+        ("🏃 Maratona de inscrições", "As inscrições pelo link, uma a uma, das que vencem primeiro, com cronômetro. No fim, o resumo vai para "
+         "o diário da busca.", "barra_de_copia:abrir_maratona", "formulario inscricao"),
+        ("📍 Feirões e comparecimentos", "As vagas em que você precisa ir (feirão, presencial) numa tela só, com aviso no celular na véspera.",
+         "revisao_gui:abrir_comparecimentos", "presencial"),
+        ("⚙ Salário mínimo e horário de trabalho", "Deixa de fora a vaga que diz pagar menos do que você aceita e avisa quando uma entrevista "
+         "bate com o seu horário de trabalho. Novo na 5.0.39.", "config:Vagas", "salario minimo expediente choque agenda"),
+        ("⚙ Aviso na hora de vaga de TI muito boa", "A vaga dos seus tipos com prioridade muito alta vai para o celular na hora (no máximo 5 "
+         "por dia). Quem se inscreve é você. Novo na 5.0.39.", "config:Vagas", "notificacao celular prioridade"),
+        ("⚙ Vagas remotas e concursos de TI", "Programathor (vagas remotas) e as notícias de concursos de TI do DF (PCI Concursos). Vêm "
+         "desligados: ligue em Sites de vagas. Novo na 5.0.39.", "config:Vagas", "remoto home office concurso programathor"),
+        ("⚙ Tipos de vaga e contratos que você não quer", "Escolha os tipos de vaga que procura (ex.: TI, Administrativo) e os contratos que "
+         "não quer (estágio, PJ...): o app deixa o resto de fora.", "config:Vagas", "filtro estagio pj"),
+    ]),
+    ("No celular e longe do PC", "", [
+        ("📱 Página do celular (Wi-Fi de casa)", "Mande o texto ou a foto de uma vaga pelo celular e controle o app (parar tudo e retomar). A "
+         "janela mostra o endereço, o código e o QR Code. Novo: app Android (5.0.47) e QR Code (5.0.48).",
+         "central_gui:abrir_pagina_do_celular", "android apk qr tailscale wifi"),
+        ("⚙ Telegram e controle de longe", "Avisos no Telegram e pausa geral pelo celular: /parar 6 (horas) e /retomar; também dá para parar "
+         "por e-mail. Novo na 5.0.45.", "config:Avisos e aparência", "bot token parar retomar pausa email"),
+    ]),
+    ("Acompanhar a sua busca", "", [
+        ("📈 Minha busca", "O resumo da semana e do mês, com PDF, imagem do resultado, Raio-X das vagas e as ferramentas de TI (Radar, Treino e "
+         "Trilha).", "painel_da_busca:abrir", "resumo relatorio"),
+        ("🖼 Imagem do meu resultado", "Gera uma imagem de 1080×1080 com os números da semana, sem empresa, recrutador ou contato, para você "
+         "postar. Novo na 5.0.40.", "novas_funcoes_gui:_imagem_do_resultado", "compartilhar"),
+        ("📊 Raio-X das vagas", "Copia só números das vagas (sem empresa, recrutador ou contato) para colar no LinkedIn ou num grupo.",
+         "painel_da_busca:copiar_raio_x", "estatistica"),
+        ("📣 Indicar a um amigo", "Copia uma mensagem pronta com o link para baixar o app.", "painel_da_busca:indicar", "convidar compartilhar"),
+        ("⚡ Ritmo da busca", "Urgente, Equilibrado ou Seletivo com um clique (nota mínima, limite do dia e follow-ups), e a volta ao que era.",
+         "revisao_gui:abrir_ritmo", "intensidade"),
+        ("📓 Diário da busca", "Uma linha do tempo de tudo: currículos enviados, respostas, entrevistas, follow-ups, posts e as suas anotações, "
+         "com busca por palavra.", "revisao_gui:abrir_diario", "historico anotacoes"),
+        ("🤝 Minha rede e indicações", "Importe as suas conexões do LinkedIn ou cadastre quem você conhece. Vaga de empresa onde você conhece "
+         "alguém vira \"Pedir indicação\", com mensagem pronta.", "rede_gui:abrir", "linkedin contatos"),
+        ("📁 Meus documentos", "Certificados e comprovantes com a impressão digital do arquivo. O app avisa quando o anúncio pede um deles e "
+         "nunca anexa sozinho.", "revisao_gui:abrir_cofre", "cofre certificado"),
+        ("🤖 Robô de respostas", "O que a IA respondeu aos recrutadores, por e-mail e WhatsApp, e o que espera por você. Só manda sozinho se "
+         "você ligar Enviar sozinho.", "novas_funcoes_gui:_robo", "recrutador ia responder"),
+        ("📝 Preencher ficha de cadastro (PDF)", "Escolha o PDF que o recrutador mandou: o app sugere as respostas com os seus dados e o "
+         "currículo, você confere e ele grava a cópia preenchida.", "central_gui:_abrir_ficha", "formulario"),
+    ]),
+    ("Cuidar do app", "", [
+        ("🧰 Todas as ferramentas", "A lista completa de Ferramentas: verificação da semana, reparar o app, prontidão dos robôs, o que a IA "
+         "vê e outras.", "central_gui:abrir_todas_as_ferramentas", "laboratorio"),
+        ("⚙ Motor em processo separado", "Opcional (vem desligado): a leitura do Gmail e dos sites roda num segundo processo, com prioridade "
+         "baixa. Se ele cair, a janela continua. Novo na 5.0.50.", "config:Avisos e aparência", "jogo desempenho travar"),
+        ("⚙ Apagar meus dados", "Em Configurações > Backups: gera antes o .zip do Exportar tudo e apaga só os dados do app (banco, "
+         "configurações, perfis, currículos copiados, logs e senhas do app). Novo na 5.0.40.", "config:Backups", "privacidade lgpd excluir"),
+    ]),
+]
+
+_refs = {}
+
+
+def _robo(root):
+    robo_gui.abrir_historico(root, candidaturas_gui.abrir_respostas)
+
+def _imagem_do_resultado(root):
+    painel_da_busca.gerar_imagem(root, 7)
+
+MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, central_gui, painel_da_busca, post_gui, rede_gui, revisao_gui, robo_gui,
+                                                      sys.modules[__name__])}
+
+
+def _chave(texto):
+    """Sem emoji, acento, pontuação e maiúscula: serve para comparar títulos e para a busca."""
+    return " ".join(re.findall(r"\w+", remover_acentos(texto).lower()))
+
+def casa(consulta, indice):
+    """Cada palavra digitada tem que ser o começo de alguma palavra da função: 'trei' acha 'Treino técnico'. Nada digitado acha tudo."""
+    palavras = indice.split()
+    return all(any(p.startswith(q) for p in palavras) for q in _chave(consulta).split())
+
+def catalogo(root, paginas, comandos):
+    """Os grupos da aba: os de GRUPOS (escritos à mão, com a explicação) e, no fim, o que o app já tinha e não está lá: as outras Ferramentas,
+    as páginas do menu e as abas das Configurações. Assim a busca acha tudo, e uma ferramenta nova entra sozinha."""
+    grupos = [(nome, ajuda, list(funcoes)) for nome, ajuda, funcoes in GRUPOS]
+    ja_tem = {_chave(f[0]) for _, _, funcoes in grupos for f in funcoes}
+    outras = [(titulo, "Ferramenta do app (também em Início > Ferramentas).", comando, "")
+              for titulo, comando in central_gui.opcoes_das_ferramentas(root, comandos).items() if _chave(titulo) not in ja_tem]
+    do_menu = [(" ".join(texto.split()), f"Abre a página {titulo} do menu.", f"pagina:{chave}", "") for chave, texto, titulo in paginas if chave != "novas"]
+    abas = [(f"⚙ Configurações: {aba}", f"Abre a aba {aba} das Configurações.", f"config:{aba}", " ".join(secoes))
+            for aba, secoes in config_mgr.ABAS_CONFIG.items()]
+    abas.append(("⚙ Configurações: Backups", "Abre a aba Backups das Configurações: cópias de segurança, exportar tudo e apagar os seus dados.",
+                 "config:Backups", ""))
+    return grupos + [("Mais ferramentas", "", outras), ("Páginas do menu", "", do_menu), ("Configurações", "", abas)]
+
+def abrir_alvo(alvo, root, mostrar_pagina, abrir_config):
+    if callable(alvo):
+        return alvo()
+    tipo, _, nome = alvo.partition(":")
+    if tipo == "config":
+        return abrir_config(nome)
+    if tipo == "pagina":
+        return mostrar_pagina(nome)
+    return getattr(MODULOS[tipo], nome)(root)
+
+def _texto_do_botao(alvo):
+    return {"config": "Configurar", "pagina": "Ir para a página"}.get("" if callable(alvo) else alvo.partition(":")[0], "Abrir")
+
+
+# --- Janela ---
+def criar_pagina(pagina, root, mostrar_pagina, abrir_config, paginas):
+    """Só a moldura: a lista (uns 250 widgets) é montada na primeira vez que a aba ou a lupa é usada, para a abertura do app não ficar mais lenta."""
+    _refs.clear()
+    _refs.update(pagina=pagina, root=root, mostrar_pagina=mostrar_pagina, abrir_config=abrir_config, paginas=paginas, consulta="", linhas=[])
+    pagina.grid_columnconfigure(0, weight=1)
+    pagina.grid_rowconfigure(2, weight=1)
+    tema.texto_ajuda(pagina, AJUDA, wraplength=820).grid(row=0, column=0, sticky="ew")
+    _refs["resumo"] = tema.texto_ajuda(pagina, "", wraplength=820)
+    _refs["resumo"].grid(row=1, column=0, sticky="ew", pady=(2, 0))
+    return _refs
+
+def preparar():
+    if "pagina" not in _refs or _refs.get("rolagem") is not None:
+        return
+    root, pagina = _refs["root"], _refs["pagina"]
+    rolagem = _refs["rolagem"] = ctk.CTkScrollableFrame(pagina, fg_color="transparent")
+    rolagem.grid(row=2, column=0, sticky="nsew")
+    rolagem.grid_columnconfigure(0, weight=1)
+    botoes = _refs["botoes"] = {}
+    comandos = central_gui.comandos_das_ferramentas()
+    for numero, (nome, ajuda, funcoes) in enumerate(catalogo(root, _refs["paginas"], comandos)):
+        bloco = ctk.CTkFrame(rolagem, fg_color="transparent")
+        bloco.grid(row=numero, column=0, sticky="ew")
+        bloco.grid_columnconfigure(0, weight=1)
+        tema.titulo_secao(bloco, nome).grid(row=0, column=0, sticky="ew", pady=(14, 4))
+        card = ctk.CTkFrame(bloco, corner_radius=12)
+        card.grid(row=1, column=0, sticky="ew")
+        card.grid_columnconfigure(0, weight=1)
+        for linha, (titulo, descricao, alvo, palavras) in enumerate(funcoes):
+            item = ctk.CTkFrame(card, fg_color="transparent")
+            item.grid(row=linha, column=0, sticky="ew")
+            item.grid_columnconfigure(0, weight=1)
+            ctk.CTkLabel(item, text=titulo, font=tema.fonte(14, True), anchor="w").grid(row=0, column=0, sticky="ew", padx=(14, 8), pady=(8, 0))
+            tema.texto_ajuda(item, descricao, wraplength=600).grid(row=1, column=0, sticky="ew", padx=(14, 8), pady=(0, 8))
+            botao = ctk.CTkButton(item, text=_texto_do_botao(alvo), width=130,
+                                  command=lambda a=alvo: abrir_alvo(a, root, _refs["mostrar_pagina"], _refs["abrir_config"]))
+            botao.grid(row=0, column=1, rowspan=2, padx=(8, 14))
+            botoes[titulo] = botao
+            _refs["linhas"].append({"bloco": bloco, "item": item, "alvo": alvo, "titulo": titulo, "indice": _chave(" ".join((titulo, descricao, palavras)))})
+    filtrar(_refs["consulta"])
+
+def filtrar(texto):
+    """Deixa só as funções que combinam com o que foi digitado (vazio = todas) e esconde os grupos que ficaram sem nenhuma."""
+    _refs["consulta"] = texto
+    if _refs.get("rolagem") is None:
+        return  # preparar() aplica a consulta quando montar a lista
+    por_bloco = {}
+    for linha in _refs["linhas"]:
+        combina = casa(texto, linha["indice"])
+        (linha["item"].grid if combina else linha["item"].grid_remove)()
+        por_bloco[linha["bloco"]] = por_bloco.get(linha["bloco"], 0) + combina
+    for bloco, quantas in por_bloco.items():
+        (bloco.grid if quantas else bloco.grid_remove)()
+    achadas, total = sum(por_bloco.values()), len(_refs["linhas"])
+    if not _chave(texto):
+        resumo = f"{total} funções."
+    elif achadas:
+        resumo = f"{achadas} de {total} funções {'combina' if achadas == 1 else 'combinam'} com “{texto.strip()}”."
+    else:
+        resumo = f"Nenhuma função combina com “{texto.strip()}”. Tente só o começo do nome (trei, radar, celular...)."
+    _refs["resumo"].configure(text=resumo)
+
+def abrir_primeira():
+    """Enter na lupa: abre a primeira função que combina com o que foi digitado."""
+    if not _chave(_refs.get("consulta", "")):
+        return
+    preparar()
+    for linha in _refs.get("linhas", []):
+        if casa(_refs["consulta"], linha["indice"]):
+            return abrir_alvo(linha["alvo"], _refs["root"], _refs["mostrar_pagina"], _refs["abrir_config"])
+
+
+# --- O "• novo" do menu ---
+def tem_novidade(versao):
+    """True até você abrir a aba nesta versão. Um erro no banco nunca atrapalha a abertura do app."""
+    try:
+        return cand_db.meta_obter(CHAVE_DA_VISTA) != versao
+    except Exception:
+        return False
+
+def marcar_como_vista(versao):
+    try:
+        cand_db.meta_salvar(CHAVE_DA_VISTA, versao)
+    except Exception:
+        pass
+
+def selo(chave, versao):
+    return SELO if chave == "novas" and tem_novidade(versao) else ""

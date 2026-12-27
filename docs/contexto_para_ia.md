@@ -155,7 +155,7 @@ Depois eu vou mandar as que eu escolher para o Claude Code, que programa direto 
 - **yagmail/SMTP** para enviar e **IMAP** para ler o Gmail (senha de app).
 - **Gemini REST API** (respostas em JSON com schema) e **SDK oficial do Claude**, atrás de uma camada única.
 - Threads para tudo que é rede; os resultados voltam para a interface por uma fila (Tkinter não é thread-safe).
-- **2105 testes automatizados** (unittest, também no GitHub Actions) com SMTP, IMAP, API do Claude e uma **página falsa do WhatsApp Web**
+- **2157 testes automatizados** (unittest, também no GitHub Actions) com SMTP, IMAP, API do Claude e uma **página falsa do WhatsApp Web**
   (Chrome invisível) para testar o monitor e o envio sem usar a minha conta. O banco tem versão e migração automática
   (com cópia de segurança antes de mudar a estrutura).
 
@@ -172,7 +172,8 @@ preparação), `ia_processing.py` (análise manual), `curriculo_ia.py` (compatib
   `requestAnimationFrame`, que não roda com a janela minimizada. O app liga `Emulation.setFocusEmulationEnabled` só
   durante o anexo e, se mesmo assim não houver quadros, mostra a janela até o fim do envio.
 - O app só funciona com o **PC ligado e o app aberto** (o monitor inicia sozinho quando o app abre). O motor e a janela continuam no
-  mesmo processo: o guardião reabre o app em uns 15 segundos se ele cair, mas uma queda ainda interrompe o que estava no meio.
+  mesmo processo (a opção `motor_em_processo_proprio`, desligada, tira dele só a leitura do Gmail e dos sites: `modules/motor_separado.py`):
+  o guardião reabre o app em uns 15 segundos se ele cair, mas uma queda ainda interrompe o que estava no meio.
 - Áudio do WhatsApp só vira texto se a página já tiver o arquivo (o app não toca o áudio); sem prova ainda no WhatsApp de verdade, que
   provavelmente só baixa o áudio no play: o normal deve ser o aviso para eu ouvir no celular.
 - Recrutador que escreve de outro número só é reconhecido se o número estava no anúncio ou na assinatura do e-mail, ou se eu confirmar a

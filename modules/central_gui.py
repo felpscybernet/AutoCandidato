@@ -123,6 +123,7 @@ def criar_pagina(pagina, root, caminho_log, copiar_relatorio, verificar_sistema,
     barra.grid(row=3, column=0, sticky="ew", pady=(12, 6))
     tema.titulo_secao(barra, "Últimas atividades").pack(side="left")
     ferramentas = {"📄 Relatório do projeto": gerar_relatorio, "📋 Copiar relatório": copiar_relatorio, "🩺 Verificar o sistema": verificar_sistema}
+    _refs["ferramentas"] = ferramentas  # A aba Novas funções abre a lista completa com os mesmos comandos
     for texto, comando in (("✍ Post do dia", lambda: post_gui.abrir(root)), ("📈 Minha busca", lambda: painel_da_busca.abrir(root)), ("🧰 Ferramentas", lambda: abrir_ferramentas(root, ferramentas)),
                            ("🔄 Verificar agora", lambda: automacoes.executar_agora(manual=True))):
         ctk.CTkButton(barra, text=texto, width=150, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto"),
@@ -148,9 +149,8 @@ def _abrir_ficha(root):
     import modules.ficha_gui as ficha_gui  # Import local: só esta tela usa o leitor de PDF
     ficha_gui.abrir(root)
 
-def abrir_ferramentas(root, comandos):
-    """O que não precisa ficar na frente todo dia."""
-    dialogo = tema.criar_dialogo(root, "Ferramentas", 420, 670)
+def opcoes_das_ferramentas(root, comandos):
+    """Nome -> o que abre, de tudo o que a lista de Ferramentas oferece. A aba Novas funções usa a mesma lista, para a busca achar tudo."""
     opcoes = {"🤖 Robô de respostas": lambda: robo_gui.abrir_historico(root, candidaturas_gui.abrir_respostas),
               "🧾 Revisar vagas pelo teclado": lambda: revisao_gui.abrir_lote(root, whatsapp_gui.atualizar), "💰 Salários e benefícios": lambda: revisao_gui.abrir_beneficios(root),
               "📍 Feirões e comparecimentos": lambda: revisao_gui.abrir_comparecimentos(root), "📁 Meus documentos": lambda: revisao_gui.abrir_cofre(root),
@@ -167,6 +167,12 @@ def abrir_ferramentas(root, comandos):
               "🔒 O que a IA vê": lambda: laboratorio_gui.abrir_o_que_a_ia_ve(root),
               "📸 Fotografar o WhatsApp agora": lambda: laboratorio_gui.fotografar_whatsapp(root),
               "📊 Relatórios do laboratório": lambda: laboratorio_gui.abrir_relatorios(root, [nome for nome in opcoes if nome != "📊 Relatórios do laboratório"])}
+    return opcoes
+
+def abrir_ferramentas(root, comandos):
+    """O que não precisa ficar na frente todo dia."""
+    dialogo = tema.criar_dialogo(root, "Ferramentas", 420, 670)
+    opcoes = opcoes_das_ferramentas(root, comandos)
 
     def executar(comando, nome=""):
         dialogo.destroy()
@@ -184,6 +190,12 @@ def abrir_ferramentas(root, comandos):
                       command=lambda c=comando, t=texto: executar(c, t)).pack(fill="x", padx=8, pady=(8, 0))
     dialogo.bind("<Escape>", lambda e: dialogo.destroy())
     return {"dialogo": dialogo, "opcoes": opcoes}
+
+def comandos_das_ferramentas():
+    return _refs.get("ferramentas", {})
+
+def abrir_todas_as_ferramentas(root):
+    return abrir_ferramentas(root, comandos_das_ferramentas())
 
 def abrir_pagina_do_celular(root):
     """Liga e desliga a página do celular no Wi-Fi de casa e mostra o endereço e o código para digitar no celular."""

@@ -241,6 +241,7 @@ DEFAULT_CONFIG = {
     "comando_por_email_codigo": "",          # Segredo (6+ letras) do comando AUTOCANDIDATO PARAR/RETOMAR <segredo> por e-mail; vazio = desligado
     "celular_pela_internet_tailscale": False,  # Deixa a página do celular responder também por uma rede privada Tailscale (de fora de casa)
     "celular_na_rede_ativo": False,          # Página do celular no Wi-Fi de casa (liga junto com o app); Ferramentas > Página do celular
+    "motor_em_processo_proprio": False,      # A leitura do Gmail e dos sites roda num segundo processo (o WhatsApp e o Chrome ficam na janela)
     "migracoes_feitas": [],                  # Mudanças que valeram uma vez para o seu arquivo (não voltam a rodar)
 }
 
@@ -520,6 +521,10 @@ SECOES_CONFIG = [
         ("celular_pela_internet_tailscale", "Página do celular também de fora de casa, pelo Tailscale (instale o Tailscale no PC e no celular; o código continua valendo)", "bool", None),
         ("celular_na_rede_ativo", "Página do celular no Wi-Fi de casa: ligar junto com o app (o endereço e o código ficam em Ferramentas > "
                                   "Página do celular; o Windows pode perguntar se o Python pode usar a rede)", "bool", None),
+        ("motor_em_processo_proprio", "Motor em processo separado (experimental): a leitura do Gmail e dos sites roda num segundo processo, com "
+                                      "prioridade baixa (não atrapalha o jogo) e sem travar a janela se ele cair. O WhatsApp, o Chrome, o Telegram "
+                                      "e a página do celular continuam na janela. Caindo duas vezes seguidas, o app volta ao jeito de sempre "
+                                      "sozinho (vale no próximo ciclo)", "bool", None),
     ]),
 ]
 
