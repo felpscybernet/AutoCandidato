@@ -11,7 +11,7 @@ import modules.condicoes_vaga as condicoes_vaga
 
 DIAS, MINIMO = 90, 5
 MENSAL, POR_HORA, POR_DIA, A_COMBINAR = "mensal", "por hora", "por dia", "a combinar"
-_NUMERO = re.compile(r"\d[\d.]*(?:,\d{1,2})?")
+_NUMERO = re.compile(r"\d(?:[\d.]*\d)?(?:,\d{1,2})?")  # Termina em algarismo: "R$ 5.000." (guardado assim) vira 5000
 _LIMITES = (300.0, 50000.0)  # Fora disso não é salário mensal ('R$ 28,00' do vale, 'R$ 120 mil' de faturamento)
 
 

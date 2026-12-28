@@ -29,6 +29,8 @@ import modules.revisor_perfil_gui as revisor_perfil_gui
 import modules.rede_gui as rede_gui
 import modules.revisao_gui as revisao_gui
 import modules.robo_gui as robo_gui
+import modules.clt_pj_gui as clt_pj_gui
+import modules.pitch_ti_gui as pitch_ti_gui
 import modules.ui_tema as tema
 
 CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
@@ -73,6 +75,9 @@ GRUPOS = [
          "comandos comando cola colinha terminal prompt cmd powershell windows linux bash git sql redes ipconfig ping ssh chmod sudo commit branch consulta copiar treino treinar memorizar suporte infraestrutura sysadmin devops entrevista teste tecnico"),
         ("🐙 Preparar meu GitHub", "Checklist de 14 itens para deixar o seu GitHub pronto para o recrutador (perfil, projetos, código e extras), cada um com o porquê e um jeito simples de fazer, nota de 0 a 100 e por qual começar; e um gerador de README.md em Markdown com o que você escrever ou já cadastrou em Meus projetos, que deixa [preencha] no que faltar e nunca inventa tecnologia. Sem IA e sem internet; o app não entra no seu GitHub e as marcas ficam só neste computador. Novo na 5.0.54.", "portfolio_github_gui:abrir",
          "github readme repositorio repositorios perfil recrutador portfolio projetos vitrine checklist commits commit testes demonstracao prints topicos topics licenca gitignore segredos senha chave token bio fixados documentacao markdown nota preparar mit"),
+        ("🎙 Ensaio do pitch de 1 minuto", "Escreva 4 respostas curtas (quem você é, o que sabe fazer, uma conquista com número e o que busca) e o app monta o seu “fale sobre você” de 1 minuto, sem inventar nada: confere o tamanho e o tempo estimado, se a conquista tem número, se diz o cargo que você busca, as muletas de fala (tipo, né, então) e as frases longas, e dá uma nota de 0 a 100 mostrando a conta. Depois você ensaia com uma contagem regressiva de 60 segundos e o app guarda os últimos 10 tempos e o melhor. Sem IA e sem internet; as respostas ficam só neste computador. No celular: montar, conferir e salvar. Novo na 5.0.55.",
+         "pitch_ti_gui:abrir",
+         "pitch ensaio ensaiar apresentacao entrevista fale sobre voce minuto cronometro contagem regressiva muletas oratoria conquista resultado"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
@@ -81,6 +86,9 @@ GRUPOS = [
          "salario pagamento"),
         ("💵 Faixa salarial por cargo (TI)", "Mostra quanto os anúncios de TI que o app leu nos últimos 90 dias pagam em cada tipo de cargo (menor, mediana e maior salário escrito) e copia a pretensão sugerida: a mediana do cargo que você escolher. Novo na 5.0.52.",
          "faixa_salarial_gui:abrir", "faixa salarial salario pretensao cargo ti mediana minimo maximo anuncios quanto pagam suporte help desk infraestrutura redes desenvolvimento dados bi seguranca copiar"),
+        ("⚖ Comparador CLT × PJ", "Compara uma oferta CLT com uma PJ: diz quanto cobrar como PJ para valer o mesmo que o CLT (ou o CLT equivalente a uma nota PJ), somando 13º, férias, FGTS, benefícios e PLR e descontando INSS, IR, imposto do PJ e contador. As premissas ficam à vista e podem ser mudadas; sem IA e sem internet. Também no celular. Novo na 5.0.55.",
+         "clt_pj_gui:abrir",
+         "clt pj cnpj comparar comparador oferta proposta salario nota fiscal mei simples nacional contador ferias decimo terceiro 13 fgts beneficios vr va plr bonus liquido imposto equivalente"),
         ("🏃 Maratona de inscrições", "As inscrições pelo link, uma a uma, das que vencem primeiro, com cronômetro. No fim, o resumo vai para "
          "o diário da busca.", "barra_de_copia:abrir_maratona", "formulario inscricao"),
         ("📍 Feirões e comparecimentos", "As vagas em que você precisa ir (feirão, presencial) numa tela só, com aviso no celular na véspera.",
@@ -98,9 +106,9 @@ GRUPOS = [
         ("📱 Página do celular (Wi-Fi de casa)", "Mande o texto ou a foto de uma vaga pelo celular, veja o resumo do dia e o plano de estudos da "
          "semana, controle o app (parar tudo e retomar) e use funções de TI direto no celular com o botão Mais funções de TI: O que fazer hoje, "
          "treino técnico, inglês, SQL, cenários de suporte, calculadora de redes, cola de comandos e checklist do GitHub. A janela mostra o "
-         "endereço, o código e o QR Code, e também o endereço de fora de casa pelo Tailscale. O app Android se atualiza sozinho. Novo na 5.0.54: "
-         "as funções no celular, o resumo e o estudo na página, Compartilhar uma vaga para o app Android e dois endereços (em casa e fora de casa).",
-         "central_gui:abrir_pagina_do_celular", "android apk qr tailscale wifi vpn proton fora de casa atualizar celular funcoes resumo hoje estudo plano compartilhar telegram estudo feito"),
+         "endereço, o código e o QR Code, e também o endereço de fora de casa pelo Tailscale. O app Android se atualiza sozinho. Novo na 5.0.55: "
+         "candidaturas, salário líquido, faixa salarial, trilha de carreira, radar de tecnologias, diário da busca, resumo da busca, salários e benefícios, feirões, o post do dia (abre no X com o texto pronto) e uma lupa na lista de funções, além de mais funções de TI.",
+         "central_gui:abrir_pagina_do_celular", "android apk qr tailscale wifi vpn proton fora de casa atualizar celular funcoes resumo hoje estudo plano compartilhar telegram estudo feito candidaturas funil salario liquido faixa trilha tecnologias diario anotacao resumo semana feirao comparecer beneficios mapa post postar tweet lupa procurar"),
         ("⚙ Telegram e controle de longe", "Avisos no Telegram e pausa geral pelo celular: /parar 6 (horas) e /retomar; também dá para parar "
          "por e-mail. Novo na 5.0.45.", "config:Avisos e aparência", "bot token parar retomar pausa email"),
     ]),
@@ -148,6 +156,8 @@ MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculador
                                                       painel_da_busca, plano_de_estudos_gui, portfolio_github_gui, post_gui,
                                                       pratica_sql_gui, rede_gui, revisao_gui, revisor_perfil_gui,
                                                       robo_gui,
+                                                      clt_pj_gui,
+                                                      pitch_ti_gui,
                                                       sys.modules[__name__])}
 
 

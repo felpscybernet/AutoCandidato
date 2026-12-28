@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 163 módulos e 679 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 179 módulos e 721 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -13,6 +13,7 @@ graph LR
     candidaturas_gui
     cenarios_suporte_gui
     central_gui
+    clt_pj_gui
     cola_de_comandos_gui
     empresas_gui
     faixa_salarial_gui
@@ -22,6 +23,7 @@ graph LR
     logs_gui
     lote_gui
     novas_funcoes_gui
+    pitch_ti_gui
     plano_de_estudos_gui
     portfolio_github_gui
     post_gui
@@ -79,18 +81,31 @@ graph LR
     autoria_mensagem
     calculadora_de_redes
     categorias_vaga
+    celular_beneficios
+    celular_candidaturas
     celular_cenarios
+    celular_clt_pj
     celular_comandos
+    celular_comparecimentos
+    celular_diario
+    celular_faixa_salarial
     celular_fazer_hoje
     celular_github
     celular_ingles
+    celular_minha_busca
     celular_pagina
+    celular_pitch
+    celular_post_do_dia
     celular_pratica_sql
+    celular_radar
     celular_redes
+    celular_salario
     celular_telas
     celular_treino
+    celular_trilha
     cenarios_suporte
     checklist_envio
+    clt_pj
     cola_de_comandos
     comando_por_email
     condicoes_vaga
@@ -131,6 +146,7 @@ graph LR
     pacote_entrevista
     painel_da_busca
     pausa_geral
+    pitch_ti
     plano_de_estudos
     portfolio
     portfolio_github
@@ -260,22 +276,53 @@ graph LR
   candidaturas_gui --> temperatura
   candidaturas_gui --> ui_tema
   candidaturas_gui --> whatsapp_automation
+  celular_beneficios --> candidaturas
+  celular_beneficios --> celular_telas
+  celular_beneficios --> condicoes_vaga
+  celular_beneficios --> inteligencia_salarial
+  celular_beneficios --> salario_liquido
+  celular_beneficios --> vagas_whatsapp
+  celular_candidaturas --> candidaturas
+  celular_candidaturas --> celular_telas
   celular_cenarios --> celular_telas
   celular_cenarios --> cenarios_suporte
+  celular_clt_pj --> celular_telas
+  celular_clt_pj --> clt_pj
   celular_comandos --> celular_telas
   celular_comandos --> cola_de_comandos
+  celular_comparecimentos --> celular_telas
+  celular_comparecimentos --> lote_presencial
+  celular_comparecimentos --> vagas_whatsapp
+  celular_diario --> celular_telas
+  celular_diario --> diario_busca
+  celular_faixa_salarial --> celular_telas
+  celular_faixa_salarial --> faixa_salarial
   celular_fazer_hoje --> celular_telas
   celular_fazer_hoje --> proximas_acoes
   celular_github --> celular_telas
   celular_github --> portfolio_github
   celular_ingles --> celular_telas
   celular_ingles --> ingles_ti
+  celular_minha_busca --> celular_telas
+  celular_minha_busca --> painel_da_busca
+  celular_pitch --> celular_telas
+  celular_pitch --> pitch_ti
+  celular_post_do_dia --> candidaturas
+  celular_post_do_dia --> celular_telas
+  celular_post_do_dia --> post_linkedin
+  celular_post_do_dia --> post_redes
   celular_pratica_sql --> celular_telas
   celular_pratica_sql --> pratica_sql
+  celular_radar --> celular_telas
+  celular_radar --> radar_ti
   celular_redes --> calculadora_de_redes
   celular_redes --> celular_telas
+  celular_salario --> celular_telas
+  celular_salario --> salario_liquido
   celular_treino --> celular_telas
   celular_treino --> treino_tecnico
+  celular_trilha --> celular_telas
+  celular_trilha --> trilha_carreira
   cenarios_suporte --> candidaturas
   cenarios_suporte_gui --> cenarios_suporte
   cenarios_suporte_gui --> ui_tema
@@ -307,6 +354,10 @@ graph LR
   checklist_envio --> conferencia_contato
   checklist_envio --> email_manager
   claude_api --> config_manager
+  clt_pj --> candidaturas
+  clt_pj --> salario_liquido
+  clt_pj_gui --> clt_pj
+  clt_pj_gui --> ui_tema
   cofre_documentos --> candidaturas
   cola_de_comandos --> candidaturas
   cola_de_comandos_gui --> cola_de_comandos
@@ -482,11 +533,13 @@ graph LR
   novas_funcoes_gui --> candidaturas_gui
   novas_funcoes_gui --> cenarios_suporte_gui
   novas_funcoes_gui --> central_gui
+  novas_funcoes_gui --> clt_pj_gui
   novas_funcoes_gui --> cola_de_comandos_gui
   novas_funcoes_gui --> config_manager
   novas_funcoes_gui --> faixa_salarial_gui
   novas_funcoes_gui --> ingles_ti_gui
   novas_funcoes_gui --> painel_da_busca
+  novas_funcoes_gui --> pitch_ti_gui
   novas_funcoes_gui --> plano_de_estudos_gui
   novas_funcoes_gui --> portfolio_github_gui
   novas_funcoes_gui --> post_gui
@@ -512,6 +565,9 @@ graph LR
   painel_da_busca --> vagas_whatsapp
   painel_da_busca --> versao_nova
   pausa_geral --> candidaturas
+  pitch_ti --> candidaturas
+  pitch_ti_gui --> pitch_ti
+  pitch_ti_gui --> ui_tema
   plano_de_estudos --> candidaturas
   plano_de_estudos --> curriculo_ia
   plano_de_estudos --> profile_manager

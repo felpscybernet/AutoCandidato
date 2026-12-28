@@ -4,12 +4,14 @@ um módulo `celular_<nome>.py` com ID, TITULO, RESUMO, abrir() e agir(acao, dado
 import importlib
 import re
 
-from .utils import print_log
+from .utils import print_log, remover_acentos
 
 # Os módulos das funções, na ordem em que aparecem na lista do celular (quem não abrir é pulado: uma função com defeito não derruba as outras)
-ADAPTADORES = ("celular_fazer_hoje", "celular_treino", "celular_ingles", "celular_pratica_sql", "celular_cenarios", "celular_redes", "celular_comandos", "celular_github")
+ADAPTADORES = ("celular_fazer_hoje", "celular_treino", "celular_ingles", "celular_pratica_sql", "celular_cenarios", "celular_redes", "celular_comandos", "celular_github",
+               "celular_candidaturas", "celular_salario", "celular_faixa_salarial", "celular_trilha", "celular_radar", "celular_diario",
+               "celular_minha_busca", "celular_beneficios", "celular_comparecimentos", "celular_post_do_dia", "celular_clt_pj", "celular_pitch")
 
-MAX_BLOCOS, MAX_TEXTO, MAX_ROTULO, MAX_LINHAS, MAX_COLUNAS, MAX_CAMPOS, MAX_COPIA = 80, 6000, 120, 100, 12, 20, 20000
+MAX_BLOCOS, MAX_TEXTO, MAX_ROTULO, MAX_LINHAS, MAX_COLUNAS, MAX_CAMPOS, MAX_COPIA, MAX_LINK = 80, 6000, 120, 100, 12, 20, 20000, 2000
 TIPOS = ("texto", "secao", "aviso", "botao", "opcoes", "campo", "tabela", "marca", "link", "copiar")
 _ACAO = re.compile(r"^[a-z0-9_]{1,40}$")
 _NOME = re.compile(r"^[a-z0-9_]{1,30}$")
@@ -112,9 +114,9 @@ def _bloco(b):
                 "dados": _dados_validos(b.get("dados") or {})}
     if t == "link":
         url = b.get("url")
-        if not isinstance(url, str) or not url.startswith(("https://", "http://")):
-            raise ValueError("link que não é de site")
-        return {"t": t, "rotulo": _curto(b.get("rotulo"), MAX_ROTULO), "url": url[:500]}
+        if not isinstance(url, str) or not url.startswith(("https://", "http://")) or len(url) > MAX_LINK:
+            raise ValueError("link que não é de site ou grande demais")  # Cortar levaria para o lugar errado
+        return {"t": t, "rotulo": _curto(b.get("rotulo"), MAX_ROTULO), "url": url}
     saida = {"t": "copiar", "rotulo": _curto(b.get("rotulo"), MAX_ROTULO), "texto": _curto(b.get("texto"), MAX_COPIA)}  # copiar
     if b.get("campo"):
         if not isinstance(b["campo"], str) or not _NOME.match(b["campo"]):
@@ -152,15 +154,21 @@ def funcoes():
         _cache["modulos"] = achados
     return _cache["modulos"]
 
-def indice():
+def indice(busca=""):
+    """A lista de funções; com `busca`, só as que têm todas as palavras no título, no resumo ou no nome (sem diferença de acento ou maiúscula)."""
+    palavras = remover_acentos(busca).lower().split()[:5]
+    todas = funcoes()
+    achadas = [f for f in todas if all(p in remover_acentos(f"{f.TITULO} {f.RESUMO} {f.ID}").lower() for p in palavras)]
+    lista = (opcoes(*[{**opcao(f.TITULO, "abrir", f.RESUMO), "funcao": f.ID} for f in achadas]) if achadas
+             else texto("Nenhuma função com essa palavra. Procure de novo com o campo vazio para ver todas."))
     return validar(tela("🧰 Funções no celular",
                         texto("O trabalho é feito no PC; o celular só mostra e manda o toque. O PC precisa estar ligado com o app aberto."),
-                        opcoes(*[{**opcao(f.TITULO, "abrir", f.RESUMO), "funcao": f.ID} for f in funcoes()])))
+                        campo("busca", f"Procurar entre as {len(todas)} funções", busca[:60]), botao("🔎 Procurar", "buscar"), lista, manter=bool(palavras)))
 
 def agir(funcao_id, acao="abrir", dados=None, campos=None):
     """Devolve a próxima tela. Sem função: a lista de funções. Função desconhecida ou tela com defeito: ValueError."""
     if not funcao_id:
-        return indice()
+        return indice(campos_validos(campos or {}).get("busca", "") if acao == "buscar" else "")
     modulo = next((f for f in funcoes() if f.ID == funcao_id), None)
     if modulo is None:
         raise ValueError("essa função não existe")

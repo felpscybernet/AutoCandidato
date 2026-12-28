@@ -17,7 +17,9 @@ MODULOS_DE_REGRA = ("vagas_whatsapp", "categorias_vaga", "entrevistas", "candida
                     "agenda", "rede_contatos", "inscricoes_por_email", "dados_com_validade", "revisita_links", "modo_urgente", "experimentos",
                     "supervisor", "auditoria_ambiente", "relatorios_laboratorio", "explicar_decisao", "pratica_sql", "cenarios_suporte", "ingles_ti",
                     "calculadora_de_redes", "cola_de_comandos", "portfolio_github", "celular_telas", "celular_pagina", "celular_fazer_hoje", "celular_treino",
-                    "celular_ingles", "celular_pratica_sql", "celular_cenarios", "celular_redes", "celular_comandos", "celular_github")
+                    "celular_ingles", "celular_pratica_sql", "celular_cenarios", "celular_redes", "celular_comandos", "celular_github",
+                    "celular_candidaturas", "celular_salario", "celular_faixa_salarial", "celular_trilha", "celular_radar", "celular_diario",
+                    "celular_minha_busca", "celular_beneficios", "celular_comparecimentos", "celular_post_do_dia", "clt_pj", "celular_clt_pj", "pitch_ti", "celular_pitch")
 # Quem pode importar os clientes das IAs além do ponto único (ia_cliente), e por quê
 CLIENTES_DE_IA_PERMITIDOS = {"ia_cliente": "o ponto único", "config_manager": "Configurações testam a chave e listam os modelos",
                              "diagnostico": "o diagnóstico confere se cada serviço responde"}

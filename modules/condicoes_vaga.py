@@ -6,7 +6,7 @@ import re
 from .utils import remover_acentos
 
 NAO_INFORMADO = "Não informado"
-_SALARIO = re.compile(r"(?i)R\$\s?\d[\d.]*(?:,\d{2})?(?:\s*(?:a|até|-|–)\s*R?\$?\s?\d[\d.]*(?:,\d{2})?)?")
+_SALARIO = re.compile(r"(?i)R\$\s?\d(?:[\d.]*\d)?(?:,\d{2})?(?:\s*(?:a|até|-|–)\s*R?\$?\s?\d(?:[\d.]*\d)?(?:,\d{2})?)?")  # Termina em algarismo: o ponto da frase não entra
 _PALAVRA_DE_SALARIO = re.compile(r"salario|remuneracao|ganhos|bolsa")
 _OUTRO_VALOR = re.compile(r"vale|alimentacao|refeicao|transporte|cartao|cesta|ajuda de custo|comiss|premi|bonus|\bv[tra]\b")
 _POR_DIA = re.compile(r"\s*(?:/\s*dia|por dia|ao dia)")
