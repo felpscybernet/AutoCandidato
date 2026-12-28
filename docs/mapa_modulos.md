@@ -1,15 +1,17 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 203 módulos e 783 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 209 módulos e 795 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
   subgraph Interface
+    analise_phishing_gui
     bandeja
     barra_de_copia
     busca_gui
     calculadora_de_redes_gui
+    calculadoras_infra_gui
     candidaturas_gui
     cenarios_suporte_gui
     central_gui
@@ -81,6 +83,7 @@ graph LR
     agenda
     analise_curriculo
     analise_da_busca
+    analise_phishing
     apagar_dados
     artigo_ti
     atalho_global
@@ -88,6 +91,7 @@ graph LR
     auditoria_ambiente
     autoria_mensagem
     calculadora_de_redes
+    calculadoras_infra
     categorias_vaga
     celular_beneficios
     celular_candidaturas
@@ -103,10 +107,12 @@ graph LR
     celular_faixa_salarial
     celular_fazer_hoje
     celular_github
+    celular_infra
     celular_ingles
     celular_laboratorios
     celular_minha_busca
     celular_pagina
+    celular_phishing
     celular_pitch
     celular_plano90
     celular_post_do_dia
@@ -228,6 +234,9 @@ graph LR
   analise_da_busca --> candidaturas
   analise_da_busca --> logistica_vaga
   analise_da_busca --> vagas_whatsapp
+  analise_phishing --> filtro_golpe
+  analise_phishing_gui --> analise_phishing
+  analise_phishing_gui --> ui_tema
   apagar_dados --> agenda
   apagar_dados --> candidaturas
   apagar_dados --> config_manager
@@ -277,6 +286,8 @@ graph LR
   calculadora_de_redes --> candidaturas
   calculadora_de_redes_gui --> calculadora_de_redes
   calculadora_de_redes_gui --> ui_tema
+  calculadoras_infra_gui --> calculadoras_infra
+  calculadoras_infra_gui --> ui_tema
   candidaturas_gui --> agenda
   candidaturas_gui --> automacoes
   candidaturas_gui --> candidaturas
@@ -333,12 +344,16 @@ graph LR
   celular_fazer_hoje --> proximas_acoes
   celular_github --> celular_telas
   celular_github --> portfolio_github
+  celular_infra --> calculadoras_infra
+  celular_infra --> celular_telas
   celular_ingles --> celular_telas
   celular_ingles --> ingles_ti
   celular_laboratorios --> celular_telas
   celular_laboratorios --> laboratorios_ti
   celular_minha_busca --> celular_telas
   celular_minha_busca --> painel_da_busca
+  celular_phishing --> analise_phishing
+  celular_phishing --> celular_telas
   celular_pitch --> celular_telas
   celular_pitch --> pitch_ti
   celular_plano90 --> celular_telas
@@ -577,8 +592,10 @@ graph LR
   noticias_ti --> leitor_de_links
   notificacoes --> bandeja
   notificacoes --> config_manager
+  novas_funcoes_gui --> analise_phishing_gui
   novas_funcoes_gui --> barra_de_copia
   novas_funcoes_gui --> calculadora_de_redes_gui
+  novas_funcoes_gui --> calculadoras_infra_gui
   novas_funcoes_gui --> candidaturas
   novas_funcoes_gui --> candidaturas_gui
   novas_funcoes_gui --> cenarios_suporte_gui

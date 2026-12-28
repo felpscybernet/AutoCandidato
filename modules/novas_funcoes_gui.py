@@ -39,6 +39,8 @@ import modules.decifrador_vaga_gui as decifrador_vaga_gui
 import modules.pretensao_salarial_gui as pretensao_salarial_gui
 import modules.redacao_chamado_gui as redacao_chamado_gui
 import modules.explique_ti_gui as explique_ti_gui
+import modules.calculadoras_infra_gui as calculadoras_infra_gui
+import modules.analise_phishing_gui as analise_phishing_gui
 import modules.ui_tema as tema
 
 CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
@@ -110,6 +112,12 @@ GRUPOS = [
         ("🗣 Explique em 20 segundos", "Pratique explicar em 20 segundos os conceitos de TI que mais caem em entrevista (DNS, RAID, VPN, SLA, Git...): o app confere o seu texto sem IA, dá nota de 0 a 100 e só depois mostra a explicação-modelo. Também no celular. Novo na 5.0.58.",
          "explique_ti_gui:abrir",
          "explicar explicacao entrevista conceito conceitos 20 segundos nota analogia siglas muletas dns dhcp vpn nat vlan tcp udp raid backup sla itil api rest git sql join firewall mfa phishing criptografia hash docker cache"),
+        ("💽 Calculadoras de infraestrutura", "Seis calculadoras de infraestrutura para o dia a dia e a entrevista: tempo de cópia num link (bits × bytes), capacidade de RAID 0/1/5/6/10, janela e espaço de backup, disponibilidade e SLA (também peças em série e em paralelo), autonomia de nobreak e conversor de unidades (KB × KiB). Cada uma mostra a conta passo a passo, uma frase pronta para dizer na entrevista e as premissas; sem IA, sem internet e sem guardar nada. Também no celular. Novo na 5.0.59.",
+         "calculadoras_infra_gui:abrir",
+         "calculadora calculadoras calcular infra infraestrutura raid backup sla disponibilidade uptime noves nobreak ups bateria autonomia transferencia copia banda link mbps gbps bits bytes mb gb tb mib gib tib conversor unidades janela retencao incremental completo serie paralelo redundancia disco discos capacidade windows entrevista sysadmin suporte helpdesk ti conta"),
+        ("🎣 Analisar e-mail suspeito", "Cole um e-mail suspeito (com o cabeçalho) e veja os sinais de golpe por gravidade: remetente, SPF/DKIM/DMARC, caminho do e-mail, links e anexos, com o que fazer agora. Tudo no seu PC, sem IA e sem internet; nenhum link é aberto e o texto colado não é guardado em lugar nenhum. Também no celular. Novo na 5.0.59.",
+         "analise_phishing_gui:abrir",
+         "phishing golpe fraude email suspeito falso cabecalho spf dkim dmarc remetente received link desarmado anexo seguranca denunciar suporte ti entrevista"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
@@ -198,6 +206,8 @@ MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculador
                                                       pretensao_salarial_gui,
                                                       redacao_chamado_gui,
                                                       explique_ti_gui,
+                                                      calculadoras_infra_gui,
+                                                      analise_phishing_gui,
                                                       sys.modules[__name__])}
 
 
