@@ -41,18 +41,26 @@ def _instalador(tag, arquivos):
     return None
 
 def conferir(atual, abrir=urllib.request.urlopen):
+    """Só a versão nova (ou None): veja `consultar`, que também diz se o GitHub não respondeu."""
+    return consultar(atual, abrir)[1]
+
+
+def consultar(atual, abrir=urllib.request.urlopen):
     """Se o GitHub tem uma versão mais nova que a atual: {'versao': '5.0.24', 'instalador': {...}}, com o instalador None quando ele não
-    foi publicado junto (aí o aviso manda baixar pela página). None se não tem versão nova ou se o GitHub não respondeu."""
+    foi publicado junto (aí o aviso manda baixar pela página). Devolve (estado, versão nova): ('nova', {...}), ('em_dia', None) ou
+    ('sem_resposta', None) quando o GitHub não respondeu."""
     pedido = urllib.request.Request(ENDERECO, headers={"Accept": "application/vnd.github+json", "User-Agent": "AutoCandidato"})
     try:
         with abrir(pedido, timeout=15) as resposta:
             dados = json.load(resposta)
         tag = str(dados.get("tag_name") or "")
-        if not tag or not mais_nova(atual, tag):
-            return None
-        return {"versao": tag.lstrip("vV"), "instalador": _instalador(tag, dados.get("assets") or [])}
+        if not tag:
+            return "sem_resposta", None
+        if not mais_nova(atual, tag):
+            return "em_dia", None
+        return "nova", {"versao": tag.lstrip("vV"), "instalador": _instalador(tag, dados.get("assets") or [])}
     except Exception:  # Sem internet, GitHub fora do ar ou limite de consultas: tenta de novo amanhã
-        return None
+        return "sem_resposta", None
 
 def baixar(instalador, pasta=None, abrir=urllib.request.urlopen):
     """Baixa o instalador para a pasta temporária e confere o SHA-256. Devolve o caminho. Se o arquivo vier diferente do publicado, apaga e

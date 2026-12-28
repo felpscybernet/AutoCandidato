@@ -91,7 +91,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.60"
+APP_VERSAO = "5.0.61"
 
 # (chave, texto no menu, título da página)
 PAGINAS = [
@@ -198,8 +198,10 @@ def criar_menu_lateral(root):
     menu.grid(row=0, column=0, sticky="nsw")
     menu.grid_columnconfigure(0, weight=1)
     ctk.CTkLabel(menu, text=APP_NOME, font=tema.fonte(22, True), anchor="w").grid(row=0, column=0, sticky="ew", padx=20, pady=(22, 0))
-    ctk.CTkLabel(menu, text=f"v{APP_VERSAO}  •  candidaturas no automático", font=tema.fonte(11),
-                 text_color=tema.cor_par("texto_secundario"), anchor="w").grid(row=1, column=0, sticky="ew", padx=20, pady=(0, 16))
+    rotulo_versao = ctk.CTkLabel(menu, text=f"v{APP_VERSAO}  •  🔄 procurar atualização", font=tema.fonte(11),
+                                 text_color=tema.cor_par("texto_secundario"), anchor="w")
+    rotulo_versao.grid(row=1, column=0, sticky="ew", padx=20, pady=(0, 16))
+    rotulo_versao.bind("<Button-1>", lambda _evento: _procurar_atualizacao(root))
 
     for linha, (chave, texto, _) in enumerate(PAGINAS, start=2):  # Mais baixos que antes: com a aba nova, o menu ainda cabe numa tela de 768 px
         botao = ctk.CTkButton(menu, text=texto + novas_funcoes_gui.selo(chave, APP_VERSAO), anchor="w", height=34, corner_radius=8, fg_color="transparent",
@@ -894,6 +896,24 @@ def _boas_vindas_se_novo(root):
 
 _atualizando = False  # O Atualizar agora já foi clicado e o instalador está sendo baixado
 
+def _procurar_atualizacao(root):
+    """O botão do dono (rótulo da versão e menu do ícone): confere o GitHub agora, sem esperar o aviso do dia, e sempre diz o resultado."""
+    def _dizer(titulo, texto, tipo):
+        if root.winfo_viewable():
+            tema.mostrar_toast(root, titulo, texto, tipo)
+        else:  # Escondido no ícone: o aviso na janela ficaria invisível
+            bandeja.avisar(titulo, texto)
+
+    def _conferir():
+        estado, nova = versao_nova.consultar(APP_VERSAO)
+        if nova:
+            utils.na_ui(_mostrar_versao_nova, root, nova)
+        elif estado == "em_dia":
+            utils.na_ui(_dizer, "✅ Você está na versão mais nova", f"A versão {APP_VERSAO} é a mais recente publicada no GitHub.", "sucesso")
+        else:
+            utils.na_ui(_dizer, "Não consegui procurar agora", "O GitHub não respondeu (sem internet ou fora do ar). Tente de novo em instantes.", "aviso")
+    utils.executar_em_thread(_conferir)
+
 def _avisar_versao_nova(root):
     """Ao abrir e depois uma vez por dia: se o GitHub tem uma versão mais nova, mostra o aviso com o botão Atualizar agora."""
     def _conferir():
@@ -1029,7 +1049,8 @@ def construir_app():
     if not MODO_DEMO:  # A demonstração não põe ícone ao lado do relógio nem atalho do Windows
         bandeja.iniciar(f"{APP_NOME} v{APP_VERSAO}", ICONE, lambda: _mostrar_janela(root), lambda: _sair_pela_bandeja(root),
                         extras=[("📋 Analisar a vaga copiada", lambda: _capturar_vaga_copiada(root)),
-                                ("📣 Indicar a um amigo", lambda: painel_da_busca.indicar(root, avisar=bandeja.avisar))], estado=motor.linhas,
+                                ("📣 Indicar a um amigo", lambda: painel_da_busca.indicar(root, avisar=bandeja.avisar)),
+                                ("🔄 Procurar atualização", lambda: _procurar_atualizacao(root))], estado=motor.linhas,
                         motor={"pausado": motor.pausado, "pausar": motor.pausar, "retomar": motor.retomar, "verificar": motor.verificar_agora})
         root.after(INTERVALO_DO_MENU_MS, _atualizar_menu_do_icone, root)
         captura = (lambda: _capturar_vaga_copiada(root)) if config_mgr.get_config().get("atalho_captura_ativo", True) else None

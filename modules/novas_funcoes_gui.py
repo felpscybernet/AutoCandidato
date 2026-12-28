@@ -41,6 +41,7 @@ import modules.redacao_chamado_gui as redacao_chamado_gui
 import modules.explique_ti_gui as explique_ti_gui
 import modules.calculadoras_infra_gui as calculadoras_infra_gui
 import modules.analise_phishing_gui as analise_phishing_gui
+import modules.diagnostico_guiado_gui as diagnostico_guiado_gui
 import modules.ui_tema as tema
 
 CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
@@ -118,6 +119,9 @@ GRUPOS = [
         ("🎣 Analisar e-mail suspeito", "Cole um e-mail suspeito (com o cabeçalho) e veja os sinais de golpe por gravidade: remetente, SPF/DKIM/DMARC, caminho do e-mail, links e anexos, com o que fazer agora. Tudo no seu PC, sem IA e sem internet; nenhum link é aberto e o texto colado não é guardado em lugar nenhum. Também no celular. Novo na 5.0.59.",
          "analise_phishing_gui:abrir",
          "phishing golpe fraude email suspeito falso cabecalho spf dkim dmarc remetente received link desarmado anexo seguranca denunciar suporte ti entrevista"),
+        ("🌳 Diagnóstico passo a passo", "Pratique o diagnóstico de suporte (N1 e N2): siga a árvore de 10 casos do dia a dia, do mais simples ao mais profundo, ou faça uma rodada de 5 sintomas com ✔ ou ✘ na hora. Também no celular. Novo na 5.0.61.",
+         "diagnostico_guiado_gui:abrir",
+         "diagnostico arvore decisao passo triagem suporte helpdesk n1 n2 chamado escalar sintoma causa troubleshooting entrevista impressora vpn wifi senha bloqueada cabo reiniciar internet lento"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
@@ -208,6 +212,7 @@ MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculador
                                                       explique_ti_gui,
                                                       calculadoras_infra_gui,
                                                       analise_phishing_gui,
+                                                      diagnostico_guiado_gui,
                                                       sys.modules[__name__])}
 
 

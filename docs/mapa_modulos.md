@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 210 módulos e 797 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 215 módulos e 825 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -18,6 +18,7 @@ graph LR
     clt_pj_gui
     cola_de_comandos_gui
     decifrador_vaga_gui
+    diagnostico_guiado_gui
     empresas_gui
     explique_ti_gui
     faixa_salarial_gui
@@ -103,6 +104,7 @@ graph LR
     celular_comandos
     celular_comparecimentos
     celular_decifrador
+    celular_diagnostico
     celular_diario
     celular_explique
     celular_faixa_salarial
@@ -113,6 +115,8 @@ graph LR
     celular_laboratorios
     celular_minha_busca
     celular_pagina
+    celular_painel
+    celular_pendencias
     celular_phishing
     celular_pitch
     celular_plano90
@@ -138,6 +142,7 @@ graph LR
     dados_com_validade
     decifrador_vaga
     diagnostico
+    diagnostico_guiado
     divergencias_oferta
     email_manager
     entrevistas
@@ -337,6 +342,8 @@ graph LR
   celular_comparecimentos --> vagas_whatsapp
   celular_decifrador --> celular_telas
   celular_decifrador --> decifrador_vaga
+  celular_diagnostico --> celular_telas
+  celular_diagnostico --> diagnostico_guiado
   celular_diario --> celular_telas
   celular_diario --> diario_busca
   celular_explique --> celular_telas
@@ -355,6 +362,25 @@ graph LR
   celular_laboratorios --> laboratorios_ti
   celular_minha_busca --> celular_telas
   celular_minha_busca --> painel_da_busca
+  celular_painel --> apagar_dados
+  celular_painel --> candidaturas
+  celular_painel --> celular_telas
+  celular_painel --> config_manager
+  celular_painel --> diagnostico
+  celular_painel --> followup
+  celular_painel --> motor
+  celular_painel --> pausa_geral
+  celular_painel --> whatsapp_seguranca
+  celular_pendencias --> candidaturas
+  celular_pendencias --> celular_candidaturas
+  celular_pendencias --> celular_telas
+  celular_pendencias --> config_manager
+  celular_pendencias --> diagnostico
+  celular_pendencias --> email_manager
+  celular_pendencias --> followup
+  celular_pendencias --> respostas_rapidas
+  celular_pendencias --> robo_respostas
+  celular_pendencias --> telegram_bot
   celular_phishing --> analise_phishing
   celular_phishing --> celular_telas
   celular_pitch --> celular_telas
@@ -441,6 +467,9 @@ graph LR
   decifrador_vaga --> filtro_golpe
   decifrador_vaga_gui --> decifrador_vaga
   decifrador_vaga_gui --> ui_tema
+  diagnostico_guiado --> candidaturas
+  diagnostico_guiado_gui --> diagnostico_guiado
+  diagnostico_guiado_gui --> ui_tema
   diario_busca --> candidaturas
   divergencias_oferta --> condicoes_vaga
   divergencias_oferta --> inteligencia_salarial
@@ -607,6 +636,7 @@ graph LR
   novas_funcoes_gui --> cola_de_comandos_gui
   novas_funcoes_gui --> config_manager
   novas_funcoes_gui --> decifrador_vaga_gui
+  novas_funcoes_gui --> diagnostico_guiado_gui
   novas_funcoes_gui --> explique_ti_gui
   novas_funcoes_gui --> faixa_salarial_gui
   novas_funcoes_gui --> ingles_ti_gui

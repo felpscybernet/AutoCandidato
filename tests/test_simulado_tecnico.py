@@ -762,11 +762,12 @@ class TestCelular(unittest.TestCase):
     def test_o_comeco_mostra_as_3_quantidades_e_diz_que_ainda_nao_ha_prova(self):
         tela = t.validar(celular.abrir())
         self.assertEqual(tela["titulo"], "🏁 Simulado de prova técnica")
-        self.assertEqual([(r, a) for r, a, _ in itens(tela)], [("10 questões", "quantas"), ("20 questões", "quantas"), ("40 questões", "quantas")])
+        self.assertEqual([(r, a) for r, a, _ in itens(tela)], [("10 questões", "quantas"), ("20 questões", "quantas"), ("40 questões", "quantas"),
+                                                               ("📖 10 questões", "quantas"), ("📖 20 questões", "quantas"), ("📖 40 questões", "quantas")])  # As 3 últimas: modo estudo
         self.assertIn("Você ainda não fez nenhuma prova.", conteudo(tela))
         self.assertEqual([b["t"] for b in tela["blocos"]].count("tabela"), 0)
         detalhes = [i["detalhe"] for b in tela["blocos"] if b["t"] == "opcoes" for i in b["itens"]]
-        self.assertEqual(detalhes, ["Tempo: 15 min 00 s", "Tempo: 30 min 00 s", "Tempo: 1 h 00 min"])
+        self.assertEqual(detalhes, ["Tempo: 15 min 00 s", "Tempo: 30 min 00 s", "Tempo: 1 h 00 min", "Sem relógio", "Sem relógio", "Sem relógio"])
 
     def test_escolher_a_quantidade_mostra_todas_as_areas_e_cada_uma_das_8(self):
         tela = self.ir("quantas", {"q": 40})
@@ -787,7 +788,7 @@ class TestCelular(unittest.TestCase):
         self.assertIn(item.questao.enunciado, conteudo(tela))
         respostas = [(r, d) for r, a, d in itens(tela) if a == "responder"]
         self.assertEqual([r for r, _ in respostas], [f"{'ABCD'[p]}) {x}" for p, x in enumerate(item.textos)])
-        self.assertEqual([d for _, d in respostas], [{"s": 5, "q": 20, "a": 0, "i": 1000, "r": "", "o": p} for p in range(4)])
+        self.assertEqual([d for _, d in respostas], [{"s": 5, "q": 20, "a": 0, "i": 1000, "r": "", "o": p, "m": 0} for p in range(4)])
         self.assertEqual([r for r, a, _ in itens(tela) if a != "responder"], ["⏭ Pular", "✔ Entregar agora"])
 
     def test_uma_prova_inteira_toda_certa_do_comeco_ao_fim(self):
