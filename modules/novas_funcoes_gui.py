@@ -53,7 +53,7 @@ AJUDA = ("Todas as funções do app, as novas e as que já existiam. Use a lupa 
 # (nome do grupo, ajuda do grupo, [(título, o que faz, alvo, palavras que ajudam a achar)]). As funções novas dizem "Novo na 5.0.x".
 GRUPOS = [
     ("Crescer em TI", "", [
-        ("📅 Plano de estudos da semana", "Monta um plano de estudos de 7 dias, com até 30 minutos por dia (cartões do treino técnico, passos da trilha de carreira e tecnologias que as vagas pedem e o seu currículo não cita); você marca o que fez e vê a barra da semana e os dias seguidos. A tarefa de hoje aparece também na página Início. Também no celular. Novo na 5.0.52.", "plano_de_estudos_gui:abrir",
+        ("📅 Plano de estudos da semana", "Monta um plano de estudos de 7 dias, com até 30 minutos por dia (cartões do treino técnico, passos da trilha de carreira e tecnologias que as vagas pedem e o seu currículo não cita); você marca o que fez e vê a barra da semana e os dias seguidos. A tarefa de hoje aparece também na página Início. Novo na 5.0.52. Também no celular desde a 5.0.62.", "plano_de_estudos_gui:abrir",
          "plano estudos estudo semana semanal rotina habito sequencia dias seguidos tarefas treino trilha radar cartoes"),
         ("🎓 Trilha de carreira em TI", "Degraus do suporte N1 até redes e segurança, cada um com habilidades, uma certificação e um projeto. "
          "Você marca o que já fez e o app mostra o próximo passo. Novo na 5.0.49.", "painel_da_busca:abrir_trilha_de_carreira",
@@ -65,14 +65,14 @@ GRUPOS = [
          "uma. Para a que falta, abre buscas de curso grátis e faz um rascunho de artigo. Novo na 5.0.43.", "painel_da_busca:abrir_radar",
          "mercado python docker sql linux"),
         ("🧩 Meus projetos", "Cadastre o que você fez, com as tecnologias e o link. Em cada vaga, o app sugere os projetos que combinam com o "
-         "anúncio.", "revisao_gui:abrir_projetos", "portfolio github"),
+         "anúncio. Também no celular desde a 5.0.63.", "revisao_gui:abrir_projetos", "portfolio github"),
         ("🎤 Treinar entrevista", "Simulador de entrevista: o app lê a pergunta com a voz do Windows, você responde falando e recebe a "
          "avaliação. Na página Candidaturas, escolha uma vaga e clique em 🎤 Treinar. Novo na 5.0.39: o Modo entrevista, que faz tudo isso "
          "em sequência.", "pagina:candidaturas",
          "simulador microfone voz ouvir pergunta"),
         ("✍ Post do dia", "Prepara o texto do post do dia (LinkedIn, X e Facebook) para você revisar e publicar; a publicação automática só "
          "roda se você ligar.", "post_gui:abrir", "linkedin publicar artigo"),
-        ("🔍 Revisar meu perfil do LinkedIn", "Você cola o título e o texto Sobre do seu perfil do LinkedIn e o app mostra, com ✔ ou ✘ e uma dica em cada, se tamanho, cargo, tecnologias, números, o que você procura e contato estão bons; dá uma nota de 0 a 100 e lista as tecnologias que as vagas de TI lidas pelo app pedem e o seu texto não cita. A IA só sugere se você pedir; nada é postado e o app não guarda o texto. Novo na 5.0.52.", "revisor_perfil_gui:abrir",
+        ("🔍 Revisar meu perfil do LinkedIn", "Você cola o título e o texto Sobre do seu perfil do LinkedIn e o app mostra, com ✔ ou ✘ e uma dica em cada, se tamanho, cargo, tecnologias, números, o que você procura e contato estão bons; dá uma nota de 0 a 100 e lista as tecnologias que as vagas de TI lidas pelo app pedem e o seu texto não cita. A IA só sugere se você pedir; nada é postado e o app não guarda o texto. Novo na 5.0.52. Também no celular desde a 5.0.63 (as sugestões da IA ficam só no PC).", "revisor_perfil_gui:abrir",
          "linkedin perfil titulo headline sobre revisar nota recrutador palavras tecnologias mercado sugestoes ia"),
         ("🗃 Praticar SQL", "15 exercícios de consulta (iniciante, intermediário e avançado) com correção na hora, para o teste técnico de vaga de TI: você escreve o SELECT, vê a tabela que ele devolve e o app diz se bate com a resposta certa, com dica e a solução se você travar. O banco dos exercícios é inventado e fica só na memória; a sua consulta só lê e para em 2 segundos. Sem IA e sem internet. Novo na 5.0.53.", "pratica_sql_gui:abrir",
          "sql select consulta banco dados query join group by where having exercicios treino teste tecnico analista dados suporte desenvolvedor tabelas correcao"),
@@ -164,12 +164,12 @@ GRUPOS = [
         ("📊 Raio-X das vagas", "Copia só números das vagas (sem empresa, recrutador ou contato) para colar no LinkedIn ou num grupo.",
          "painel_da_busca:copiar_raio_x", "estatistica"),
         ("📣 Indicar a um amigo", "Copia uma mensagem pronta com o link para baixar o app.", "painel_da_busca:indicar", "convidar compartilhar"),
-        ("⚡ Ritmo da busca", "Urgente, Equilibrado ou Seletivo com um clique (nota mínima, limite do dia e follow-ups), e a volta ao que era. Também no celular. Novo na 5.0.62.",
+        ("⚡ Ritmo da busca", "Urgente, Equilibrado ou Seletivo com um clique (nota mínima, limite do dia e follow-ups), e a volta ao que era. Também no celular desde a 5.0.62.",
          "revisao_gui:abrir_ritmo", "intensidade"),
         ("📓 Diário da busca", "Uma linha do tempo de tudo: currículos enviados, respostas, entrevistas, follow-ups, posts e as suas anotações, "
          "com busca por palavra.", "revisao_gui:abrir_diario", "historico anotacoes"),
         ("🤝 Minha rede e indicações", "Importe as suas conexões do LinkedIn ou cadastre quem você conhece. Vaga de empresa onde você conhece "
-         "alguém vira \"Pedir indicação\", com mensagem pronta.", "rede_gui:abrir", "linkedin contatos"),
+         "alguém vira \"Pedir indicação\", com mensagem pronta. A parte de pedir indicação também está no celular, desde a 5.0.63.", "rede_gui:abrir", "linkedin contatos"),
         ("📁 Meus documentos", "Certificados e comprovantes com a impressão digital do arquivo. O app avisa quando o anúncio pede um deles e "
          "nunca anexa sozinho.", "revisao_gui:abrir_cofre", "cofre certificado"),
         ("🤖 Robô de respostas", "O que a IA respondeu aos recrutadores, por e-mail e WhatsApp, e o que espera por você. Só manda sozinho se "

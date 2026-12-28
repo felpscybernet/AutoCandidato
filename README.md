@@ -344,6 +344,9 @@ modules/
 ├── celular_agenda.py         # Celular: Agenda de entrevistas (as próximas e as "A confirmar" que já passaram, o roteiro do que conferir e os botões Já fiz, Cancelada e Voltar para agendada com segundo toque; Preparar-me abre os treinos de TI)
 ├── celular_plano.py          # Celular: Plano de estudos da semana (os 7 dias de tarefas curtas de TI com caixinhas para marcar, a sequência de dias seguidos e o link para estudar; o mesmo plano do PC)
 ├── celular_ritmo.py          # Celular: Ritmo da busca (Urgente, Equilibrado ou Seletivo com um toque, Voltar ao que era e Fui contratado; o Urgente e o Fui contratado só valem no segundo toque)
+├── celular_projetos.py       # Celular: Meus projetos (lista, ver, cadastrar, editar e excluir com segundo toque; o mesmo cadastro e as mesmas regras da janela do PC)
+├── celular_perfil.py         # Celular: Revisar meu perfil do LinkedIn (cole o título e o Sobre e veja ✔ ou ✘, a nota de 0 a 100 e o que o mercado pede; nada é guardado)
+├── celular_indicacao.py      # Celular: Pedir indicação (vagas de empresas onde você conhece alguém, com a mensagem pronta, Já pedi uma vez só e Não quero pedir, e a busca de quem você conhece numa empresa)
 ├── diagnostico_guiado.py     # Diagnóstico passo a passo: 10 casos de suporte (sem internet, computador lento, impressora, senha, e-mail, Wi-Fi, tela azul, programa, pasta de rede, VPN), cada um uma árvore curta de passos do mais simples ao mais profundo, com 5 partes em cada fim (causa provável, o que fazer, o que dizer ao usuário, o que registrar no chamado e quando escalar para o N2); modo Treinar com 3 opções do que fazer primeiro, ordem pela semente, nota de 0 a 100 e só a melhor nota no banco do app (sem IA, sem internet)
 ├── diagnostico_guiado_gui.py # Janela do Diagnóstico passo a passo: lista dos 10 casos e botão de treinar; Explorar (escolha o resultado de cada passo até o fim, com Voltar um passo e Recomeçar) e Treinar (rodada de 5 casos com ✔ ou ✘ na hora, botão Próxima, nota e o que revisar)
 ├── celular_diagnostico.py    # Celular: Diagnóstico passo a passo (lista de casos, árvore passo a passo, rodada de 5 sintomas com ✔/✘, Próxima e nota; o estado vai nos botões)
@@ -475,7 +478,7 @@ modules/
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
 ├── versao_nova.py           # Versão nova no programa instalado: o aviso e o Atualizar agora (baixa, confere o SHA-256, instala e reabre)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 3975 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 4030 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 android/                    # App Android (WebView, sem Gradle): compilar.sh gera o AutoCandidato.apk que a página do celular entrega
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar

@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 219 módulos e 849 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 222 módulos e 859 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -111,6 +111,7 @@ graph LR
     celular_faixa_salarial
     celular_fazer_hoje
     celular_github
+    celular_indicacao
     celular_infra
     celular_ingles
     celular_laboratorios
@@ -118,6 +119,7 @@ graph LR
     celular_pagina
     celular_painel
     celular_pendencias
+    celular_perfil
     celular_phishing
     celular_pitch
     celular_plano
@@ -125,6 +127,7 @@ graph LR
     celular_post_do_dia
     celular_pratica_sql
     celular_pretensao
+    celular_projetos
     celular_radar
     celular_redes
     celular_ritmo
@@ -366,6 +369,10 @@ graph LR
   celular_fazer_hoje --> proximas_acoes
   celular_github --> celular_telas
   celular_github --> portfolio_github
+  celular_indicacao --> candidaturas
+  celular_indicacao --> celular_telas
+  celular_indicacao --> profile_manager
+  celular_indicacao --> rede_contatos
   celular_infra --> calculadoras_infra
   celular_infra --> celular_telas
   celular_ingles --> celular_telas
@@ -393,6 +400,9 @@ graph LR
   celular_pendencias --> respostas_rapidas
   celular_pendencias --> robo_respostas
   celular_pendencias --> telegram_bot
+  celular_perfil --> celular_telas
+  celular_perfil --> radar_ti
+  celular_perfil --> revisor_perfil
   celular_phishing --> analise_phishing
   celular_phishing --> celular_telas
   celular_pitch --> celular_telas
@@ -409,6 +419,9 @@ graph LR
   celular_pratica_sql --> pratica_sql
   celular_pretensao --> celular_telas
   celular_pretensao --> pretensao_salarial
+  celular_projetos --> candidaturas
+  celular_projetos --> celular_telas
+  celular_projetos --> portfolio
   celular_radar --> celular_telas
   celular_radar --> radar_ti
   celular_redes --> calculadora_de_redes
