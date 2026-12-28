@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 215 módulos e 825 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 219 módulos e 849 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -94,6 +94,7 @@ graph LR
     calculadora_de_redes
     calculadoras_infra
     categorias_vaga
+    celular_agenda
     celular_ajustes
     celular_beneficios
     celular_candidaturas
@@ -119,17 +120,20 @@ graph LR
     celular_pendencias
     celular_phishing
     celular_pitch
+    celular_plano
     celular_plano90
     celular_post_do_dia
     celular_pratica_sql
     celular_pretensao
     celular_radar
     celular_redes
+    celular_ritmo
     celular_salario
     celular_simulado
     celular_telas
     celular_treino
     celular_trilha
+    celular_vagas
     cenarios_suporte
     checklist_envio
     clt_pj
@@ -317,7 +321,15 @@ graph LR
   candidaturas_gui --> temperatura
   candidaturas_gui --> ui_tema
   candidaturas_gui --> whatsapp_automation
+  celular_agenda --> agenda
+  celular_agenda --> candidaturas
+  celular_agenda --> celular_candidaturas
+  celular_agenda --> celular_telas
+  celular_agenda --> diagnostico
+  celular_agenda --> respostas_rapidas
+  celular_ajustes --> categorias_vaga
   celular_ajustes --> celular_telas
+  celular_ajustes --> condicoes_vaga
   celular_ajustes --> config_manager
   celular_beneficios --> candidaturas
   celular_beneficios --> celular_telas
@@ -385,6 +397,8 @@ graph LR
   celular_phishing --> celular_telas
   celular_pitch --> celular_telas
   celular_pitch --> pitch_ti
+  celular_plano --> celular_telas
+  celular_plano --> plano_de_estudos
   celular_plano90 --> celular_telas
   celular_plano90 --> plano_90_dias
   celular_post_do_dia --> candidaturas
@@ -399,6 +413,8 @@ graph LR
   celular_radar --> radar_ti
   celular_redes --> calculadora_de_redes
   celular_redes --> celular_telas
+  celular_ritmo --> celular_telas
+  celular_ritmo --> modo_urgente
   celular_salario --> celular_telas
   celular_salario --> salario_liquido
   celular_simulado --> celular_telas
@@ -407,6 +423,16 @@ graph LR
   celular_treino --> treino_tecnico
   celular_trilha --> celular_telas
   celular_trilha --> trilha_carreira
+  celular_vagas --> candidaturas
+  celular_vagas --> celular_candidaturas
+  celular_vagas --> celular_telas
+  celular_vagas --> checklist_envio
+  celular_vagas --> condicoes_vaga
+  celular_vagas --> diagnostico
+  celular_vagas --> logistica_vaga
+  celular_vagas --> pausa_geral
+  celular_vagas --> prazos_vaga
+  celular_vagas --> vagas_whatsapp
   cenarios_suporte --> candidaturas
   cenarios_suporte_gui --> cenarios_suporte
   cenarios_suporte_gui --> ui_tema

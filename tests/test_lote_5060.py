@@ -76,7 +76,7 @@ class TestAjustesDoCelular(unittest.TestCase):
         self.assertIn("✔ Follow-up pelo WhatsApp", texto)
         tela = celular.agir("ajustes")
         rotulos = [b["rotulo"] for b in tela["blocos"] if b["t"] == "botao"]
-        self.assertEqual(rotulos, ["Ligar", "Desligar", "Desligar"])
+        self.assertEqual(rotulos[:3], ["Ligar", "Desligar", "Desligar"])  # Os 3 primeiros são do grupo Follow-up
 
 
 class TestPerguntasDeInglesSeguem(unittest.TestCase):

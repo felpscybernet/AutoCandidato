@@ -337,9 +337,13 @@ modules/
 ├── analise_phishing.py       # Analisar e-mail suspeito (lógica): lê o e-mail colado (cabeçalho e corpo) e acha sinais de golpe por gravidade (remetente, SPF/DKIM/DMARC, caminho Received, links, anexos e texto), dá um parecer cauteloso («pista, não prova»), desarma os links (hxxps://exemplo[.]com), monta o relatório para o time de segurança e traz 6 e-mails de exemplo inventados com gabarito (só a biblioteca padrão, sem IA e sem rede; nenhum link é aberto e nada é guardado)
 ├── analise_phishing_gui.py   # Janela do Analisar e-mail suspeito: caixa para colar, botões Colar, Limpar e Analisar, menu de 6 exemplos, parecer e sinais por gravidade (cor e palavra), caminho, links desarmados com botão Copiar, «O que fazer agora» com caixinhas e os textos do relatório e da resposta de entrevista para copiar
 ├── celular_phishing.py       # Celular: Analisar e-mail suspeito (cole o e-mail inteiro e veja na mesma tela o parecer, os sinais, o caminho, os links desarmados, as caixinhas do que fazer e os textos para copiar)
-├── celular_ajustes.py        # Celular: Ajustes rápidos (liga e desliga os follow-ups de e-mail e do WhatsApp sem ir até o PC; só mexe nas chaves da lista)
+├── celular_ajustes.py        # Celular: Ajustes rápidos (liga e desliga os follow-ups, o robô de respostas e as fontes de vagas, escolhe os tipos de vaga e o salário mínimo; só mexe nas chaves das listas e ligar o que manda mensagem sozinho pede o segundo toque)
 ├── celular_painel.py         # Celular: Painel do robô (estado, pausa geral com Pausar e Retomar, números de hoje e da semana e últimas linhas do log com contatos escondidos)
 ├── celular_pendencias.py     # Celular: Pendências (respostas do robô para recrutadores e follow-ups de e-mail e WhatsApp que esperam você: editar, enviar com confirmação, descartar ou dispensar; nada sai sem o segundo toque e o contato aparece mascarado)
+├── celular_vagas.py          # Celular: Vagas para revisar, a fila da janela "Revisar vagas" do PC com resumo, anúncio (sem contato) e currículo só no segundo toque, mais Depois, Descartar e Desfazer
+├── celular_agenda.py         # Celular: Agenda de entrevistas (as próximas e as "A confirmar" que já passaram, o roteiro do que conferir e os botões Já fiz, Cancelada e Voltar para agendada com segundo toque; Preparar-me abre os treinos de TI)
+├── celular_plano.py          # Celular: Plano de estudos da semana (os 7 dias de tarefas curtas de TI com caixinhas para marcar, a sequência de dias seguidos e o link para estudar; o mesmo plano do PC)
+├── celular_ritmo.py          # Celular: Ritmo da busca (Urgente, Equilibrado ou Seletivo com um toque, Voltar ao que era e Fui contratado; o Urgente e o Fui contratado só valem no segundo toque)
 ├── diagnostico_guiado.py     # Diagnóstico passo a passo: 10 casos de suporte (sem internet, computador lento, impressora, senha, e-mail, Wi-Fi, tela azul, programa, pasta de rede, VPN), cada um uma árvore curta de passos do mais simples ao mais profundo, com 5 partes em cada fim (causa provável, o que fazer, o que dizer ao usuário, o que registrar no chamado e quando escalar para o N2); modo Treinar com 3 opções do que fazer primeiro, ordem pela semente, nota de 0 a 100 e só a melhor nota no banco do app (sem IA, sem internet)
 ├── diagnostico_guiado_gui.py # Janela do Diagnóstico passo a passo: lista dos 10 casos e botão de treinar; Explorar (escolha o resultado de cada passo até o fim, com Voltar um passo e Recomeçar) e Treinar (rodada de 5 casos com ✔ ou ✘ na hora, botão Próxima, nota e o que revisar)
 ├── celular_diagnostico.py    # Celular: Diagnóstico passo a passo (lista de casos, árvore passo a passo, rodada de 5 sintomas com ✔/✘, Próxima e nota; o estado vai nos botões)
@@ -471,7 +475,7 @@ modules/
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
 ├── versao_nova.py           # Versão nova no programa instalado: o aviso e o Atualizar agora (baixa, confere o SHA-256, instala e reabre)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 3836 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 3975 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 android/                    # App Android (WebView, sem Gradle): compilar.sh gera o AutoCandidato.apk que a página do celular entrega
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar

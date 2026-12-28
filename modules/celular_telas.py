@@ -7,7 +7,7 @@ import re
 from .utils import print_log, remover_acentos
 
 # Os módulos das funções, na ordem em que aparecem na lista do celular (quem não abrir é pulado: uma função com defeito não derruba as outras)
-ADAPTADORES = ("celular_painel", "celular_fazer_hoje", "celular_pendencias", "celular_treino", "celular_ingles", "celular_pratica_sql", "celular_cenarios", "celular_redes", "celular_comandos", "celular_github",
+ADAPTADORES = ("celular_painel", "celular_ritmo", "celular_fazer_hoje", "celular_pendencias", "celular_vagas", "celular_agenda", "celular_plano", "celular_treino", "celular_ingles", "celular_pratica_sql", "celular_cenarios", "celular_redes", "celular_comandos", "celular_github",
                "celular_candidaturas", "celular_salario", "celular_faixa_salarial", "celular_trilha", "celular_radar", "celular_diario",
                "celular_minha_busca", "celular_beneficios", "celular_comparecimentos", "celular_post_do_dia", "celular_clt_pj", "celular_pitch", "celular_laboratorios", "celular_simulado", "celular_plano90", "celular_certificacao", "celular_decifrador", "celular_pretensao", "celular_chamado", "celular_explique", "celular_infra", "celular_phishing", "celular_ajustes", "celular_diagnostico")
 

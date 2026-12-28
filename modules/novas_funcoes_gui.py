@@ -53,7 +53,7 @@ AJUDA = ("Todas as funções do app, as novas e as que já existiam. Use a lupa 
 # (nome do grupo, ajuda do grupo, [(título, o que faz, alvo, palavras que ajudam a achar)]). As funções novas dizem "Novo na 5.0.x".
 GRUPOS = [
     ("Crescer em TI", "", [
-        ("📅 Plano de estudos da semana", "Monta um plano de estudos de 7 dias, com até 30 minutos por dia (cartões do treino técnico, passos da trilha de carreira e tecnologias que as vagas pedem e o seu currículo não cita); você marca o que fez e vê a barra da semana e os dias seguidos. A tarefa de hoje aparece também na página Início. Novo na 5.0.52.", "plano_de_estudos_gui:abrir",
+        ("📅 Plano de estudos da semana", "Monta um plano de estudos de 7 dias, com até 30 minutos por dia (cartões do treino técnico, passos da trilha de carreira e tecnologias que as vagas pedem e o seu currículo não cita); você marca o que fez e vê a barra da semana e os dias seguidos. A tarefa de hoje aparece também na página Início. Também no celular. Novo na 5.0.52.", "plano_de_estudos_gui:abrir",
          "plano estudos estudo semana semanal rotina habito sequencia dias seguidos tarefas treino trilha radar cartoes"),
         ("🎓 Trilha de carreira em TI", "Degraus do suporte N1 até redes e segurança, cada um com habilidades, uma certificação e um projeto. "
          "Você marca o que já fez e o app mostra o próximo passo. Novo na 5.0.49.", "painel_da_busca:abrir_trilha_de_carreira",
@@ -164,7 +164,7 @@ GRUPOS = [
         ("📊 Raio-X das vagas", "Copia só números das vagas (sem empresa, recrutador ou contato) para colar no LinkedIn ou num grupo.",
          "painel_da_busca:copiar_raio_x", "estatistica"),
         ("📣 Indicar a um amigo", "Copia uma mensagem pronta com o link para baixar o app.", "painel_da_busca:indicar", "convidar compartilhar"),
-        ("⚡ Ritmo da busca", "Urgente, Equilibrado ou Seletivo com um clique (nota mínima, limite do dia e follow-ups), e a volta ao que era.",
+        ("⚡ Ritmo da busca", "Urgente, Equilibrado ou Seletivo com um clique (nota mínima, limite do dia e follow-ups), e a volta ao que era. Também no celular. Novo na 5.0.62.",
          "revisao_gui:abrir_ritmo", "intensidade"),
         ("📓 Diário da busca", "Uma linha do tempo de tudo: currículos enviados, respostas, entrevistas, follow-ups, posts e as suas anotações, "
          "com busca por palavra.", "revisao_gui:abrir_diario", "historico anotacoes"),
