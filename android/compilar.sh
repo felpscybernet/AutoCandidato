@@ -5,10 +5,10 @@ F="$1"; CHAVE="$2"; SENHA="$3"
 export JAVA_HOME="$F/jdk/$(ls "$F/jdk" | head -1)"; export PATH="$JAVA_HOME/bin:$PATH"
 BT="$F/sdk/build-tools/34.0.0"; PL="$F/sdk/platforms/android-34/android.jar"
 AQUI="$(cd "$(dirname "$0")" && pwd)"; OBJ="$AQUI/_obj"
-rm -rf "$OBJ"; mkdir -p "$OBJ/classes" "$OBJ/dex"
+rm -rf "$OBJ"; mkdir -p "$OBJ/classes" "$OBJ/dex" "$OBJ/gen"
 "$BT/aapt2.exe" compile --dir "$AQUI/res" -o "$OBJ/res.zip"
-"$BT/aapt2.exe" link -o "$OBJ/base.apk" -I "$PL" --manifest "$AQUI/AndroidManifest.xml" --min-sdk-version 29 --target-sdk-version 34 "$OBJ/res.zip"
-javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -cp "$PL" -d "$OBJ/classes" "$AQUI"/src/br/autocandidato/celular/*.java
+"$BT/aapt2.exe" link -o "$OBJ/base.apk" -I "$PL" --manifest "$AQUI/AndroidManifest.xml" --min-sdk-version 29 --target-sdk-version 34 --java "$OBJ/gen" "$OBJ/res.zip"
+javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -cp "$PL" -d "$OBJ/classes" "$AQUI"/src/br/autocandidato/celular/*.java "$OBJ"/gen/br/autocandidato/celular/R.java
 CL=$(find "$OBJ/classes" -name '*.class')
 "$BT/d8.bat" --lib "$PL" --min-api 29 --output "$OBJ/dex" $CL
 cp "$OBJ/base.apk" "$OBJ/sem_assinar.apk"

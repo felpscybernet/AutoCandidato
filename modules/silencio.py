@@ -106,7 +106,9 @@ def para_reengajar(candidaturas, agora, dias=DIAS_PARA_REENGAJAR, ja_feitos=()):
 def sugestoes_de_reengajamento(agora=None, limite=MAX_REENGAJAR_POR_DIA):
     agora = agora or datetime.now()
     candidatas = para_reengajar(cand_db.listar(cand_db.SEM_RETORNO) + cand_db.listar(cand_db.RECUSADO), agora)
-    return [c for c in candidatas if not reengajado(c["id"])][:limite]
+    # Uma consulta só para todos os já feitos: perguntar candidatura por candidatura abria uma conexão por pergunta (mais de 1 s com o banco cheio)
+    feitos = {chave[len(PREFIXO_REENGAJADO):] for chave, _ in cand_db.meta_com_prefixo(PREFIXO_REENGAJADO)}
+    return [c for c in candidatas if str(c["id"]) not in feitos][:limite]
 
 def texto_de_reengajamento(candidatura, primeiro_nome="", cfg=None):
     """A mensagem curta: quando você se candidatou, que continua com interesse e, se você preencheu, a sua novidade desde então."""

@@ -19,11 +19,13 @@ import secrets
 import socket
 import threading
 import time
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .utils import linha_unica, print_log
 import modules.candidaturas as cand_db
+import modules.celular_pagina as celular_pagina
+import modules.celular_telas as celular_telas
 import modules.config_manager as config_mgr
 
 APK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "android", "AutoCandidato.apk")
@@ -323,11 +325,71 @@ def ler_vaga(dados):
         raise ValueError("mande o texto ou a foto da vaga")
     return texto, imagem_b64, mime_type
 
+def _quando(data_hora):
+    """'2026-12-28 14:00' vira '28/12 14:00'; o que não tiver esse formato aparece como está."""
+    try:
+        return f"{datetime.strptime((data_hora or '')[:16], '%Y-%m-%d %H:%M'):%d/%m %H:%M}"
+    except ValueError:
+        return (data_hora or "")[:16]
+
+def resumo_do_dia(agora=None):
+    """O dia da busca em poucas linhas para a tela do celular: números de hoje, próximas entrevistas, o que fazer hoje e o estudo.
+    Só cargo, empresa e títulos curtos: nenhum e-mail nem telefone sai daqui."""
+    import modules.plano_de_estudos as plano_de_estudos  # Imports locais: a lista junta várias partes do app
+    import modules.proximas_acoes as proximas_acoes
+    agora = agora or datetime.now()
+    r = cand_db.resumo_do_periodo(dias=(agora - agora.replace(hour=0, minute=0, second=0, microsecond=0)).total_seconds() / 86400, fim=agora)
+    entrevistas = [linha_unica(f"{_quando(e['data_hora'])} · {e['empresa'] or e['vaga'] or 'Entrevista'}"
+                               + (" (a confirmar)" if e["status"] == cand_db.ENTREVISTA_A_CONFIRMAR else ""))[:90] for e in r["proximas"][:4]]
+    acoes = proximas_acoes.listar(agora)
+    return {"numeros": {"recebidas": r["recebidas"], "enviadas": r["enviadas"], "respostas": r["respostas"], "na_fila": r["agendadas"],
+                        "tarefas": r["tarefas_pendentes"]},
+            "entrevistas": entrevistas, "fazer_hoje": [linha_unica(f"{a['tipo']}: {a['titulo']}")[:90] for a in acoes[:5]],
+            "mais_a_fazer": max(0, len(acoes) - 5), "estudo": linha_unica(plano_de_estudos.tarefa_de_hoje(agora.date()))[:120]}
+
+NOMES_DOS_DIAS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
+
+def _link_seguro(link):
+    """Só endereço de site: o celular nunca recebe outro tipo de link."""
+    return link if isinstance(link, str) and link.startswith(("https://", "http://")) else ""
+
+def estudo_do_celular(hoje=None):
+    """O plano de estudos da semana para a tela do celular: por dia, as tarefas com o que já foi feito, a barra da semana e a sequência.
+    Se o plano guardado não cobre hoje, monta um novo (como a janela do plano no PC; pode levar alguns segundos)."""
+    import modules.plano_de_estudos as plano_de_estudos  # Import local: o plano junta Treino técnico, Trilha e Radar
+    hoje = hoje or date.today()
+    plano = plano_de_estudos.plano_atual(hoje)
+    dias = []
+    for dia, tarefas in plano:
+        feitas = plano_de_estudos.feitas(dia)
+        rotulo = "Hoje" if dia == hoje else "Amanhã" if dia == hoje + timedelta(days=1) else f"{NOMES_DOS_DIAS[dia.weekday()]} {dia:%d/%m}"
+        dias.append({"dia": dia.isoformat(), "rotulo": rotulo, "hoje": dia == hoje, "pode_marcar": dia <= hoje,
+                     "tarefas": [{"id": t["id"], "texto": linha_unica(t["texto"])[:120], "min": t["min"], "link": _link_seguro(t.get("link")),
+                                  "feita": t["id"] in feitas} for t in tarefas]})
+    feitas_n, total = plano_de_estudos.progresso(plano)
+    return {"dias": dias, "feitas": feitas_n, "total": total, "sequencia": plano_de_estudos.sequencia(hoje)}
+
+def marcar_estudo(dia_iso, tarefa_id, feita, hoje=None):
+    """Marca (ou desmarca) uma tarefa do plano e devolve o plano atualizado. Só vale dia (até hoje) e tarefa que existem no plano: o celular não
+    grava mais nada no banco por aqui."""
+    import modules.plano_de_estudos as plano_de_estudos
+    hoje = hoje or date.today()
+    try:
+        dia = date.fromisoformat(dia_iso)
+    except (TypeError, ValueError):
+        raise ValueError("dia inválido") from None
+    if dia > hoje:
+        raise ValueError("só dá para marcar hoje ou os dias que já passaram")
+    if isinstance(tarefa_id, str) and any(d == dia and any(t["id"] == tarefa_id for t in tarefas) for d, tarefas in plano_de_estudos.plano_atual(hoje)):
+        plano_de_estudos.marcar(dia, tarefa_id, bool(feita))
+        return estudo_do_celular(hoje)
+    raise ValueError("essa tarefa não está no plano")
+
 def _controle_de_verdade():
-    """O que o painel do celular faz de verdade: o estado do app e a pausa geral (nos testes, falso)."""
+    """O que o painel do celular faz de verdade: o estado do app, o resumo do dia e a pausa geral (nos testes, falso)."""
     import modules.motor as motor  # Import local: o estado junta um pouco de cada parte do app
     import modules.pausa_geral as pausa_geral
-    return {"estado": motor.linhas, "parar": pausa_geral.parar, "retomar": pausa_geral.retomar, "pausada": pausa_geral.ativa}
+    return {"estado": motor.linhas, "parar": pausa_geral.parar, "retomar": pausa_geral.retomar, "pausada": pausa_geral.ativa, "resumo": resumo_do_dia}
 
 def _processar_de_verdade(texto, imagem_b64, mime_type):
     import modules.vagas_whatsapp as vagas  # Import local: carrega as vagas só quando precisa
@@ -351,15 +413,17 @@ textarea,input,button{width:100%;box-sizing:border-box;font-size:16px;border-rad
 button{background:#2563eb;color:#fff;border:0;font-weight:600}button:disabled{opacity:.5}#saida{white-space:pre-wrap;margin-top:12px}
 .caixa{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 @media (prefers-color-scheme: dark){body{background:#15171a;color:#e8e9eb}.caixa{background:#1f2226}textarea,input{background:#15171a;color:#e8e9eb;border-color:#3a3e44}}
-</style></head><body><div class="caixa"><h1>📱 Vaga para o AutoCandidato</h1>
+%FUNCOES_CSS%</style></head><body><div class="caixa"><h1>📱 Vaga para o AutoCandidato</h1>
 <div id="entrar"%ENTRAR%><p>Digite o código que aparece no app, no PC (Ferramentas &gt; Página do celular).</p>
 <input id="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button id="botao_entrar">Entrar</button></div>
 <div id="vaga"%VAGA%><p>Cole o texto da vaga ou escolha a foto do cartaz. A vaga segue as mesmas regras das vagas da Rainha.</p>
 <textarea id="texto" rows="7" placeholder="Texto da vaga (opcional se tiver foto)"></textarea>
 <input id="foto" type="file" accept="image/*"><button id="botao_mandar">Mandar para o PC</button></div>
-<div id="painel"%VAGA%><h2 style="font-size:16px;margin:16px 0 4px">⚙️ Controle do app</h2><div id="estado" style="white-space:pre-wrap">...</div>
+<div id="painel"%VAGA%>%FUNCOES_BOTAO%<h2 style="font-size:16px;margin:16px 0 4px">📊 Hoje</h2><div id="resumo" style="white-space:pre-wrap">...</div>
+<h2 style="font-size:16px;margin:16px 0 4px">📅 Estudo da semana</h2><div id="estudo">...</div>
+<h2 style="font-size:16px;margin:16px 0 4px">⚙️ Controle do app</h2><div id="estado" style="white-space:pre-wrap">...</div>
 <button id="botao_parar" style="background:#b91c1c">⛔ Parar tudo por 12 horas</button><button id="botao_retomar" style="background:#15803d">▶️ Retomar tudo</button></div>
-<div id="saida"></div>%APP%<p id="baixar_app" style="font-size:13px;margin-top:16px"><a href="/AutoCandidato.apk">📥 Baixar o app Android</a> (um ícone só para esta página)</p></div><script>
+<div id="saida"></div>%APP%<p id="baixar_app" style="font-size:13px;margin-top:16px"><a href="/AutoCandidato.apk">📥 Baixar o app Android</a> (um ícone só para esta página)</p></div>%FUNCOES_HTML%<script>
 const saida = document.getElementById("saida");
 if (navigator.userAgent.indexOf("AutoCandidatoApp") >= 0) { for (const id of ["baixar_app", "abrir_app"]) { const e = document.getElementById(id); if (e) { e.hidden = true; } } }
 async function chamar(caminho, corpo) {
@@ -384,6 +448,61 @@ async function atualizarEstado() {
   if (!caixa) { return; }
   try { const [status, dados] = await chamar("/estado", {}); caixa.textContent = status === 200 ? dados.linhas.join("\\n") : ""; } catch (e) { caixa.textContent = "Sem resposta do PC."; }
 }
+async function atualizarResumo() {
+  const caixa = document.getElementById("resumo");
+  if (!caixa) { return; }
+  try {
+    const [status, d] = await chamar("/resumo", {});
+    if (status !== 200) { caixa.textContent = ""; return; }
+    const n = d.numeros, linhas = [`📥 ${n.recebidas} vaga(s) recebida(s) · 📨 ${n.enviadas} enviada(s) · 💬 ${n.respostas} resposta(s)`];
+    if (n.tarefas) { linhas.push(`📝 ${n.tarefas} tarefa(s) esperando você`); }
+    linhas.push(d.entrevistas.length ? "🎤 Próximas entrevistas:\\n" + d.entrevistas.map(x => "   " + x).join("\\n") : "🎤 Nenhuma entrevista marcada.");
+    if (d.fazer_hoje.length) { linhas.push("✅ Fazer hoje:\\n" + d.fazer_hoje.map(x => "   • " + x).join("\\n") + (d.mais_a_fazer ? `\\n   e mais ${d.mais_a_fazer}` : "")); }
+    if (d.estudo) { linhas.push("📅 Estudo de hoje: " + d.estudo); }
+    caixa.textContent = linhas.join("\\n");
+  } catch (e) { caixa.textContent = "Sem resposta do PC."; }
+}
+function desenharEstudo(d) {
+  const caixa = document.getElementById("estudo");
+  caixa.textContent = "";
+  const resumo = document.createElement("div");
+  resumo.textContent = `Semana: ${d.feitas} de ${d.total} tarefas feitas` + (d.sequencia ? ` · 🔥 ${d.sequencia} dia(s) seguido(s)` : "");
+  caixa.appendChild(resumo);
+  for (const dia of d.dias) {
+    if (!dia.tarefas.length) { continue; }
+    const bloco = document.createElement("details"), titulo = document.createElement("summary");
+    bloco.open = dia.hoje;
+    titulo.textContent = `${dia.rotulo} (${dia.tarefas.filter(t => t.feita).length}/${dia.tarefas.length})`;
+    bloco.appendChild(titulo);
+    for (const t of dia.tarefas) {
+      const linha = document.createElement("label"), marca = document.createElement("input");
+      linha.style.display = "block"; linha.style.margin = "6px 0";
+      marca.type = "checkbox"; marca.checked = t.feita; marca.disabled = !dia.pode_marcar;
+      marca.style.cssText = "width:auto;margin:0 8px 0 0;padding:0";
+      marca.onchange = async () => {
+        const [status, novo] = await chamar("/estudo/marcar", {dia: dia.dia, id: t.id, feita: marca.checked});
+        if (status === 200) { desenharEstudo(novo); } else { saida.textContent = novo.erro || "Não deu certo."; marca.checked = !marca.checked; }
+      };
+      linha.appendChild(marca);
+      linha.appendChild(document.createTextNode(`${t.texto} (${t.min} min)`));
+      if (t.link) {
+        const ir = document.createElement("a");
+        ir.href = t.link; ir.target = "_blank"; ir.rel = "noopener noreferrer"; ir.textContent = " 🔗";
+        linha.appendChild(ir);
+      }
+      bloco.appendChild(linha);
+    }
+    caixa.appendChild(bloco);
+  }
+}
+async function atualizarEstudo() {
+  const caixa = document.getElementById("estudo");
+  if (!caixa) { return; }
+  try {
+    const [status, d] = await chamar("/estudo", {});
+    if (status === 200) { desenharEstudo(d); } else { caixa.textContent = ""; }
+  } catch (e) { caixa.textContent = "Sem resposta do PC."; }
+}
 async function controlar(caminho, corpo) {
   const [status, dados] = await chamar(caminho, corpo);
   saida.textContent = status === 200 ? dados.mensagem : (dados.erro || "Não deu certo.");
@@ -391,7 +510,7 @@ async function controlar(caminho, corpo) {
 }
 document.getElementById("botao_parar").onclick = () => controlar("/parar", {horas: 12});
 document.getElementById("botao_retomar").onclick = () => controlar("/retomar", {});
-if (!document.getElementById("painel").hidden) { atualizarEstado(); setInterval(atualizarEstado, 30000); }
+if (!document.getElementById("painel").hidden) { atualizarEstado(); atualizarResumo(); atualizarEstudo(); setInterval(atualizarEstado, 30000); setInterval(atualizarResumo, 60000); }
 document.getElementById("botao_entrar").onclick = async () => {
   const [status, dados] = await chamar("/entrar", {codigo: document.getElementById("codigo").value});
   if (status === 200) { location.reload(); } else { saida.textContent = dados.erro || "Não deu para entrar."; }
@@ -407,7 +526,9 @@ document.getElementById("botao_mandar").onclick = async () => {
   } catch (e) { saida.textContent = "Não deu para mandar: confira se o celular está no Wi-Fi de casa."; }
   botao.disabled = false;
 };
-</script></body></html>"""
+%FUNCOES_JS%</script></body></html>"""
+PAGINA = (PAGINA.replace("%FUNCOES_CSS%", celular_pagina.CSS).replace("%FUNCOES_BOTAO%", celular_pagina.BOTAO)
+          .replace("%FUNCOES_HTML%", celular_pagina.HTML).replace("%FUNCOES_JS%", celular_pagina.JS))
 
 
 MANIFESTO = json.dumps({"name": "AutoCandidato", "short_name": "AutoCandidato", "start_url": "/", "display": "standalone", "background_color": "#f4f5f7",
@@ -455,6 +576,20 @@ class _Pedido(BaseHTTPRequestHandler):
                 horas = dados.get("horas") if isinstance(dados.get("horas"), int) and 0 < dados.get("horas") <= 72 else 12
                 fim = controle["parar"](horas)
                 return self._responder(200, {"ok": True, "mensagem": f"⛔ Tudo parado até {fim:%d/%m às %H:%M}."})
+            if caminho == "/resumo":
+                return self._responder(200, controle["resumo"]())
+            if caminho == "/estudo":
+                return self._responder(200, estudo_do_celular())
+            if caminho == "/estudo/marcar":
+                try:
+                    return self._responder(200, marcar_estudo(dados.get("dia"), dados.get("id"), dados.get("feita")))
+                except ValueError as e:
+                    return self._responder(400, {"erro": str(e)[:1].upper() + str(e)[1:] + "."})
+            if caminho == "/f":  # As funções do app no celular: devolve a próxima tela da função
+                try:
+                    return self._responder(200, celular_telas.agir(dados.get("funcao"), dados.get("acao") or "abrir", dados.get("dados"), dados.get("campos")))
+                except ValueError as e:
+                    return self._responder(400, {"erro": str(e)[:1].upper() + str(e)[1:] + "."})
             controle["retomar"]()
             return self._responder(200, {"ok": True, "mensagem": "▶️ Tudo retomado."})
         except Exception as e:  # Um erro aqui nunca derruba a página
@@ -511,7 +646,7 @@ class _Pedido(BaseHTTPRequestHandler):
         if caminho == "/entrar":
             ok, motivo = _conferir_codigo(dados.get("codigo"))
             return self._responder(200, {"ok": True}, cookie=_nova_sessao()) if ok else self._responder(401, {"erro": motivo})
-        if caminho not in ("/vaga", "/estado", "/parar", "/retomar"):
+        if caminho not in ("/vaga", "/estado", "/resumo", "/estudo", "/estudo/marcar", "/f", "/parar", "/retomar"):
             return self._responder(404, {"erro": "não existe"})
         if not _sessao_valida(self.headers.get("Cookie")):
             return self._responder(401, {"erro": "entre de novo com o código do app"})

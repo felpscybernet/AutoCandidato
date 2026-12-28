@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atalhos de segurar o ícone do app (Android 7.1 ou mais novo): abrem o app, acham o PC e mandam o pedido. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="parar_12h"
+        android:enabled="true"
+        android:icon="@drawable/atalho_parar"
+        android:shortcutShortLabel="@string/atalho_parar_curto"
+        android:shortcutLongLabel="@string/atalho_parar_longo"
+        android:shortcutDisabledMessage="@string/atalho_desligado">
+        <intent
+            android:action="br.autocandidato.celular.PARAR_TUDO"
+            android:targetPackage="br.autocandidato.celular"
+            android:targetClass="br.autocandidato.celular.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="retomar"
+        android:enabled="true"
+        android:icon="@drawable/atalho_retomar"
+        android:shortcutShortLabel="@string/atalho_retomar_curto"
+        android:shortcutLongLabel="@string/atalho_retomar_longo"
+        android:shortcutDisabledMessage="@string/atalho_desligado">
+        <intent
+            android:action="br.autocandidato.celular.RETOMAR_TUDO"
+            android:targetPackage="br.autocandidato.celular"
+            android:targetClass="br.autocandidato.celular.MainActivity" />
+    </shortcut>
+</shortcuts>

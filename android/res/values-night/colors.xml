@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Noite: o Android troca sozinho quando o celular está no tema escuro. -->
+    <color name="fundo">#15171A</color>
+    <color name="cartao">#1F2226</color>
+    <color name="texto">#E8E9EB</color>
+    <color name="texto_fraco">#A3A8B0</color>
+    <color name="borda">#3A3E44</color>
+    <color name="destaque">#60A5FA</color>
+    <color name="barra">#1E3A8A</color>
+    <color name="barra_status">#172554</color>
+    <color name="erro">#F87171</color>
+    <color name="ok">#4ADE80</color>
+</resources>

@@ -42,9 +42,10 @@ class TestPareamento(_Pagina):
         self.assertNotIn("autocandidato://", pagina)
 
     def test_app_android_tem_o_link_de_pareamento(self):
+        import glob
         import os
-        fonte = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "android", "src", "br", "autocandidato",
-                                  "celular", "MainActivity.java"), encoding="utf-8").read()
+        pasta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "android", "src", "br", "autocandidato", "celular")
+        fonte = "".join(open(arquivo, encoding="utf-8").read() for arquivo in sorted(glob.glob(os.path.join(pasta, "*.java"))))  # Desde a 5.0.54 o app tem várias classes
         self.assertIn("redeLocal", fonte)
         self.assertIn('"/parear?c="', fonte)
 

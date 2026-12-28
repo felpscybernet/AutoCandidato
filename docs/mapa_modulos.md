@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 147 módulos e 642 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 163 módulos e 679 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -9,9 +9,11 @@ graph LR
     bandeja
     barra_de_copia
     busca_gui
+    calculadora_de_redes_gui
     candidaturas_gui
     cenarios_suporte_gui
     central_gui
+    cola_de_comandos_gui
     empresas_gui
     faixa_salarial_gui
     ficha_gui
@@ -21,6 +23,7 @@ graph LR
     lote_gui
     novas_funcoes_gui
     plano_de_estudos_gui
+    portfolio_github_gui
     post_gui
     pratica_sql_gui
     processo_gui
@@ -74,9 +77,21 @@ graph LR
     audio_vaga
     auditoria_ambiente
     autoria_mensagem
+    calculadora_de_redes
     categorias_vaga
+    celular_cenarios
+    celular_comandos
+    celular_fazer_hoje
+    celular_github
+    celular_ingles
+    celular_pagina
+    celular_pratica_sql
+    celular_redes
+    celular_telas
+    celular_treino
     cenarios_suporte
     checklist_envio
+    cola_de_comandos
     comando_por_email
     condicoes_vaga
     conferencia_contato
@@ -118,6 +133,7 @@ graph LR
     pausa_geral
     plano_de_estudos
     portfolio
+    portfolio_github
     post_facebook
     post_linkedin
     post_redes
@@ -218,6 +234,9 @@ graph LR
   busca_gui --> ui_tema
   busca_gui --> whatsapp_gui
   busca_rapida --> candidaturas
+  calculadora_de_redes --> candidaturas
+  calculadora_de_redes_gui --> calculadora_de_redes
+  calculadora_de_redes_gui --> ui_tema
   candidaturas_gui --> agenda
   candidaturas_gui --> automacoes
   candidaturas_gui --> candidaturas
@@ -241,6 +260,22 @@ graph LR
   candidaturas_gui --> temperatura
   candidaturas_gui --> ui_tema
   candidaturas_gui --> whatsapp_automation
+  celular_cenarios --> celular_telas
+  celular_cenarios --> cenarios_suporte
+  celular_comandos --> celular_telas
+  celular_comandos --> cola_de_comandos
+  celular_fazer_hoje --> celular_telas
+  celular_fazer_hoje --> proximas_acoes
+  celular_github --> celular_telas
+  celular_github --> portfolio_github
+  celular_ingles --> celular_telas
+  celular_ingles --> ingles_ti
+  celular_pratica_sql --> celular_telas
+  celular_pratica_sql --> pratica_sql
+  celular_redes --> calculadora_de_redes
+  celular_redes --> celular_telas
+  celular_treino --> celular_telas
+  celular_treino --> treino_tecnico
   cenarios_suporte --> candidaturas
   cenarios_suporte_gui --> cenarios_suporte
   cenarios_suporte_gui --> ui_tema
@@ -256,6 +291,8 @@ graph LR
   central_gui --> inbox_monitor
   central_gui --> laboratorio_gui
   central_gui --> painel_da_busca
+  central_gui --> plano_de_estudos
+  central_gui --> plano_de_estudos_gui
   central_gui --> post_automatico
   central_gui --> post_gui
   central_gui --> processo_gui
@@ -271,6 +308,9 @@ graph LR
   checklist_envio --> email_manager
   claude_api --> config_manager
   cofre_documentos --> candidaturas
+  cola_de_comandos --> candidaturas
+  cola_de_comandos_gui --> cola_de_comandos
+  cola_de_comandos_gui --> ui_tema
   comando_por_email --> config_manager
   comando_por_email --> inbox_monitor
   comando_por_email --> notificacoes
@@ -437,15 +477,18 @@ graph LR
   notificacoes --> bandeja
   notificacoes --> config_manager
   novas_funcoes_gui --> barra_de_copia
+  novas_funcoes_gui --> calculadora_de_redes_gui
   novas_funcoes_gui --> candidaturas
   novas_funcoes_gui --> candidaturas_gui
   novas_funcoes_gui --> cenarios_suporte_gui
   novas_funcoes_gui --> central_gui
+  novas_funcoes_gui --> cola_de_comandos_gui
   novas_funcoes_gui --> config_manager
   novas_funcoes_gui --> faixa_salarial_gui
   novas_funcoes_gui --> ingles_ti_gui
   novas_funcoes_gui --> painel_da_busca
   novas_funcoes_gui --> plano_de_estudos_gui
+  novas_funcoes_gui --> portfolio_github_gui
   novas_funcoes_gui --> post_gui
   novas_funcoes_gui --> pratica_sql_gui
   novas_funcoes_gui --> rede_gui
@@ -479,6 +522,10 @@ graph LR
   plano_de_estudos_gui --> treino_tecnico_gui
   plano_de_estudos_gui --> ui_tema
   portfolio --> candidaturas
+  portfolio_github --> candidaturas
+  portfolio_github --> portfolio
+  portfolio_github_gui --> portfolio_github
+  portfolio_github_gui --> ui_tema
   post_automatico --> candidaturas
   post_automatico --> config_manager
   post_automatico --> ia_cliente
@@ -610,6 +657,8 @@ graph LR
   robo_respostas --> inbox_monitor
   robo_respostas --> notificacoes
   servidor_mobile --> candidaturas
+  servidor_mobile --> celular_pagina
+  servidor_mobile --> celular_telas
   servidor_mobile --> config_manager
   silencio --> candidaturas
   silencio --> config_manager

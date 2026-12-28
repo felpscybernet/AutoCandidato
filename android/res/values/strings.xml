@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoCandidato</string>
+    <string name="atalho_parar_curto">Parar 12 h</string>
+    <string name="atalho_parar_longo">Parar tudo por 12 horas</string>
+    <string name="atalho_retomar_curto">Retomar</string>
+    <string name="atalho_retomar_longo">Retomar tudo</string>
+    <string name="atalho_desligado">Este atalho não está disponível.</string>
+</resources>

@@ -91,7 +91,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.53"
+APP_VERSAO = "5.0.54"
 
 # (chave, texto no menu, título da página)
 PAGINAS = [
@@ -130,7 +130,7 @@ def mostrar_pagina(chave):
     if chave == "candidaturas":
         cand_gui.atualizar()
     elif chave == "inicio":
-        central_gui.atualizar()
+        central_gui.atualizar(em_segundo_plano=True)
     elif chave == "empresas":
         empresas_gui.atualizar()
     elif chave == "logs":

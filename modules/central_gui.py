@@ -1,11 +1,12 @@
 """Início: o estado de cada serviço, o que fazer hoje, o resumo do dia e as últimas atividades, tudo num lugar só."""
+import threading
 import webbrowser
 from datetime import datetime
 from tkinter import END, TclError
 
 import customtkinter as ctk
 
-from .utils import converter_data, print_log
+from .utils import converter_data, na_ui, print_log
 import modules.automacoes as automacoes
 import modules.barra_de_copia as barra_de_copia
 import modules.candidaturas as cand_db
@@ -15,6 +16,8 @@ import modules.diagnostico as diagnostico
 import modules.fontes_de_vagas as fontes
 import modules.ia_cliente as ia
 import modules.painel_da_busca as painel_da_busca
+import modules.plano_de_estudos as plano_de_estudos
+import modules.plano_de_estudos_gui as plano_de_estudos_gui
 import modules.inbox_monitor as inbox
 import modules.laboratorio_gui as laboratorio_gui
 import modules.post_automatico as post_automatico
@@ -139,6 +142,13 @@ def criar_pagina(pagina, root, caminho_log, copiar_relatorio, verificar_sistema,
     lateral = ctk.CTkFrame(area, corner_radius=12)
     lateral.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
     tema.titulo_secao(lateral, "Próximas entrevistas").pack(fill="x", padx=12, pady=(10, 4))
+    # O que fica embaixo é empacotado primeiro: a lista de entrevistas usa o resto do espaço
+    _refs["abrir_estudo"] = ctk.CTkButton(lateral, text="📅 Abrir o plano de estudos", fg_color="transparent", border_width=1,
+                                          text_color=tema.cor_par("texto"), command=lambda: plano_de_estudos_gui.abrir(root))
+    _refs["abrir_estudo"].pack(side="bottom", fill="x", padx=12, pady=(0, 10))
+    _refs["estudo"] = ctk.CTkLabel(lateral, text="", anchor="nw", justify="left", wraplength=240)
+    _refs["estudo"].pack(side="bottom", fill="x", padx=12, pady=(0, 6))
+    tema.titulo_secao(lateral, "Estudo de hoje").pack(side="bottom", fill="x", padx=12, pady=(0, 4))
     _refs["entrevistas"] = ctk.CTkLabel(lateral, text="", anchor="nw", justify="left", wraplength=240)
     _refs["entrevistas"].pack(fill="both", expand=True, padx=12, pady=(0, 10))
 
@@ -328,14 +338,39 @@ def _ciclo():
     root = _refs.get("root")
     try:
         if _refs["pagina"].winfo_ismapped():
-            atualizar()
+            atualizar(em_segundo_plano=True)
         root.after(INTERVALO_MS, _ciclo)
     except (TclError, AttributeError):
         pass  # A janela foi fechada
 
-def atualizar_acoes():
-    """Só redesenha a tabela se algo mudou: assim a linha que você selecionou não se perde."""
-    acoes = proximas_acoes.listar()
+def atualizar_acoes_em_segundo_plano():
+    """A lista 'O que fazer hoje' consulta o banco muitas vezes: é montada fora da janela e a janela só desenha o que ficou pronto (sem travar)."""
+    if _refs.get("montando_acoes"):
+        return
+    _refs["montando_acoes"] = True
+
+    def montar():
+        try:
+            acoes = proximas_acoes.listar()
+        except Exception as e:  # Esta lista nunca pode impedir o app de abrir
+            print_log(f"Não foi possível montar 'O que fazer hoje': {e}")
+            acoes = None
+        na_ui(_desenhar_acoes_prontas, acoes)
+
+    threading.Thread(target=montar, daemon=True).start()
+
+def _desenhar_acoes_prontas(acoes):
+    _refs["montando_acoes"] = False
+    if acoes is None:
+        return
+    try:
+        atualizar_acoes(acoes)
+    except TclError:
+        pass  # A janela foi fechada enquanto a lista era montada
+
+def atualizar_acoes(acoes=None):
+    """Só redesenha a tabela se algo mudou: assim a linha que você selecionou não se perde. Sem `acoes`, monta a lista agora."""
+    acoes = proximas_acoes.listar() if acoes is None else acoes
     na_tela = [(a["chave"], a["tipo"], a["detalhe"]) for a in acoes]
     if na_tela == _refs["acoes_na_tela"]:
         return
@@ -415,8 +450,8 @@ def dispensar_acao():
 def adiar_acao():
     _aplicar_na_acao(proximas_acoes.adiar)
 
-def atualizar():
-    """Só lê o banco e o log, sem rede: pode rodar na thread da interface."""
+def atualizar(em_segundo_plano=False):
+    """Só lê o banco e o log, sem rede. Com `em_segundo_plano`, a parte mais pesada (a lista 'O que fazer hoje') é montada fora da janela."""
     for nome, situacao, detalhe in estado_dos_servicos():
         rotulo, texto = _refs["cartoes"][nome]
         rotulo.configure(text={diagnostico.OK: "● Funcionando", diagnostico.AVISO: "● Atenção", diagnostico.ERRO: "● Parado"}[situacao],
@@ -427,9 +462,16 @@ def atualizar():
         valor.configure(text=str(resumo[chave]))
     _refs["entrevistas"].configure(text=texto_das_entrevistas(resumo["proximas"]))
     try:
-        atualizar_acoes()
-    except Exception as e:  # Esta lista nunca pode impedir o app de abrir
-        print_log(f"Não foi possível montar 'O que fazer hoje': {e}")
+        _refs["estudo"].configure(text=plano_de_estudos.tarefa_de_hoje() or "Nada pendente de estudo hoje.")
+    except Exception as e:  # O plano nunca pode impedir o app de abrir
+        print_log(f"Não foi possível ler o estudo de hoje: {e}")
+    if em_segundo_plano:
+        atualizar_acoes_em_segundo_plano()
+    else:
+        try:
+            atualizar_acoes()
+        except Exception as e:  # Esta lista nunca pode impedir o app de abrir
+            print_log(f"Não foi possível montar 'O que fazer hoje': {e}")
     caixa = _refs["atividades"]
     caixa.configure(state="normal")
     caixa.delete("1.0", END)

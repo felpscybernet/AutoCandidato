@@ -42,7 +42,8 @@ AJUDA = ("🤖 AutoCandidato no celular\n\n"
          "Vaga mandada por áudio? Encaminhe o áudio: ele vira texto, e a vaga espera você conferir o contato antes do envio.\n\n"
          "As respostas do robô que esperam você e as vagas duvidosas chegam aqui com botões. Para mudar o texto de uma resposta, toque em "
          "✏️ Editar e responda à mensagem que eu mandar.\n\n"
-         "/fila: o que está esperando você\n/hoje: os números de hoje\n/estado: o que o app está fazendo agora\n"
+         "/fila: o que está esperando você\n/hoje: os números de hoje\n/estudo: o plano de estudos de hoje (/feito 1 marca a tarefa 1)\n"
+         "/estado: o que o app está fazendo agora\n"
          "/pausar 3: pausa os envios pelo WhatsApp por 3 horas (sem número: o "
          "padrão das configurações)\n/parar 6: PARA TUDO por 6 horas (sem número: 12): nada de e-mail, WhatsApp, robô, post, Gmail e sites\n"
          "/retomar: volta a enviar e desliga a pausa geral\n\nO PC precisa estar ligado com o app aberto.")
@@ -379,6 +380,10 @@ def _comando(texto, cred):
             oferecer_vaga(vaga["id"], forcar=True)
     elif comando == "/hoje":
         _mandar_texto(token, chat_id, _texto_de_hoje())
+    elif comando == "/estudo":
+        _mandar_texto(token, chat_id, _texto_do_estudo())
+    elif comando == "/feito":
+        _mandar_texto(token, chat_id, _marcar_estudo_de_hoje(partes[1] if len(partes) > 1 else ""))
     elif comando == "/estado":
         import modules.motor as motor  # Import local: o estado junta um pouco de cada parte do app
         _mandar_texto(token, chat_id, "⚙️ Agora no app:\n" + "\n".join(f"• {linha}" for linha in motor.linhas()))
@@ -432,6 +437,32 @@ def _texto_de_hoje():
         linhas.append(f"📅 {(e['data_hora'] or '')[:16]} {linha_unica(e['empresa'] or e['vaga']) or 'Entrevista'}"
                       + (" (a confirmar)" if e["status"] == cand_db.ENTREVISTA_A_CONFIRMAR else ""))
     return "\n".join(linhas)
+
+
+def _tarefas_de_hoje():
+    """(plano da semana, dia de hoje em AAAA-MM-DD, tarefas de hoje): o mesmo plano que a página do celular mostra."""
+    import modules.servidor_mobile as servidor_mobile  # Import local: o plano do Telegram e o da página do celular são um só
+    plano = servidor_mobile.estudo_do_celular()
+    hoje = next((d for d in plano["dias"] if d["hoje"]), None)
+    return plano, (hoje["dia"] if hoje else ""), (hoje["tarefas"] if hoje else [])
+
+def _texto_do_estudo():
+    plano, _, tarefas = _tarefas_de_hoje()
+    if not tarefas:
+        return "📅 Nada para estudar hoje. Abra o plano de estudos no app para montar a semana."
+    cabecalho = f"📅 Estudo de hoje: {plano['feitas']} de {plano['total']} tarefas da semana" + (f" · 🔥 {plano['sequencia']} dia(s) seguido(s)" if plano["sequencia"] else "")
+    linhas = [f"{n}. {'✅' if t['feita'] else '⬜'} {t['texto']} ({t['min']} min)" + (f"\n    {t['link']}" if t["link"] and not t["feita"] else "")
+              for n, t in enumerate(tarefas, 1)]
+    return "\n".join([cabecalho, *linhas]) + "\n\nPara marcar uma: /feito 1"
+
+def _marcar_estudo_de_hoje(numero):
+    import modules.servidor_mobile as servidor_mobile  # Import local: o plano do Telegram e o da página do celular são um só
+    _, dia, tarefas = _tarefas_de_hoje()
+    if not numero.isdigit() or not 1 <= int(numero) <= len(tarefas):
+        return "Diga o número da tarefa que você fez, por exemplo /feito 1. Para ver a lista: /estudo"
+    tarefa = tarefas[int(numero) - 1]
+    servidor_mobile.marcar_estudo(dia, tarefa["id"], True)
+    return f"✅ Marcada: {tarefa['texto']}"
 
 
 # --- Leitura do que chega ---

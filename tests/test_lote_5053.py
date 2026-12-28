@@ -215,7 +215,7 @@ class TestAppAndroid(unittest.TestCase):
         manifesto = self.ler("AndroidManifest.xml")
         self.assertIn("android.permission.REQUEST_INSTALL_PACKAGES", manifesto)
         self.assertIn('<receiver android:name=".InstalacaoReceiver" android:exported="false" />', manifesto)
-        self.assertIn('android:versionCode="5053"', manifesto)
+        self.assertIn('android:versionCode="5054"', manifesto)
 
     def test_o_atualizador_confere_o_hash_e_so_o_app_de_teste_troca_o_endereco(self):
         fonte = self.ler("src", "br", "autocandidato", "celular", "Atualizador.java")

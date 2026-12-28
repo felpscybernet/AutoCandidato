@@ -11,15 +11,18 @@ import customtkinter as ctk
 
 from .utils import remover_acentos
 import modules.barra_de_copia as barra_de_copia
+import modules.calculadora_de_redes_gui as calculadora_de_redes_gui
 import modules.candidaturas as cand_db
 import modules.candidaturas_gui as candidaturas_gui
 import modules.cenarios_suporte_gui as cenarios_suporte_gui
 import modules.central_gui as central_gui
+import modules.cola_de_comandos_gui as cola_de_comandos_gui
 import modules.config_manager as config_mgr
 import modules.faixa_salarial_gui as faixa_salarial_gui
 import modules.ingles_ti_gui as ingles_ti_gui
 import modules.painel_da_busca as painel_da_busca
 import modules.plano_de_estudos_gui as plano_de_estudos_gui
+import modules.portfolio_github_gui as portfolio_github_gui
 import modules.post_gui as post_gui
 import modules.pratica_sql_gui as pratica_sql_gui
 import modules.revisor_perfil_gui as revisor_perfil_gui
@@ -37,7 +40,7 @@ AJUDA = ("Todas as funções do app, as novas e as que já existiam. Use a lupa 
 # (nome do grupo, ajuda do grupo, [(título, o que faz, alvo, palavras que ajudam a achar)]). As funções novas dizem "Novo na 5.0.x".
 GRUPOS = [
     ("Crescer em TI", "", [
-        ("📅 Plano de estudos da semana", "Monta um plano de estudos de 7 dias, com até 30 minutos por dia (cartões do treino técnico, passos da trilha de carreira e tecnologias que as vagas pedem e o seu currículo não cita); você marca o que fez e vê a barra da semana e os dias seguidos. Novo na 5.0.52.", "plano_de_estudos_gui:abrir",
+        ("📅 Plano de estudos da semana", "Monta um plano de estudos de 7 dias, com até 30 minutos por dia (cartões do treino técnico, passos da trilha de carreira e tecnologias que as vagas pedem e o seu currículo não cita); você marca o que fez e vê a barra da semana e os dias seguidos. A tarefa de hoje aparece também na página Início. Novo na 5.0.52.", "plano_de_estudos_gui:abrir",
          "plano estudos estudo semana semanal rotina habito sequencia dias seguidos tarefas treino trilha radar cartoes"),
         ("🎓 Trilha de carreira em TI", "Degraus do suporte N1 até redes e segurança, cada um com habilidades, uma certificação e um projeto. "
          "Você marca o que já fez e o app mostra o próximo passo. Novo na 5.0.49.", "painel_da_busca:abrir_trilha_de_carreira",
@@ -64,6 +67,12 @@ GRUPOS = [
          "suporte help desk n1 n2 chamado atendimento cenarios situacoes entrevista usuario impressora rede senha incidente prioridade comportamental treino"),
         ("🌐 Inglês para TI", "Cartões de vocabulário técnico em inglês (101 termos de trabalho, suporte, desenvolvimento, redes e reuniões, com os falsos cognatos avisados) e 16 perguntas de entrevista com tradução, esqueleto de resposta para você completar com a sua história e dica. Até 10 cartões por dia (no máximo 5 novos): o que você erra volta hoje; o que acerta volta em 1, 3, 7 e 14 dias. Sem IA e sem internet. Novo na 5.0.53.", "ingles_ti_gui:abrir",
          "ingles english idioma vocabulario vocabulary flashcards cartoes termos palavras repeticao espacada entrevista frases perguntas traducao falar documentacao remoto remota internacional reuniao email suporte"),
+        ("🧮 Calculadora de redes e sub-redes", "Digite um endereço com a máscara (192.168.10.37/26 ou 192.168.10.37 255.255.255.192) e veja a rede, o broadcast, o primeiro e o último host, quantos hosts úteis, a máscara curinga e a conta em binário. Divide um bloco em sub-redes iguais ou uma para cada setor (VLSM), com a tabela pronta para copiar, e tem um treino com exercícios sorteados e a conta passo a passo, para a prova técnica de suporte e infraestrutura. Só o placar do treino fica guardado; nada do que você digita é salvo. Sem IA e sem internet. Novo na 5.0.54.", "calculadora_de_redes_gui:abrir",
+         "rede redes subrede subredes mascara cidr ip ipv4 wildcard curinga broadcast binario vlsm hosts endereco calculadora calcular dividir exercicios treino prova teste tecnico suporte infraestrutura infra ccna network"),
+        ("📋 Cola de comandos de TI", "Consulta e treino de 124 comandos de TI (Windows, Linux, Git, redes e banco de dados): busque sem acento, copie o comando ou um exemplo pronto e treine com 4 opções por pergunta; o que você erra volta na mesma sessão. Os que apagam, reiniciam ou derrubam a rede trazem um aviso de cuidado, e os exemplos usam nomes de mentira. O app só mostra e copia: nunca executa nada. Sem IA e sem internet. Novo na 5.0.54.", "cola_de_comandos_gui:abrir",
+         "comandos comando cola colinha terminal prompt cmd powershell windows linux bash git sql redes ipconfig ping ssh chmod sudo commit branch consulta copiar treino treinar memorizar suporte infraestrutura sysadmin devops entrevista teste tecnico"),
+        ("🐙 Preparar meu GitHub", "Checklist de 14 itens para deixar o seu GitHub pronto para o recrutador (perfil, projetos, código e extras), cada um com o porquê e um jeito simples de fazer, nota de 0 a 100 e por qual começar; e um gerador de README.md em Markdown com o que você escrever ou já cadastrou em Meus projetos, que deixa [preencha] no que faltar e nunca inventa tecnologia. Sem IA e sem internet; o app não entra no seu GitHub e as marcas ficam só neste computador. Novo na 5.0.54.", "portfolio_github_gui:abrir",
+         "github readme repositorio repositorios perfil recrutador portfolio projetos vitrine checklist commits commit testes demonstracao prints topicos topics licenca gitignore segredos senha chave token bio fixados documentacao markdown nota preparar mit"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
@@ -86,10 +95,12 @@ GRUPOS = [
          "não quer (estágio, PJ...): o app deixa o resto de fora.", "config:Vagas", "filtro estagio pj"),
     ]),
     ("No celular e longe do PC", "", [
-        ("📱 Página do celular (Wi-Fi de casa)", "Mande o texto ou a foto de uma vaga pelo celular e controle o app (parar tudo e retomar). A "
-         "janela mostra o endereço, o código e o QR Code, e agora também o endereço de fora de casa pelo Tailscale. O app Android se atualiza "
-         "sozinho. Novo na 5.0.53: o endereço ignora a VPN (a Proton escondia o de casa).",
-         "central_gui:abrir_pagina_do_celular", "android apk qr tailscale wifi vpn proton fora de casa atualizar"),
+        ("📱 Página do celular (Wi-Fi de casa)", "Mande o texto ou a foto de uma vaga pelo celular, veja o resumo do dia e o plano de estudos da "
+         "semana, controle o app (parar tudo e retomar) e use funções de TI direto no celular com o botão Mais funções de TI: O que fazer hoje, "
+         "treino técnico, inglês, SQL, cenários de suporte, calculadora de redes, cola de comandos e checklist do GitHub. A janela mostra o "
+         "endereço, o código e o QR Code, e também o endereço de fora de casa pelo Tailscale. O app Android se atualiza sozinho. Novo na 5.0.54: "
+         "as funções no celular, o resumo e o estudo na página, Compartilhar uma vaga para o app Android e dois endereços (em casa e fora de casa).",
+         "central_gui:abrir_pagina_do_celular", "android apk qr tailscale wifi vpn proton fora de casa atualizar celular funcoes resumo hoje estudo plano compartilhar telegram estudo feito"),
         ("⚙ Telegram e controle de longe", "Avisos no Telegram e pausa geral pelo celular: /parar 6 (horas) e /retomar; também dá para parar "
          "por e-mail. Novo na 5.0.45.", "config:Avisos e aparência", "bot token parar retomar pausa email"),
     ]),
@@ -133,7 +144,8 @@ def _robo(root):
 def _imagem_do_resultado(root):
     painel_da_busca.gerar_imagem(root, 7)
 
-MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, cenarios_suporte_gui, central_gui, faixa_salarial_gui, ingles_ti_gui, painel_da_busca, plano_de_estudos_gui, post_gui,
+MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculadora_de_redes_gui, cenarios_suporte_gui, central_gui, cola_de_comandos_gui, faixa_salarial_gui, ingles_ti_gui,
+                                                      painel_da_busca, plano_de_estudos_gui, portfolio_github_gui, post_gui,
                                                       pratica_sql_gui, rede_gui, revisao_gui, revisor_perfil_gui,
                                                       robo_gui,
                                                       sys.modules[__name__])}
