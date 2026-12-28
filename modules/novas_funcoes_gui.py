@@ -4,6 +4,8 @@ cada uma. O alvo de cada função é uma função do app ("modulo:funcao"), uma 
 abre pela primeira vez, o item do menu mostra "• novo" até você abrir a aba."""
 import re
 import sys
+import time
+from tkinter import TclError
 
 import customtkinter as ctk
 
@@ -11,12 +13,15 @@ from .utils import remover_acentos
 import modules.barra_de_copia as barra_de_copia
 import modules.candidaturas as cand_db
 import modules.candidaturas_gui as candidaturas_gui
+import modules.cenarios_suporte_gui as cenarios_suporte_gui
 import modules.central_gui as central_gui
 import modules.config_manager as config_mgr
 import modules.faixa_salarial_gui as faixa_salarial_gui
+import modules.ingles_ti_gui as ingles_ti_gui
 import modules.painel_da_busca as painel_da_busca
 import modules.plano_de_estudos_gui as plano_de_estudos_gui
 import modules.post_gui as post_gui
+import modules.pratica_sql_gui as pratica_sql_gui
 import modules.revisor_perfil_gui as revisor_perfil_gui
 import modules.rede_gui as rede_gui
 import modules.revisao_gui as revisao_gui
@@ -53,6 +58,12 @@ GRUPOS = [
          "roda se você ligar.", "post_gui:abrir", "linkedin publicar artigo"),
         ("🔍 Revisar meu perfil do LinkedIn", "Você cola o título e o texto Sobre do seu perfil do LinkedIn e o app mostra, com ✔ ou ✘ e uma dica em cada, se tamanho, cargo, tecnologias, números, o que você procura e contato estão bons; dá uma nota de 0 a 100 e lista as tecnologias que as vagas de TI lidas pelo app pedem e o seu texto não cita. A IA só sugere se você pedir; nada é postado e o app não guarda o texto. Novo na 5.0.52.", "revisor_perfil_gui:abrir",
          "linkedin perfil titulo headline sobre revisar nota recrutador palavras tecnologias mercado sugestoes ia"),
+        ("🗃 Praticar SQL", "15 exercícios de consulta (iniciante, intermediário e avançado) com correção na hora, para o teste técnico de vaga de TI: você escreve o SELECT, vê a tabela que ele devolve e o app diz se bate com a resposta certa, com dica e a solução se você travar. O banco dos exercícios é inventado e fica só na memória; a sua consulta só lê e para em 2 segundos. Sem IA e sem internet. Novo na 5.0.53.", "pratica_sql_gui:abrir",
+         "sql select consulta banco dados query join group by where having exercicios treino teste tecnico analista dados suporte desenvolvedor tabelas correcao"),
+        ("🎧 Cenários de suporte", "12 situações de help desk (suporte N1 e N2) para treinar a entrevista: em cada uma você escolhe o que faria em 3 passos, vê na hora o porquê de cada opção e, no fim, a sequência ideal e uma frase para contar na entrevista. A melhor nota de cada cenário fica guardada. Sem IA e sem internet. Novo na 5.0.53.", "cenarios_suporte_gui:abrir",
+         "suporte help desk n1 n2 chamado atendimento cenarios situacoes entrevista usuario impressora rede senha incidente prioridade comportamental treino"),
+        ("🌐 Inglês para TI", "Cartões de vocabulário técnico em inglês (101 termos de trabalho, suporte, desenvolvimento, redes e reuniões, com os falsos cognatos avisados) e 16 perguntas de entrevista com tradução, esqueleto de resposta para você completar com a sua história e dica. Até 10 cartões por dia (no máximo 5 novos): o que você erra volta hoje; o que acerta volta em 1, 3, 7 e 14 dias. Sem IA e sem internet. Novo na 5.0.53.", "ingles_ti_gui:abrir",
+         "ingles english idioma vocabulario vocabulary flashcards cartoes termos palavras repeticao espacada entrevista frases perguntas traducao falar documentacao remoto remota internacional reuniao email suporte"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
@@ -76,8 +87,9 @@ GRUPOS = [
     ]),
     ("No celular e longe do PC", "", [
         ("📱 Página do celular (Wi-Fi de casa)", "Mande o texto ou a foto de uma vaga pelo celular e controle o app (parar tudo e retomar). A "
-         "janela mostra o endereço, o código e o QR Code. Novo: app Android (5.0.47) e QR Code (5.0.48).",
-         "central_gui:abrir_pagina_do_celular", "android apk qr tailscale wifi"),
+         "janela mostra o endereço, o código e o QR Code, e agora também o endereço de fora de casa pelo Tailscale. O app Android se atualiza "
+         "sozinho. Novo na 5.0.53: o endereço ignora a VPN (a Proton escondia o de casa).",
+         "central_gui:abrir_pagina_do_celular", "android apk qr tailscale wifi vpn proton fora de casa atualizar"),
         ("⚙ Telegram e controle de longe", "Avisos no Telegram e pausa geral pelo celular: /parar 6 (horas) e /retomar; também dá para parar "
          "por e-mail. Novo na 5.0.45.", "config:Avisos e aparência", "bot token parar retomar pausa email"),
     ]),
@@ -121,7 +133,8 @@ def _robo(root):
 def _imagem_do_resultado(root):
     painel_da_busca.gerar_imagem(root, 7)
 
-MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, central_gui, faixa_salarial_gui, painel_da_busca, plano_de_estudos_gui, post_gui, rede_gui, revisao_gui, revisor_perfil_gui,
+MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, cenarios_suporte_gui, central_gui, faixa_salarial_gui, ingles_ti_gui, painel_da_busca, plano_de_estudos_gui, post_gui,
+                                                      pratica_sql_gui, rede_gui, revisao_gui, revisor_perfil_gui,
                                                       robo_gui,
                                                       sys.modules[__name__])}
 
@@ -175,9 +188,10 @@ def criar_pagina(pagina, root, mostrar_pagina, abrir_config, paginas):
     _refs["resumo"].grid(row=1, column=0, sticky="ew", pady=(2, 0))
     return _refs
 
-def preparar():
-    if "pagina" not in _refs or _refs.get("rolagem") is not None:
-        return
+PASSO_S, PAUSA_MS = 0.03, 15  # Cada pedaço da montagem dura uns 30 ms e a janela respira 15 ms entre um e outro
+
+def _montar():
+    """Monta a lista da aba, uma função por passo (cada passo cria uns 4 componentes): quem chama decide quando parar."""
     root, pagina = _refs["root"], _refs["pagina"]
     rolagem = _refs["rolagem"] = ctk.CTkScrollableFrame(pagina, fg_color="transparent")
     rolagem.grid(row=2, column=0, sticky="nsew")
@@ -192,6 +206,7 @@ def preparar():
         card = ctk.CTkFrame(bloco, corner_radius=12)
         card.grid(row=1, column=0, sticky="ew")
         card.grid_columnconfigure(0, weight=1)
+        yield
         for linha, (titulo, descricao, alvo, palavras) in enumerate(funcoes):
             item = ctk.CTkFrame(card, fg_color="transparent")
             item.grid(row=linha, column=0, sticky="ew")
@@ -202,14 +217,50 @@ def preparar():
                                   command=lambda a=alvo: abrir_alvo(a, root, _refs["mostrar_pagina"], _refs["abrir_config"]))
             botao.grid(row=0, column=1, rowspan=2, padx=(8, 14))
             botoes[titulo] = botao
-            _refs["linhas"].append({"bloco": bloco, "item": item, "alvo": alvo, "titulo": titulo, "indice": _chave(" ".join((titulo, descricao, palavras)))})
+            indice = _chave(" ".join((titulo, descricao, palavras)))
+            _refs["linhas"].append({"bloco": bloco, "item": item, "alvo": alvo, "titulo": titulo, "indice": indice})
+            if not casa(_refs["consulta"], indice):
+                item.grid_remove()  # Quem chegou depois da busca já nasce escondido
+            yield
+    _refs["pronta"], _refs["montagem"] = True, None
     filtrar(_refs["consulta"])
+
+def preparar():
+    """Termina de montar a lista agora (a lupa e o Enter precisam dela inteira). Já pronta, não faz nada."""
+    if "pagina" not in _refs or _refs.get("pronta"):
+        return
+    if _refs.get("montagem") is None:
+        _refs["montagem"] = _montar()
+    for _ in _refs["montagem"]:
+        pass
+
+def preparar_aos_poucos():
+    """Monta a lista em pedaços pequenos, entre uma coisa e outra da janela: sem travar, e pronta quando a aba for aberta."""
+    if "pagina" in _refs and not _refs.get("pronta") and not _refs.get("agendada"):
+        _refs["agendada"] = True
+        _passo()
+
+def _passo():
+    if _refs.get("pronta"):
+        _refs["agendada"] = False
+        return
+    if _refs.get("montagem") is None:
+        _refs["montagem"] = _montar()
+    limite = time.perf_counter() + PASSO_S
+    try:
+        while time.perf_counter() < limite:
+            next(_refs["montagem"])
+        _refs["root"].after(PAUSA_MS, _passo)
+    except StopIteration:
+        _refs["agendada"] = False
+    except TclError:
+        _refs["agendada"] = False  # A janela foi fechada no meio da montagem
 
 def filtrar(texto):
     """Deixa só as funções que combinam com o que foi digitado (vazio = todas) e esconde os grupos que ficaram sem nenhuma."""
     _refs["consulta"] = texto
     if _refs.get("rolagem") is None:
-        return  # preparar() aplica a consulta quando montar a lista
+        return  # A montagem aplica a consulta em cada função que cria e, no fim, em tudo
     por_bloco = {}
     for linha in _refs["linhas"]:
         combina = casa(texto, linha["indice"])
@@ -218,7 +269,9 @@ def filtrar(texto):
     for bloco, quantas in por_bloco.items():
         (bloco.grid if quantas else bloco.grid_remove)()
     achadas, total = sum(por_bloco.values()), len(_refs["linhas"])
-    if not _chave(texto):
+    if not _refs.get("pronta"):
+        resumo = "Montando a lista..."
+    elif not _chave(texto):
         resumo = f"{total} funções."
     elif achadas:
         resumo = f"{achadas} de {total} funções {'combina' if achadas == 1 else 'combinam'} com “{texto.strip()}”."

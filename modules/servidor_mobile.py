@@ -1,6 +1,6 @@
 """Página do celular no Wi-Fi de casa (a sugestão 3 da IA-3, de 05/11/2026). Com o PC e o celular na mesma rede, abra no navegador do
 celular o endereço que o app mostra (por exemplo http://192.168.0.10:8765) e mande o texto ou a foto de uma vaga: ela entra na mesma
-leitura das vagas da Rainha, com as mesmas regras de envio. Longe de casa, o bot do Telegram faz o mesmo.
+leitura das vagas da Rainha, com as mesmas regras de envio. Longe de casa, o Tailscale (rede privada entre o PC e o celular) leva a mesma página até o celular, e o bot do Telegram faz o mesmo.
 
 Segurança: vem desligada (Ferramentas > 📱 Página do celular liga e desliga). Ela só escuta no endereço da rede de casa e só atende
 aparelhos dessa rede (192.168.x.x, 10.x.x.x, 172.16 a 31.x.x). Na primeira vez, a página pede o código de 6 números que aparece no app e
@@ -41,17 +41,95 @@ _trava = threading.Lock()
 
 
 # --- O endereço da rede de casa ---
-def ip_da_rede(destino=("192.168.0.1", 9)):
-    """O endereço do PC na rede de casa (nada é enviado: o Windows só escolhe a placa de rede). None sem rede privada."""
+TAILSCALE = ipaddress.ip_network("100.64.0.0/10")  # A faixa que o Tailscale usa: só entra com a opção ligada
+_NOMES_DE_VPN = ("vpn", "tunnel", "tap-", "wintun", "wireguard", "tailscale", "zerotier", "virtual", "vmware", "hyper-v", "loopback", "pseudo")
+
+def _ip_da_rota(destino):
+    """O endereço da placa que o Windows usa para falar com o destino (nada é enviado). Com uma VPN ligada, é o da VPN."""
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as conexao:
             conexao.connect(destino)
-            ip = conexao.getsockname()[0]
+            return conexao.getsockname()[0]
     except OSError:
         return None
-    return ip if _da_rede_de_casa(ip) and not ipaddress.ip_address(ip).is_loopback else None
 
-TAILSCALE = ipaddress.ip_network("100.64.0.0/10")  # A faixa que o Tailscale usa: só entra com a opção ligada
+def _placas():
+    """[(ip, máscara, saída, nome)] de cada endereço IPv4 das placas de rede do Windows ('saída' é o roteador). [] fora do Windows ou se a leitura falhar."""
+    if os.name != "nt":
+        return []
+    try:
+        import ctypes  # Import local: só aqui, e só no Windows
+        from ctypes import wintypes
+
+        class Endereco(ctypes.Structure):  # IP_ADDR_STRING
+            pass
+        Endereco._fields_ = [("proximo", ctypes.POINTER(Endereco)), ("ip", ctypes.c_char * 16), ("mascara", ctypes.c_char * 16),
+                             ("contexto", wintypes.DWORD)]
+
+        class Placa(ctypes.Structure):  # IP_ADAPTER_INFO, só até o que é lido (a lista anda pelos ponteiros, o resto da estrutura não importa)
+            pass
+        Placa._fields_ = [("proxima", ctypes.POINTER(Placa)), ("indice_combinado", wintypes.DWORD), ("nome", ctypes.c_char * 260),
+                          ("descricao", ctypes.c_char * 132), ("tamanho_fisico", wintypes.UINT), ("fisico", ctypes.c_ubyte * 8),
+                          ("indice", wintypes.DWORD), ("tipo", wintypes.UINT), ("dhcp", wintypes.UINT), ("atual", ctypes.POINTER(Endereco)),
+                          ("ips", Endereco), ("saidas", Endereco)]
+        tamanho = wintypes.ULONG(0)
+        ler = ctypes.windll.iphlpapi.GetAdaptersInfo
+        ler(None, ctypes.byref(tamanho))  # Na primeira chamada o Windows só diz de quantos bytes precisa
+        memoria = ctypes.create_string_buffer(tamanho.value)
+        if ler(memoria, ctypes.byref(tamanho)) != 0:
+            return []
+        achadas, placa = [], ctypes.cast(memoria, ctypes.POINTER(Placa))
+        while placa:
+            atual = placa.contents
+            saida, item = atual.saidas.ip.decode("ascii", "ignore"), atual.ips
+            while True:
+                ip = item.ip.decode("ascii", "ignore")
+                if ip and ip != "0.0.0.0":
+                    achadas.append((ip, item.mascara.decode("ascii", "ignore"), saida, atual.descricao.decode("latin-1", "ignore")))
+                if not item.proximo:
+                    break
+                item = item.proximo.contents
+            placa = atual.proxima
+        return achadas
+    except Exception:  # shortcut: qualquer falha na leitura cai no jeito antigo (a placa da rota da internet); troque se aparecer um caso real
+        return []
+
+def _de_casa(ip):
+    """Endereço de rede privada (192.168.x.x, 10.x.x.x, 172.16 a 31.x.x) que não é do próprio PC nem do Tailscale."""
+    try:
+        endereco = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return endereco.is_private and not endereco.is_loopback and not endereco.is_link_local and endereco not in TAILSCALE
+
+def _escolher_ip(placas, ip_da_rota):
+    """O endereço da placa de casa entre as placas lidas. Uma VPN toma a rota da internet e também tem endereço privado (a Proton usa 10.2.0.2), mas é
+    um túnel de um ponto só (máscara /32) e não tem roteador; a placa de casa tem roteador e uma rede de verdade. Entre as boas, vale a que o Windows
+    já usa para a internet, depois 192.168, 172.16 e 10. Nome de VPN ou de rede virtual só desempata (vai para o fim da fila)."""
+    boas = []
+    for ip, mascara, saida, nome in placas:
+        if not _de_casa(ip) or saida in ("", "0.0.0.0"):
+            continue
+        try:
+            if ipaddress.ip_network(f"{ip}/{mascara}", strict=False).prefixlen >= 32:
+                continue
+        except ValueError:
+            continue
+        faixa = 0 if ip.startswith("192.168.") else 1 if ipaddress.ip_address(ip) in ipaddress.ip_network("172.16.0.0/12") else 2
+        boas.append((any(n in nome.lower() for n in _NOMES_DE_VPN), ip != ip_da_rota, faixa, ip))
+    return min(boas)[3] if boas else None
+
+def ip_da_rede(destino=("192.168.0.1", 9)):
+    """O endereço do PC na rede de casa, com ou sem VPN ligada. None sem rede de casa."""
+    rota, placas = _ip_da_rota(destino), _placas()
+    if placas:
+        return _escolher_ip(placas, rota)
+    return rota if rota and _de_casa(rota) else None  # Sem como ler as placas: o jeito antigo (uma VPN ligada engana)
+
+def ip_tailscale():
+    """O endereço do PC no Tailscale (100.x.y.z). None se o Tailscale não estiver instalado e conectado neste PC."""
+    ips = [placa[0] for placa in _placas()] or [_ip_da_rota(("100.100.100.100", 9))]
+    return next((ip for ip in ips if ip and ipaddress.ip_address(ip) in TAILSCALE), None)
 
 def _tailscale_ligado():
     return bool(config_mgr.get_config().get("celular_pela_internet_tailscale"))
@@ -72,7 +150,7 @@ def ligar(processar=None, ip=None, porta=PORTA, controle=None):
     with _trava:
         if _estado["servidor"] is not None:
             return _estado["endereco"], _estado["codigo"]
-        ip = ip or ip_da_rede()
+        ip = ip or ip_da_rede() or (ip_tailscale() if _tailscale_ligado() else None)
         if not ip:
             raise OSError("o PC não está numa rede de casa (Wi-Fi ou cabo): a página do celular precisa da mesma rede")
         servidor = _abrir_servidor("0.0.0.0" if _tailscale_ligado() else ip, porta)  # Com o Tailscale ligado, escuta em todas as placas (quem entra é filtrado por faixa)
@@ -137,9 +215,41 @@ def endereco():
 def codigo():
     return _estado["codigo"]
 
-def link_de_pareamento():
-    """O que vai no QR Code: abre a página já com o código certo (só funciona na rede de casa). '' se estiver desligada."""
-    return f"{_estado['endereco']}/parear?c={_estado['codigo']}" if ligada() else ""
+def acesso_de_fora():
+    """(situação, endereço) do acesso de fora de casa pelo Tailscale. Situação: 'pronto', 'opcao_desligada' (o Tailscale está aqui, falta ligar o acesso de
+    fora) ou 'sem_tailscale' (não está instalado e conectado neste PC). O endereço só existe com tudo pronto e a página ligada."""
+    ip = ip_tailscale()
+    if not ip:
+        return "sem_tailscale", ""
+    if not _tailscale_ligado():
+        return "opcao_desligada", ""
+    return "pronto", (f"http://{ip}:{_estado['servidor'].server_address[1]}" if ligada() else "")
+
+def endereco_de_fora():
+    """http://100.x.y.z:porta, para usar longe de casa (e em casa também). '' se não estiver pronto."""
+    return acesso_de_fora()[1]
+
+def link_de_pareamento(de_fora=False):
+    """O que vai no QR Code: abre a página já com o código certo. 'de_fora' usa o endereço do Tailscale. '' se a página estiver desligada ou não houver o endereço."""
+    base = endereco_de_fora() if de_fora else _estado["endereco"]
+    return f"{base}/parear?c={_estado['codigo']}" if ligada() and base else ""
+
+def renovar():
+    """Confere se o endereço mostrado ainda é o da rede de casa (VPN ligada ou desligada, outro Wi-Fi) e liga a página de novo na mesma porta se mudou.
+    True se mudou."""
+    if not ligada():
+        return False
+    novo = ip_da_rede()
+    if not novo or _estado["endereco"].split("//")[1].rsplit(":", 1)[0] == novo:
+        return False
+    processar, controle, porta = _estado["processar"], _estado["controle"], _estado["servidor"].server_address[1]
+    desligar()
+    try:
+        ligar(processar=processar, ip=novo, porta=porta, controle=controle)
+    except OSError as e:
+        print_log(f"A página do celular não voltou a ligar depois da mudança de rede ({e}).")
+        return False
+    return True
 
 def qr_png(texto, escala=6):
     """Bytes de um PNG com o QR Code do texto."""

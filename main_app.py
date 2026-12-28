@@ -91,7 +91,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.52"
+APP_VERSAO = "5.0.53"
 
 # (chave, texto no menu, título da página)
 PAGINAS = [
@@ -139,8 +139,10 @@ def mostrar_pagina(chave):
         email_mgr.popular_historico_envios()
     elif chave == "whatsapp":
         whatsapp_gui.atualizar()
+    elif chave == "config":
+        _ui["montar_aba"](_ui["abas_config"].get())  # Se a aba ainda não foi montada (o app acabou de abrir), monta agora
     elif chave == "novas":
-        novas_funcoes_gui.preparar()
+        novas_funcoes_gui.preparar_aos_poucos()  # Se o app ainda não terminou de montar a lista, ela aparece aos poucos, sem travar
         novas_funcoes_gui.marcar_como_vista(APP_VERSAO)
         _botoes_menu["novas"].configure(text=TEXTOS_MENU["novas"])  # Tira o "• novo"
 
@@ -155,7 +157,19 @@ def procurar_funcao(evento=None):
             return
         mostrar_pagina("novas")
         _ui["busca"].focus_set()  # Trocar de página tira o foco do campo
+    novas_funcoes_gui.preparar()  # A lupa mostra o resultado já: termina a montagem agora, se faltar (quase sempre já está pronta)
     novas_funcoes_gui.filtrar(texto)
+
+def _procurar_depois_da_pausa(evento=None):
+    """A lupa espera uma pausa de 150 ms na digitação antes de filtrar: cada tecla refaz o desenho de uma lista grande."""
+    busca = _ui["busca"]
+    if _ui.get("busca_espera"):
+        busca.after_cancel(_ui["busca_espera"])
+    _ui["busca_espera"] = busca.after(150, procurar_funcao)
+
+def _abrir_a_primeira_da_busca(evento=None):
+    procurar_funcao()  # Sem esperar a pausa: o Enter vale para o que está escrito agora
+    novas_funcoes_gui.abrir_primeira()
 
 def limpar_busca(evento=None):
     _ui["busca"].delete(0, "end")
@@ -164,6 +178,7 @@ def limpar_busca(evento=None):
 def abrir_configuracao(aba):
     """Vai para as Configurações já na aba pedida (usado pela aba Novas funções)."""
     mostrar_pagina("config")
+    _ui["montar_aba"](aba)
     _ui["abas_config"].set(aba)
 
 def atualizar_badge_candidaturas(followups_pendentes):
@@ -222,8 +237,8 @@ def criar_area_conteudo(root):
     ctk.CTkLabel(cabecalho, textvariable=curriculo_var, text_color=tema.cor_par("texto_secundario"), font=tema.fonte(12)).pack(side="right")
     busca = _ui["busca"] = ctk.CTkEntry(cabecalho, placeholder_text="🔎  Procurar função...", width=220)
     busca.pack(side="right", padx=(0, 14))
-    busca.bind("<KeyRelease>", procurar_funcao)
-    busca.bind("<Return>", lambda e: novas_funcoes_gui.abrir_primeira())
+    busca.bind("<KeyRelease>", _procurar_depois_da_pausa)
+    busca.bind("<Return>", _abrir_a_primeira_da_busca)
     busca.bind("<Escape>", limpar_busca)
 
     container = ctk.CTkFrame(area, fg_color="transparent")
@@ -464,7 +479,6 @@ def criar_pagina_config(pagina):
     criar_aba_backups(abas.add("Backups"))
     criar_chave_abrir_com_windows(rolagens["Geral"])
     variaveis = {}
-    cfg = config_mgr.get_config()
     testes_de_chave = {"gemini_api_key": ("Testar", config_mgr.testar_api_gemini_gui), "anthropic_api_key": ("Testar", config_mgr.testar_api_claude_gui),
                        "gmail_oauth_client_id": ("Desconectar", lambda: desconectar_gmail(pagina)),
                        "gmail_oauth_client_secret": ("Conectar", lambda: conectar_gmail(pagina, variaveis)),
@@ -474,34 +488,66 @@ def criar_pagina_config(pagina):
                        "telegram_token": ("Testar", lambda: testar_telegram(variaveis)),
                        "telegram_chat_id": ("Descobrir", lambda: descobrir_chat_do_telegram(variaveis))}
 
-    for indice, (secao, campos) in enumerate(config_mgr.SECOES_CONFIG):
-        rolagem = rolagens[secao]
-        tema.titulo_secao(rolagem, secao).grid(row=indice * 2, column=0, sticky="ew", pady=(14 if indice else 0, 6))
-        card = ctk.CTkFrame(rolagem, corner_radius=12)
-        card.grid(row=indice * 2 + 1, column=0, sticky="ew")
-        card.grid_columnconfigure(0, minsize=380)  # Mesma largura de rótulo em todas as seções
-        card.grid_columnconfigure(1, weight=1)
-        for linha, (chave, rotulo, tipo, opcoes) in enumerate(campos):
-            ctk.CTkLabel(card, text=rotulo, anchor="w").grid(row=linha, column=0, sticky="w", padx=16, pady=6)
-            valor = cfg.get(chave, config_mgr.DEFAULT_CONFIG.get(chave, ""))
-            if tipo == "bool":
-                var = BooleanVar(master=card, value=bool(valor))
-                ctk.CTkSwitch(card, text="", variable=var, onvalue=True, offvalue=False).grid(row=linha, column=1, sticky="w", padx=8, pady=6)
-            elif tipo == "escolha":
-                var = StringVar(master=card, value=str(valor))
-                ctk.CTkOptionMenu(card, variable=var, values=opcoes, width=160).grid(row=linha, column=1, sticky="w", padx=8, pady=6)
-            else:
-                var = StringVar(master=card, value=str(valor))
-                ctk.CTkEntry(card, textvariable=var, width=120 if tipo == "int" else 420, show="•" if tipo == "segredo" else "").grid(
-                    row=linha, column=1, sticky="w" if tipo == "int" else "ew", padx=8, pady=6)
-            variaveis[chave] = var
-            if tipo == "caminho":
-                ctk.CTkButton(card, text="Procurar...", width=100, command=lambda k=chave, v=var: config_mgr.selecionar_caminho_config(k, v)).grid(
-                    row=linha, column=2, padx=(0, 16), pady=6)
-            elif chave in testes_de_chave:
-                ctk.CTkButton(card, text=testes_de_chave[chave][0], width=130 if len(testes_de_chave[chave][0]) > 10 else 100,  # 'Trocar de conta' cabe
-                              command=testes_de_chave[chave][1]).grid(row=linha, column=2, padx=(0, 16), pady=6)
-    config_mgr.set_config_entries_ref(variaveis)
+    config_mgr.set_config_entries_ref(variaveis)  # É o mesmo dicionário: as abas montadas depois entram nele sozinhas
+
+    def construir_aba(secoes_da_aba):
+        """Os campos de uma aba, uma seção por passo. A abertura do app não espera por eles: cada lista de opções refaz o desenho da página inteira."""
+        for indice, (secao, campos) in enumerate(config_mgr.SECOES_CONFIG):
+            if secao not in secoes_da_aba:
+                continue
+            cfg = config_mgr.get_config()
+            rolagem = rolagens[secao]
+            tema.titulo_secao(rolagem, secao).grid(row=indice * 2, column=0, sticky="ew", pady=(14 if indice else 0, 6))
+            card = ctk.CTkFrame(rolagem, corner_radius=12)
+            card.grid(row=indice * 2 + 1, column=0, sticky="ew")
+            card.grid_columnconfigure(0, minsize=380)  # Mesma largura de rótulo em todas as seções
+            card.grid_columnconfigure(1, weight=1)
+            for linha, (chave, rotulo, tipo, opcoes) in enumerate(campos):
+                ctk.CTkLabel(card, text=rotulo, anchor="w").grid(row=linha, column=0, sticky="w", padx=16, pady=6)
+                valor = cfg.get(chave, config_mgr.DEFAULT_CONFIG.get(chave, ""))
+                if tipo == "bool":
+                    var = BooleanVar(master=card, value=bool(valor))
+                    ctk.CTkSwitch(card, text="", variable=var, onvalue=True, offvalue=False).grid(row=linha, column=1, sticky="w", padx=8, pady=6)
+                elif tipo == "escolha":
+                    var = StringVar(master=card, value=str(valor))
+                    ctk.CTkOptionMenu(card, variable=var, values=opcoes, width=160).grid(row=linha, column=1, sticky="w", padx=8, pady=6)
+                else:
+                    var = StringVar(master=card, value=str(valor))
+                    ctk.CTkEntry(card, textvariable=var, width=120 if tipo == "int" else 420, show="•" if tipo == "segredo" else "").grid(
+                        row=linha, column=1, sticky="w" if tipo == "int" else "ew", padx=8, pady=6)
+                variaveis[chave] = var
+                if tipo == "caminho":
+                    ctk.CTkButton(card, text="Procurar...", width=100, command=lambda k=chave, v=var: config_mgr.selecionar_caminho_config(k, v)).grid(
+                        row=linha, column=2, padx=(0, 16), pady=6)
+                elif chave in testes_de_chave:
+                    ctk.CTkButton(card, text=testes_de_chave[chave][0], width=130 if len(testes_de_chave[chave][0]) > 10 else 100,  # 'Trocar de conta' cabe
+                                  command=testes_de_chave[chave][1]).grid(row=linha, column=2, padx=(0, 16), pady=6)
+            yield
+
+    geradores = {nome: construir_aba(secoes) for nome, secoes in config_mgr.ABAS_CONFIG.items()}
+    pendentes = list(geradores.values())
+
+    def montar_aba(nome):
+        """Termina agora de montar uma aba (quando ela é aberta, ou quando as Configurações são abertas nela). Já montada, não faz nada."""
+        for _ in geradores.get(nome, ()):
+            pass
+
+    def passo():
+        limite = time.perf_counter() + 0.03
+        while pendentes and time.perf_counter() < limite:
+            try:
+                next(pendentes[0])
+            except StopIteration:
+                pendentes.pop(0)
+        if pendentes:
+            try:
+                pagina.after(15, passo)
+            except tk.TclError:
+                pass  # A janela foi fechada
+
+    abas.configure(command=lambda: montar_aba(abas.get()))
+    _ui["montar_aba"] = montar_aba
+    pagina.after(2500, passo)  # As abas que ninguém abriu são montadas aos poucos, logo depois que o app abre
 
     barra = ctk.CTkFrame(pagina, fg_color="transparent")
     barra.grid(row=1, column=0, sticky="ew", pady=(10, 0))
@@ -761,6 +807,7 @@ def construir_interface(root):
     central_gui.criar_pagina(_nova_pagina(container, "inicio"), root, ARQUIVO_LOG_EXECUCAO, lambda: copiar_relatorio(root),
                              lambda: mostrar_verificacao_do_sistema(root), lambda: gerar_relatorio_do_projeto(root), mostrar_pagina)
     novas_funcoes_gui.criar_pagina(_nova_pagina(container, "novas"), root, mostrar_pagina, abrir_configuracao, PAGINAS)
+    root.after(3000, novas_funcoes_gui.preparar_aos_poucos)  # Depois que o app abriu, monta a lista da aba aos poucos: quando você abrir, já está pronta
     cand_gui.criar_pagina(_nova_pagina(container, "candidaturas"), root, atualizar_badge_candidaturas, mostrar_pagina)
     criar_pagina_vaga(_nova_pagina(container, "vaga"), root)
     criar_pagina_manual(_nova_pagina(container, "manual"))

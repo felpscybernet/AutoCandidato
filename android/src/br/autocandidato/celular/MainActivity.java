@@ -23,6 +23,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /** Janela do celular para o AutoCandidato do PC: guarda o endereço e mostra a página de controle (parar tudo, mandar foto de vaga). */
 public class MainActivity extends Activity {
@@ -52,8 +53,10 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) {
-                    mostrarConfiguracao("Não consegui falar com o PC (" + e.getDescription()
-                            + "). Confira se o AutoCandidato está aberto, a página do celular ligada e o endereço abaixo.");
+                    mostrarConfiguracao("Não consegui falar com o PC: " + motivo(e.getErrorCode(), e.getDescription())
+                            + ". Confira se o AutoCandidato está aberto no PC, a página do celular ligada e o endereço abaixo (o que a janela "
+                            + "\"Página do celular\" mostra). Em casa, o celular precisa estar no mesmo Wi-Fi do PC. Fora de casa, instale o Tailscale "
+                            + "no PC e no celular e use o endereço que começa com 100.");
                 }
             }
         });
@@ -69,9 +72,38 @@ public class MainActivity extends Activity {
         if (parear(getIntent())) {
             // já abriu a página com o código
         } else if (url.isEmpty()) {
-            mostrarConfiguracao("Digite o endereço que o AutoCandidato mostra no PC (Ferramentas > Página do celular), por exemplo 192.168.0.10:8765.");
+            mostrarConfiguracao("Digite o endereço que o AutoCandidato mostra no PC (Ferramentas > Página do celular), por exemplo 192.168.0.10:8765. "
+                    + "Fora de casa, use o endereço do Tailscale (começa com 100).");
         } else {
             abrir(url);
+        }
+        avisarSeAtualizou();
+        Atualizador.aoAbrir(this);
+    }
+
+    /** Na primeira abertura depois de uma atualização, diz a versão nova. */
+    private void avisarSeAtualizou() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            long versao = pi.getLongVersionCode(), vista = prefs.getLong("versao_vista", 0);
+            if (vista != 0 && vista != versao) Toast.makeText(this, "App atualizado para a versão " + pi.versionName + ".", Toast.LENGTH_LONG).show();
+            prefs.edit().putLong("versao_vista", versao).apply();
+        } catch (Exception e) {
+            // O aviso não é essencial: sem ele o app funciona igual
+        }
+    }
+
+    /** O erro do navegador em português simples. */
+    private static String motivo(int codigo, CharSequence descricao) {
+        switch (codigo) {
+            case WebViewClient.ERROR_CONNECT:
+                return "o PC recusou a conexão (a página do celular está desligada, ou o endereço ou a porta está errado)";
+            case WebViewClient.ERROR_TIMEOUT:
+                return "o PC não respondeu (o celular não está na mesma rede do PC, ou tem uma VPN no meio)";
+            case WebViewClient.ERROR_HOST_LOOKUP:
+                return "não achei esse endereço";
+            default:
+                return String.valueOf(descricao);
         }
     }
 
@@ -199,6 +231,7 @@ public class MainActivity extends Activity {
     public boolean onCreateOptionsMenu(Menu m) {
         m.add(0, 1, 0, "Trocar endereço do PC");
         m.add(0, 2, 1, "Recarregar");
+        m.add(0, 3, 2, "Procurar atualização do app");
         return true;
     }
 
@@ -206,6 +239,7 @@ public class MainActivity extends Activity {
     public boolean onOptionsItemSelected(MenuItem i) {
         if (i.getItemId() == 1) mostrarConfiguracao("Digite o novo endereço do PC.");
         else if (i.getItemId() == 2) web.reload();
+        else if (i.getItemId() == 3) Atualizador.procurar(this, true);
         return true;
     }
 

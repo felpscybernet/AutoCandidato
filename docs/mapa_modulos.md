@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 141 módulos e 630 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 147 módulos e 642 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -10,16 +10,19 @@ graph LR
     barra_de_copia
     busca_gui
     candidaturas_gui
+    cenarios_suporte_gui
     central_gui
     empresas_gui
     faixa_salarial_gui
     ficha_gui
+    ingles_ti_gui
     laboratorio_gui
     logs_gui
     lote_gui
     novas_funcoes_gui
     plano_de_estudos_gui
     post_gui
+    pratica_sql_gui
     processo_gui
     radar_gui
     rede_gui
@@ -72,6 +75,7 @@ graph LR
     auditoria_ambiente
     autoria_mensagem
     categorias_vaga
+    cenarios_suporte
     checklist_envio
     comando_por_email
     condicoes_vaga
@@ -92,6 +96,7 @@ graph LR
     fotografia_pagina
     guardiao
     imagem_do_resultado
+    ingles_ti
     inicio_windows
     injetor_teclado
     inscricoes_por_email
@@ -116,6 +121,7 @@ graph LR
     post_facebook
     post_linkedin
     post_redes
+    pratica_sql
     prazos_vaga
     prioridade_vagas
     processo_seletivo
@@ -235,6 +241,9 @@ graph LR
   candidaturas_gui --> temperatura
   candidaturas_gui --> ui_tema
   candidaturas_gui --> whatsapp_automation
+  cenarios_suporte --> candidaturas
+  cenarios_suporte_gui --> cenarios_suporte
+  cenarios_suporte_gui --> ui_tema
   central_gui --> automacoes
   central_gui --> barra_de_copia
   central_gui --> candidaturas
@@ -360,6 +369,9 @@ graph LR
   inbox_monitor --> provas
   inbox_monitor --> temperatura
   inbox_monitor --> vinculo_recrutador
+  ingles_ti --> candidaturas
+  ingles_ti_gui --> ingles_ti
+  ingles_ti_gui --> ui_tema
   injetor_teclado --> config_manager
   inteligencia_salarial --> condicoes_vaga
   laboratorio_gui --> candidaturas
@@ -427,12 +439,15 @@ graph LR
   novas_funcoes_gui --> barra_de_copia
   novas_funcoes_gui --> candidaturas
   novas_funcoes_gui --> candidaturas_gui
+  novas_funcoes_gui --> cenarios_suporte_gui
   novas_funcoes_gui --> central_gui
   novas_funcoes_gui --> config_manager
   novas_funcoes_gui --> faixa_salarial_gui
+  novas_funcoes_gui --> ingles_ti_gui
   novas_funcoes_gui --> painel_da_busca
   novas_funcoes_gui --> plano_de_estudos_gui
   novas_funcoes_gui --> post_gui
+  novas_funcoes_gui --> pratica_sql_gui
   novas_funcoes_gui --> rede_gui
   novas_funcoes_gui --> revisao_gui
   novas_funcoes_gui --> revisor_perfil_gui
@@ -495,6 +510,9 @@ graph LR
   post_navegador --> fotografia_pagina
   post_navegador --> linkedin_automacao
   post_navegador --> whatsapp_automation
+  pratica_sql --> candidaturas
+  pratica_sql_gui --> pratica_sql
+  pratica_sql_gui --> ui_tema
   prioridade_vagas --> candidaturas
   prioridade_vagas --> categorias_vaga
   prioridade_vagas --> config_manager

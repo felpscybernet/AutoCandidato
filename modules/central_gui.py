@@ -197,19 +197,31 @@ def comandos_das_ferramentas():
 def abrir_todas_as_ferramentas(root):
     return abrir_ferramentas(root, comandos_das_ferramentas())
 
+EM_CASA, DE_FORA = "Em casa", "Fora de casa"
+SITE_DO_TAILSCALE = "https://tailscale.com/download"
+
 def abrir_pagina_do_celular(root):
-    """Liga e desliga a página do celular no Wi-Fi de casa e mostra o endereço e o código para digitar no celular."""
+    """Liga e desliga a página do celular e mostra o que digitar no celular: o endereço de casa (mesmo Wi-Fi) e, com o Tailscale, o de fora de casa."""
     import modules.servidor_mobile as servidor_mobile  # Import local: só esta janela usa
-    dialogo = tema.criar_dialogo(root, "Página do celular", 520, 760)
-    tema.texto_ajuda(dialogo, "Com o PC e o celular no mesmo Wi-Fi, abra no navegador do celular o endereço abaixo e mande o texto ou a foto "
-                              "de uma vaga: ela segue as mesmas regras das vagas da Rainha. Na primeira vez, a página pede o código. Longe de "
-                              "casa, use o bot do Telegram.", wraplength=480).pack(fill="x", padx=16, pady=(14, 8))
+    dialogo = tema.criar_dialogo(root, "Página do celular", 520, 840)
+    tema.texto_ajuda(dialogo, "Em casa, com o PC e o celular no mesmo Wi-Fi, abra no navegador do celular o endereço abaixo e mande o texto ou a foto "
+                              "de uma vaga: ela segue as mesmas regras das vagas da Rainha. Na primeira vez, a página pede o código. Fora de "
+                              "casa, use o Tailscale (mais abaixo) ou o bot do Telegram.", wraplength=480).pack(fill="x", padx=16, pady=(14, 8))
     endereco = ctk.CTkLabel(dialogo, text="", font=tema.fonte(18, True), wraplength=480, justify="left", anchor="w")
     endereco.pack(fill="x", padx=16, pady=(4, 2))
     situacao = ctk.CTkLabel(dialogo, text="", wraplength=480, justify="left", anchor="w", text_color=tema.cor_par("texto_secundario"))
     situacao.pack(fill="x", padx=16, pady=(0, 8))
+    fora_de_casa = ctk.CTkLabel(dialogo, text="", wraplength=480, justify="left", anchor="w")
+    fora_de_casa.pack(fill="x", padx=16, pady=(0, 4))
+    botoes_fora = ctk.CTkFrame(dialogo, fg_color="transparent", height=1)  # Sem botões, não ocupa espaço (o padrão do CTkFrame é 200 de altura)
+    botoes_fora.pack(fill="x", padx=16, pady=(0, 8))
+    ligar_fora = ctk.CTkButton(botoes_fora, text="Ligar o acesso de fora de casa", width=230, command=lambda: ligar_acesso_de_fora())
+    baixar = ctk.CTkButton(botoes_fora, text="Baixar o Tailscale", width=150, command=lambda: webbrowser.open(SITE_DO_TAILSCALE))
+    conferir = ctk.CTkButton(botoes_fora, text="Conferir de novo", width=140, fg_color="transparent", border_width=1,
+                             text_color=tema.cor_par("texto"), command=lambda: mostrar())
     app_android = ctk.CTkLabel(dialogo, text="", wraplength=480, justify="left", anchor="w")
     app_android.pack(fill="x", padx=16, pady=(0, 8))
+    escolha_qr = ctk.CTkSegmentedButton(dialogo, values=[EM_CASA, DE_FORA], command=lambda _valor: desenhar_qr())
     imagem_qr = ctk.CTkLabel(dialogo, text="")
     imagem_qr.pack(pady=(0, 4))
     legenda_qr = ctk.CTkLabel(dialogo, text="", wraplength=480, justify="center", text_color=tema.cor_par("texto_secundario"))
@@ -219,7 +231,8 @@ def abrir_pagina_do_celular(root):
 
     def desenhar_qr():
         """QR Code com o endereço e o código: a câmera do celular abre a página já logada (a foto do QR nunca sai do PC)."""
-        link = servidor_mobile.link_de_pareamento()
+        de_fora = bool(servidor_mobile.endereco_de_fora()) and escolha_qr.get() == DE_FORA
+        link = servidor_mobile.link_de_pareamento(de_fora=de_fora)
         if not link:
             imagem_qr.configure(image=None, text="")
             legenda_qr.configure(text="")
@@ -231,20 +244,44 @@ def abrir_pagina_do_celular(root):
             imagem = ctk.CTkImage(light_image=foto, dark_image=foto, size=(220, 220))
             imagem_qr.configure(image=imagem, text="")
             imagem_qr.imagem = imagem  # Sem guardar a referência, o Tk apaga a figura
-            legenda_qr.configure(text="📷 Aponte a câmera do celular para este QR Code: a página abre já com o código. "
-                                      "Com o app Android instalado, toque em \"Abrir no app\".")
+            legenda_qr.configure(text=("📷 QR Code do endereço de fora de casa (o celular precisa estar com o Tailscale ligado): a página abre já com o código. "
+                                       "Esse endereço funciona em casa também." if de_fora else
+                                       "📷 Aponte a câmera do celular para este QR Code: a página abre já com o código. "
+                                       "Com o app Android instalado, toque em \"Abrir no app\"."))
         except Exception as e:  # Sem o QR a janela continua útil: o endereço e o código aparecem em texto
             print_log(f"Página do celular: não deu para desenhar o QR Code ({e.__class__.__name__}).")
             legenda_qr.configure(text="Não deu para desenhar o QR Code: digite o endereço e o código no celular.")
 
     def mostrar():
+        servidor_mobile.renovar()  # VPN ligada ou desligada, ou outro Wi-Fi, mudam o endereço: mostra o de agora
+        estado_fora, fora = servidor_mobile.acesso_de_fora()
+        for botao in (ligar_fora, baixar, conferir):
+            botao.pack_forget()
+        if estado_fora == "pronto":
+            fora_de_casa.configure(text=(f"🌐 Fora de casa (Tailscale): {fora}\nO celular também precisa estar com o Tailscale ligado. Esse endereço funciona em casa também."
+                                         if fora else "🌐 Tailscale pronto neste PC. Ligue a página para ver o endereço de fora de casa."))
+        elif estado_fora == "opcao_desligada":
+            fora_de_casa.configure(text="🌐 Tailscale encontrado neste PC. Falta ligar o acesso de fora de casa: a página passa a atender também o endereço "
+                                        "do Tailscale (o código continua valendo).")
+            ligar_fora.pack(side="left")
+        else:
+            fora_de_casa.configure(text="🌐 Fora de casa: instale o Tailscale (grátis) no PC e no celular e entre com a mesma conta nos dois. Depois clique em "
+                                        "Conferir de novo: aparece um endereço que começa com 100 e funciona em qualquer lugar.")
+            baixar.pack(side="left")
+            conferir.pack(side="left", padx=(8, 0))
+        if fora and not escolha_qr.winfo_manager():
+            escolha_qr.set(DE_FORA)  # Na primeira vez que o endereço de fora aparece, o QR é o dele (vale em casa e na rua)
+            escolha_qr.pack(before=imagem_qr, pady=(0, 6))
+        elif not fora and escolha_qr.winfo_manager():
+            escolha_qr.pack_forget()
+            escolha_qr.set(EM_CASA)
         desenhar_qr()
         if servidor_mobile.ligada():
-            endereco.configure(text=f"{servidor_mobile.endereco()}\nCódigo: {servidor_mobile.codigo()}")
+            endereco.configure(text=f"Em casa: {servidor_mobile.endereco()}\nCódigo: {servidor_mobile.codigo()}")
             app_android.configure(text=f"📱 App Android: no navegador do celular abra {servidor_mobile.endereco()}/AutoCandidato.apk, baixe e instale "
                                        "(o Android pede para permitir instalar de fora da loja: a decisão é sua). Depois abra o app e digite o endereço acima.")
             situacao.configure(text="Ligada. Se o Windows perguntar se o Python pode usar a rede, a decisão é sua: sem permitir, o celular "
-                                    "não consegue abrir a página. Só aparelhos da rede de casa são atendidos.")
+                                    "não consegue abrir a página. Só aparelhos da rede de casa (ou do seu Tailscale) são atendidos.")
             alternar.configure(text="Desligar")
         else:
             endereco.configure(text="Desligada")
@@ -263,6 +300,16 @@ def abrir_pagina_do_celular(root):
                 return
         mostrar()
 
+    def ligar_acesso_de_fora():
+        config_mgr.definir_valor("celular_pela_internet_tailscale", True)
+        if servidor_mobile.ligada():  # A página só passa a escutar o Tailscale quando é ligada de novo
+            servidor_mobile.desligar()
+            try:
+                servidor_mobile.ligar()
+            except OSError as e:
+                situacao.configure(text=f"Não deu para ligar: {e}")
+        mostrar()
+
     def trocar():
         servidor_mobile.trocar_codigo()
         mostrar()
@@ -274,7 +321,8 @@ def abrir_pagina_do_celular(root):
                   command=trocar).pack(side="left", padx=(8, 0))
     ctk.CTkButton(botoes, text="Fechar", width=100, command=dialogo.destroy).pack(side="right")
     mostrar()
-    return {"dialogo": dialogo, "endereco": endereco, "situacao": situacao, "alternar": ligar_ou_desligar, "trocar": trocar}
+    return {"dialogo": dialogo, "endereco": endereco, "situacao": situacao, "alternar": ligar_ou_desligar, "trocar": trocar,
+            "fora_de_casa": fora_de_casa, "ligar_fora": ligar_acesso_de_fora, "mostrar": mostrar, "escolha_qr": escolha_qr}
 
 def _ciclo():
     root = _refs.get("root")
