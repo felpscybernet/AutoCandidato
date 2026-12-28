@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 209 módulos e 795 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 210 módulos e 797 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -93,6 +93,7 @@ graph LR
     calculadora_de_redes
     calculadoras_infra
     categorias_vaga
+    celular_ajustes
     celular_beneficios
     celular_candidaturas
     celular_cenarios
@@ -311,6 +312,8 @@ graph LR
   candidaturas_gui --> temperatura
   candidaturas_gui --> ui_tema
   candidaturas_gui --> whatsapp_automation
+  celular_ajustes --> celular_telas
+  celular_ajustes --> config_manager
   celular_beneficios --> candidaturas
   celular_beneficios --> celular_telas
   celular_beneficios --> condicoes_vaga

@@ -312,7 +312,7 @@ SECOES_CONFIG = [
         ("followup_idade_max_dias", "Ignorar candidaturas com mais de (dias)", "int", None),
         ("followup_envio_automatico", "Enviar follow-ups sozinho, sem pedir confirmação", "bool", None),
         ("followup_com_ia", "Follow-up por e-mail escrito pela IA (a partir do anúncio)", "bool", None),
-        ("followup_whatsapp_ativo", "Follow-up pelo WhatsApp para quem pediu o currículo por lá (uma vez, sozinho)", "bool", None),
+        ("followup_whatsapp_ativo", "Follow-up pelo WhatsApp para quem pediu o currículo por lá (uma vez; só vai sozinho se 'Enviar follow-ups sozinho' estiver ligado)", "bool", None),
         ("arquivar_sem_resposta_dias", "Dias sem resposta até a candidatura virar 'Sem retorno' (0 = nunca; se responderem, ela volta)", "int", None),
         ("followup_whatsapp_dias", "Dias sem resposta até o follow-up pelo WhatsApp", "int", None),
         ("mensagem_followup_whatsapp", "Mensagem do follow-up pelo WhatsApp ({descricao_vaga}, {data_envio}, {seu_nome_completo})", "texto", None),

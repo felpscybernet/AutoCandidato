@@ -178,6 +178,12 @@ def pendentes_whatsapp(agora=None):
     return candidaturas_para_followup(candidatas, agora or datetime.now(), cfg.get("followup_whatsapp_dias", 5), 1,
                                       cfg.get("followup_idade_max_dias", 30), canal="whatsapp")
 
+def pendentes_whatsapp_para_enviar_sozinho(agora=None):
+    """Os que o app pode mandar sem perguntar: só com "Enviar follow-ups sozinho" ligado (antes o WhatsApp ignorava essa chave). Desligado, ficam para você mandar pela candidatura."""
+    if not config_mgr.get_config().get("followup_envio_automatico", False):
+        return []
+    return pendentes_whatsapp(agora)
+
 def mensagem_followup_whatsapp(c, dados_perfil):
     modelo = config_mgr.get_config().get("mensagem_followup_whatsapp") or config_mgr.DEFAULT_CONFIG["mensagem_followup_whatsapp"]
     texto = email_mgr.formatar_corpo_email_com_placeholders(modelo, _valores(c), dados_perfil)

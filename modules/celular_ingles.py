@@ -34,10 +34,12 @@ def _significado(termo):
 
 def _frase(n):
     pergunta, traducao, esqueleto, dica = ingles.FRASES[n][:4]
+    total = len(ingles.FRASES)
     return t.tela(TITULO, t.botao("← Perguntas", "frases"), t.secao(pergunta), t.texto(traducao), t.texto(f"💡 {dica}"),
                   t.texto("Troque o que está entre [colchetes] pelo que é verdade na sua história: o app não inventa experiência. "
                           "O que você escrever aqui não é guardado; copie antes de sair."),
-                  t.campo("esqueleto", "Seu esqueleto de resposta", esqueleto, linhas=9), t.copiar("📋 Copiar o esqueleto", campo="esqueleto"))
+                  t.campo("esqueleto", "Seu esqueleto de resposta", esqueleto, linhas=9), t.copiar("📋 Copiar o esqueleto", campo="esqueleto"),
+                  t.opcoes(t.opcao("← Anterior", "frase", n=(n - 1) % total), t.opcao("Próxima pergunta →", "frase", n=(n + 1) % total), em_linha=True))
 
 
 def abrir():

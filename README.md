@@ -336,6 +336,7 @@ modules/
 ├── analise_phishing.py       # Analisar e-mail suspeito (lógica): lê o e-mail colado (cabeçalho e corpo) e acha sinais de golpe por gravidade (remetente, SPF/DKIM/DMARC, caminho Received, links, anexos e texto), dá um parecer cauteloso («pista, não prova»), desarma os links (hxxps://exemplo[.]com), monta o relatório para o time de segurança e traz 6 e-mails de exemplo inventados com gabarito (só a biblioteca padrão, sem IA e sem rede; nenhum link é aberto e nada é guardado)
 ├── analise_phishing_gui.py   # Janela do Analisar e-mail suspeito: caixa para colar, botões Colar, Limpar e Analisar, menu de 6 exemplos, parecer e sinais por gravidade (cor e palavra), caminho, links desarmados com botão Copiar, «O que fazer agora» com caixinhas e os textos do relatório e da resposta de entrevista para copiar
 ├── celular_phishing.py       # Celular: Analisar e-mail suspeito (cole o e-mail inteiro e veja na mesma tela o parecer, os sinais, o caminho, os links desarmados, as caixinhas do que fazer e os textos para copiar)
+├── celular_ajustes.py        # Celular: Ajustes rápidos (liga e desliga os follow-ups de e-mail e do WhatsApp sem ir até o PC; só mexe nas chaves da lista)
 ├── plano_de_estudos.py     # Plano de estudos da semana: 7 dias de tarefas curtas (treino, trilha e radar), marcadas por dia, com os dias seguidos
 ├── plano_de_estudos_gui.py # Janela do plano de estudos: marcar tarefas, barra da semana e sequência
 ├── revisor_perfil.py       # Revisor do perfil do LinkedIn: confere título e Sobre, dá nota de 0 a 100 e compara com as tecnologias das vagas (a IA só sugere, se você pedir)
@@ -464,7 +465,7 @@ modules/
 ├── whatsapp_gui.py          # Página do WhatsApp: ajustes, vagas recebidas e simulador
 ├── versao_nova.py           # Versão nova no programa instalado: o aviso e o Atualizar agora (baixa, confere o SHA-256, instala e reabre)
 └── diagnostico.py           # Verificação do sistema (componentes, bloqueios do Windows, perfis)
-tests/                       # 3659 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
+tests/                       # 3667 testes automatizados (unittest) com SMTP, IMAP, API do Claude e WhatsApp Web falsos
 android/                    # App Android (WebView, sem Gradle): compilar.sh gera o AutoCandidato.apk que a página do celular entrega
 scripts/mapa_modulos.py      # Gera docs/mapa_modulos.md (diagrama Mermaid dos imports) e acusa ciclos
 scripts/gerar_instalador.py  # Gera o instalador (PyInstaller + Inno Setup) e confere o programa antes de montar

@@ -201,7 +201,7 @@ def _executar(manual):
             resultado["followups_enviados"], resultado["falhas_followup"] = followup.enviar_lote(pendentes)
             pendentes = followup.pendentes()
         resultado["followups_pendentes"] = pendentes
-        for c in [c for c in followup.pendentes_whatsapp() if melhor_horario.agora_e_bom(c["destinatario"])]:  # Opcional: vai sozinho (com a proteção da conta)
+        for c in [c for c in followup.pendentes_whatsapp_para_enviar_sozinho() if melhor_horario.agora_e_bom(c["destinatario"])]:  # Só com "Enviar follow-ups sozinho" ligado (com a proteção da conta)
             followup.enviar_followup_whatsapp(c)
             resultado["followups_whatsapp"] = resultado.get("followups_whatsapp", 0) + 1
         if manual:
