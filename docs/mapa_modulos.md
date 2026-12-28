@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 179 módulos e 721 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 185 módulos e 734 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -20,6 +20,7 @@ graph LR
     ficha_gui
     ingles_ti_gui
     laboratorio_gui
+    laboratorios_ti_gui
     logs_gui
     lote_gui
     novas_funcoes_gui
@@ -34,6 +35,7 @@ graph LR
     revisao_gui
     revisor_perfil_gui
     robo_gui
+    simulado_tecnico_gui
     treino_tecnico_gui
     trilha_carreira_gui
     ui_tema
@@ -92,6 +94,7 @@ graph LR
     celular_fazer_hoje
     celular_github
     celular_ingles
+    celular_laboratorios
     celular_minha_busca
     celular_pagina
     celular_pitch
@@ -100,6 +103,7 @@ graph LR
     celular_radar
     celular_redes
     celular_salario
+    celular_simulado
     celular_telas
     celular_treino
     celular_trilha
@@ -131,6 +135,7 @@ graph LR
     injetor_teclado
     inscricoes_por_email
     inteligencia_salarial
+    laboratorios_ti
     logistica_vaga
     lote_presencial
     manutencao
@@ -171,6 +176,7 @@ graph LR
     salario_liquido
     servidor_mobile
     silencio
+    simulado_tecnico
     supervisor
     temperatura
     textos_prontos
@@ -303,6 +309,8 @@ graph LR
   celular_github --> portfolio_github
   celular_ingles --> celular_telas
   celular_ingles --> ingles_ti
+  celular_laboratorios --> celular_telas
+  celular_laboratorios --> laboratorios_ti
   celular_minha_busca --> celular_telas
   celular_minha_busca --> painel_da_busca
   celular_pitch --> celular_telas
@@ -319,6 +327,8 @@ graph LR
   celular_redes --> celular_telas
   celular_salario --> celular_telas
   celular_salario --> salario_liquido
+  celular_simulado --> celular_telas
+  celular_simulado --> simulado_tecnico
   celular_treino --> celular_telas
   celular_treino --> treino_tecnico
   celular_trilha --> celular_telas
@@ -479,6 +489,9 @@ graph LR
   laboratorio_ia --> post_linkedin
   laboratorio_ia --> prazos_vaga
   laboratorio_ia --> vagas_whatsapp
+  laboratorios_ti --> candidaturas
+  laboratorios_ti_gui --> laboratorios_ti
+  laboratorios_ti_gui --> ui_tema
   linkedin_alertas --> candidaturas
   linkedin_alertas --> config_manager
   linkedin_alertas --> inbox_monitor
@@ -538,6 +551,7 @@ graph LR
   novas_funcoes_gui --> config_manager
   novas_funcoes_gui --> faixa_salarial_gui
   novas_funcoes_gui --> ingles_ti_gui
+  novas_funcoes_gui --> laboratorios_ti_gui
   novas_funcoes_gui --> painel_da_busca
   novas_funcoes_gui --> pitch_ti_gui
   novas_funcoes_gui --> plano_de_estudos_gui
@@ -548,6 +562,7 @@ graph LR
   novas_funcoes_gui --> revisao_gui
   novas_funcoes_gui --> revisor_perfil_gui
   novas_funcoes_gui --> robo_gui
+  novas_funcoes_gui --> simulado_tecnico_gui
   novas_funcoes_gui --> ui_tema
   objecoes --> config_manager
   pacote_entrevista --> candidaturas
@@ -718,6 +733,9 @@ graph LR
   servidor_mobile --> config_manager
   silencio --> candidaturas
   silencio --> config_manager
+  simulado_tecnico --> candidaturas
+  simulado_tecnico_gui --> simulado_tecnico
+  simulado_tecnico_gui --> ui_tema
   telegram_bot --> candidaturas
   telegram_bot --> config_manager
   telegram_bot --> notificacoes

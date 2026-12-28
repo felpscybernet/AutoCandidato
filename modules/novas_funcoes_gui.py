@@ -31,6 +31,8 @@ import modules.revisao_gui as revisao_gui
 import modules.robo_gui as robo_gui
 import modules.clt_pj_gui as clt_pj_gui
 import modules.pitch_ti_gui as pitch_ti_gui
+import modules.laboratorios_ti_gui as laboratorios_ti_gui
+import modules.simulado_tecnico_gui as simulado_tecnico_gui
 import modules.ui_tema as tema
 
 CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
@@ -78,6 +80,12 @@ GRUPOS = [
         ("🎙 Ensaio do pitch de 1 minuto", "Escreva 4 respostas curtas (quem você é, o que sabe fazer, uma conquista com número e o que busca) e o app monta o seu “fale sobre você” de 1 minuto, sem inventar nada: confere o tamanho e o tempo estimado, se a conquista tem número, se diz o cargo que você busca, as muletas de fala (tipo, né, então) e as frases longas, e dá uma nota de 0 a 100 mostrando a conta. Depois você ensaia com uma contagem regressiva de 60 segundos e o app guarda os últimos 10 tempos e o melhor. Sem IA e sem internet; as respostas ficam só neste computador. No celular: montar, conferir e salvar. Novo na 5.0.55.",
          "pitch_ti_gui:abrir",
          "pitch ensaio ensaiar apresentacao entrevista fale sobre voce minuto cronometro contagem regressiva muletas oratoria conquista resultado"),
+        ("🔬 Laboratórios guiados (homelab)", "12 laboratórios práticos de TI para fazer em máquinas virtuais no seu computador, do mais fácil ao mais difícil (máquina virtual, SSH, rede com IP fixo, Wireshark, usuários e permissões, site no GitHub Pages, DHCP e DNS, Samba, backup com cron, firewall e fail2ban, scripts em Python e monitoramento): cada um traz o aviso de segurança, os passos para marcar com o comando para copiar, o que mostrar no GitHub (nome do repositório, o que enviar e um esqueleto de README) e um jeito de contar na entrevista, sempre só com o que você marcou como feito e com [preencha] no que só você sabe. O app só mostra e copia: nunca baixa nem executa nada. Sem IA e sem internet; as marcas e o dia da conclusão ficam só neste computador. Novo na 5.0.56.",
+         "laboratorios_ti_gui:abrir",
+         "laboratorio laboratorios lab homelab maquina virtual virtualbox vm ubuntu linux servidor ssh chave rede redes ip fixo netplan wireshark ping dns dhcp dnsmasq usuarios grupos permissoes sudo samba compartilhamento backup cron firewall ufw fail2ban seguranca python script automacao monitoramento prometheus github pages readme portfolio projeto pratica experiencia suporte infraestrutura sysadmin devops entrevista iniciante"),
+        ("🏁 Simulado de prova técnica", "Prova de verdade para suporte N1 e N2: 80 questões de 8 áreas (hardware, Windows, Linux, redes, segurança, atendimento, nuvem e SQL), 10, 20 ou 40 por vez com 1 min 30 s cada, nota de 0 a 100, nota por área, o porquê de cada erro, lista “Revise isto” e histórico das últimas 10 provas. Sem IA e sem internet; só a nota e o histórico ficam neste computador. No celular: uma questão por tela. Novo na 5.0.56.",
+         "simulado_tecnico_gui:abrir",
+         "simulado prova teste tecnico suporte n1 n2 helpdesk infraestrutura questoes multipla escolha nota tempo cronometro correcao hardware windows linux redes seguranca atendimento itil nuvem sql scripts treino entrevista revisar"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
@@ -158,6 +166,8 @@ MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculador
                                                       robo_gui,
                                                       clt_pj_gui,
                                                       pitch_ti_gui,
+                                                      laboratorios_ti_gui,
+                                                      simulado_tecnico_gui,
                                                       sys.modules[__name__])}
 
 

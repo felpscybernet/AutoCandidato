@@ -377,7 +377,7 @@ class TestLupaDaListaDeFuncoes(Base):
         self.assertLess(len(achou), len(celular.funcoes()))
         self.assertTrue(any("Calculadora de redes" in t for t in self._titulos(celular.agir("", "buscar", {}, {"busca": "REDES"}))))  # só pelo título
         self.assertEqual(self._titulos(celular.agir("", "buscar", {}, {"busca": "zz"})), self._titulos(celular.agir("", "buscar", {}, {"busca": "zz zz"})))
-        self.assertEqual(self._titulos(celular.agir("", "buscar", {}, {"busca": "github"})), ["🐙 Preparar meu GitHub"])
+        self.assertIn("🐙 Preparar meu GitHub", self._titulos(celular.agir("", "buscar", {}, {"busca": "github"})))  # outras funções também falam de GitHub
 
     def test_nada_encontrado_e_busca_vazia_volta_a_lista_inteira(self):
         vazio = celular.agir("", "buscar", {}, {"busca": "zzzzzz"})
