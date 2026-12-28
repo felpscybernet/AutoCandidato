@@ -33,6 +33,9 @@ import modules.clt_pj_gui as clt_pj_gui
 import modules.pitch_ti_gui as pitch_ti_gui
 import modules.laboratorios_ti_gui as laboratorios_ti_gui
 import modules.simulado_tecnico_gui as simulado_tecnico_gui
+import modules.plano_90_dias_gui as plano_90_dias_gui
+import modules.plano_certificacao_gui as plano_certificacao_gui
+import modules.decifrador_vaga_gui as decifrador_vaga_gui
 import modules.ui_tema as tema
 
 CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
@@ -86,6 +89,15 @@ GRUPOS = [
         ("🏁 Simulado de prova técnica", "Prova de verdade para suporte N1 e N2: 80 questões de 8 áreas (hardware, Windows, Linux, redes, segurança, atendimento, nuvem e SQL), 10, 20 ou 40 por vez com 1 min 30 s cada, nota de 0 a 100, nota por área, o porquê de cada erro, lista “Revise isto” e histórico das últimas 10 provas. Sem IA e sem internet; só a nota e o histórico ficam neste computador. No celular: uma questão por tela. Novo na 5.0.56.",
          "simulado_tecnico_gui:abrir",
          "simulado prova teste tecnico suporte n1 n2 helpdesk infraestrutura questoes multipla escolha nota tempo cronometro correcao hardware windows linux redes seguranca atendimento itil nuvem sql scripts treino entrevista revisar"),
+        ("🌱 Primeiros 90 dias no emprego", "Plano de 30-60-90 dias para o seu cargo de TI (suporte, infraestrutura, desenvolvimento, dados ou segurança): caixinhas para marcar, até 3 itens seus por fase, data de início que mostra a fase de hoje e quantos dias faltam, resposta de entrevista de 60 a 90 segundos, plano em lista para o gestor e 6 perguntas para a primeira semana. O app só guarda suas marcas e copia os textos. Sem IA e sem internet. Novo na 5.0.57.",
+         "plano_90_dias_gui:abrir",
+         "90 dias 30 60 plano primeiros dias emprego recem contratado contratacao admissao integracao onboarding periodo experiencia gestor chefe lider entrevista pitch resposta perguntas primeira semana fase fases metas objetivos checklist caixinhas lista suporte helpdesk infraestrutura infra redes desenvolvimento dev programador dados bi analista seguranca junior cargo ti rotina aprender observar entregar propor melhorar"),
+        ("🎖 Planejador de certificação", "Planejador de certificação de TI: escolha entre CompTIA A+, Network+, Security+, LPI Linux Essentials, ITIL 4 Foundation, Azure Fundamentals (AZ-900), AWS Cloud Practitioner e o Certificado de Suporte de TI do Google, diga a data da prova e as horas por semana, e o app monta o plano semana a semana (as 2 últimas semanas ficam para revisão e simulados), avisa com delicadeza se o tempo não cabe e sugere adiar, e acompanha os tópicos que você marca (no ritmo ou atrasado). Traz o modelo de «como contar no currículo», que só diz que você tem a certificação depois de marcar «passei». O app não traz código de exame, preço nem nota mínima: confira o guia de objetivos da versão atual no site oficial antes de pagar. Sem IA e sem internet. Novo na 5.0.57.",
+         "plano_certificacao_gui:abrir",
+         "certificacao certificacoes certificado certificados prova provas exame plano semanas cronograma estudo estudar horas progresso topicos curriculo iniciante entrada comptia plus network security linux lpi essentials itil azure az 900 aws cloud nuvem practitioner google suporte help desk ti"),
+        ("🕵 Decifrar vaga de TI", "Cole o texto de um anúncio de vaga de TI e veja o nível provável, o que é obrigatório e o que é desejável, as siglas e tecnologias explicadas, os sinais de alerta e as perguntas para fazer ao recrutador. Tudo no seu PC, sem IA e sem internet; o texto colado não é guardado em lugar nenhum. Novo na 5.0.57.",
+         "decifrador_vaga_gui:abrir",
+         "decifrar decifrador vaga anuncio requisitos obrigatorio desejavel siglas tecnologias nivel junior pleno senior experiencia anos salario beneficios contrato clt pj golpe fraude alerta sinais recrutador perguntas entrevista curriculo comparar suporte ti"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
@@ -168,6 +180,9 @@ MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculador
                                                       pitch_ti_gui,
                                                       laboratorios_ti_gui,
                                                       simulado_tecnico_gui,
+                                                      plano_90_dias_gui,
+                                                      plano_certificacao_gui,
+                                                      decifrador_vaga_gui,
                                                       sys.modules[__name__])}
 
 

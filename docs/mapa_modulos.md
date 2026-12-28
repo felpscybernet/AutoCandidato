@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 185 módulos e 734 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 194 módulos e 757 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -15,6 +15,7 @@ graph LR
     central_gui
     clt_pj_gui
     cola_de_comandos_gui
+    decifrador_vaga_gui
     empresas_gui
     faixa_salarial_gui
     ficha_gui
@@ -25,6 +26,8 @@ graph LR
     lote_gui
     novas_funcoes_gui
     pitch_ti_gui
+    plano_90_dias_gui
+    plano_certificacao_gui
     plano_de_estudos_gui
     portfolio_github_gui
     post_gui
@@ -86,9 +89,11 @@ graph LR
     celular_beneficios
     celular_candidaturas
     celular_cenarios
+    celular_certificacao
     celular_clt_pj
     celular_comandos
     celular_comparecimentos
+    celular_decifrador
     celular_diario
     celular_faixa_salarial
     celular_fazer_hoje
@@ -98,6 +103,7 @@ graph LR
     celular_minha_busca
     celular_pagina
     celular_pitch
+    celular_plano90
     celular_post_do_dia
     celular_pratica_sql
     celular_radar
@@ -117,6 +123,7 @@ graph LR
     conversa_de_volta
     curriculo_por_vaga
     dados_com_validade
+    decifrador_vaga
     diagnostico
     divergencias_oferta
     email_manager
@@ -152,6 +159,8 @@ graph LR
     painel_da_busca
     pausa_geral
     pitch_ti
+    plano_90_dias
+    plano_certificacao
     plano_de_estudos
     portfolio
     portfolio_github
@@ -292,6 +301,8 @@ graph LR
   celular_candidaturas --> celular_telas
   celular_cenarios --> celular_telas
   celular_cenarios --> cenarios_suporte
+  celular_certificacao --> celular_telas
+  celular_certificacao --> plano_certificacao
   celular_clt_pj --> celular_telas
   celular_clt_pj --> clt_pj
   celular_comandos --> celular_telas
@@ -299,6 +310,8 @@ graph LR
   celular_comparecimentos --> celular_telas
   celular_comparecimentos --> lote_presencial
   celular_comparecimentos --> vagas_whatsapp
+  celular_decifrador --> celular_telas
+  celular_decifrador --> decifrador_vaga
   celular_diario --> celular_telas
   celular_diario --> diario_busca
   celular_faixa_salarial --> celular_telas
@@ -315,6 +328,8 @@ graph LR
   celular_minha_busca --> painel_da_busca
   celular_pitch --> celular_telas
   celular_pitch --> pitch_ti
+  celular_plano90 --> celular_telas
+  celular_plano90 --> plano_90_dias
   celular_post_do_dia --> candidaturas
   celular_post_do_dia --> celular_telas
   celular_post_do_dia --> post_linkedin
@@ -389,6 +404,10 @@ graph LR
   curriculo_por_vaga --> documentos
   curriculo_por_vaga --> ia_cliente
   dados_com_validade --> candidaturas
+  decifrador_vaga --> condicoes_vaga
+  decifrador_vaga --> filtro_golpe
+  decifrador_vaga_gui --> decifrador_vaga
+  decifrador_vaga_gui --> ui_tema
   diario_busca --> candidaturas
   divergencias_oferta --> condicoes_vaga
   divergencias_oferta --> inteligencia_salarial
@@ -549,11 +568,14 @@ graph LR
   novas_funcoes_gui --> clt_pj_gui
   novas_funcoes_gui --> cola_de_comandos_gui
   novas_funcoes_gui --> config_manager
+  novas_funcoes_gui --> decifrador_vaga_gui
   novas_funcoes_gui --> faixa_salarial_gui
   novas_funcoes_gui --> ingles_ti_gui
   novas_funcoes_gui --> laboratorios_ti_gui
   novas_funcoes_gui --> painel_da_busca
   novas_funcoes_gui --> pitch_ti_gui
+  novas_funcoes_gui --> plano_90_dias_gui
+  novas_funcoes_gui --> plano_certificacao_gui
   novas_funcoes_gui --> plano_de_estudos_gui
   novas_funcoes_gui --> portfolio_github_gui
   novas_funcoes_gui --> post_gui
@@ -583,6 +605,12 @@ graph LR
   pitch_ti --> candidaturas
   pitch_ti_gui --> pitch_ti
   pitch_ti_gui --> ui_tema
+  plano_90_dias --> candidaturas
+  plano_90_dias_gui --> plano_90_dias
+  plano_90_dias_gui --> ui_tema
+  plano_certificacao --> candidaturas
+  plano_certificacao_gui --> plano_certificacao
+  plano_certificacao_gui --> ui_tema
   plano_de_estudos --> candidaturas
   plano_de_estudos --> curriculo_ia
   plano_de_estudos --> profile_manager

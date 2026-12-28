@@ -9,7 +9,7 @@ from .utils import print_log, remover_acentos
 # Os módulos das funções, na ordem em que aparecem na lista do celular (quem não abrir é pulado: uma função com defeito não derruba as outras)
 ADAPTADORES = ("celular_fazer_hoje", "celular_treino", "celular_ingles", "celular_pratica_sql", "celular_cenarios", "celular_redes", "celular_comandos", "celular_github",
                "celular_candidaturas", "celular_salario", "celular_faixa_salarial", "celular_trilha", "celular_radar", "celular_diario",
-               "celular_minha_busca", "celular_beneficios", "celular_comparecimentos", "celular_post_do_dia", "celular_clt_pj", "celular_pitch", "celular_laboratorios", "celular_simulado")
+               "celular_minha_busca", "celular_beneficios", "celular_comparecimentos", "celular_post_do_dia", "celular_clt_pj", "celular_pitch", "celular_laboratorios", "celular_simulado", "celular_plano90", "celular_certificacao", "celular_decifrador")
 
 MAX_BLOCOS, MAX_TEXTO, MAX_ROTULO, MAX_LINHAS, MAX_COLUNAS, MAX_CAMPOS, MAX_COPIA, MAX_LINK = 80, 6000, 120, 100, 12, 20, 20000, 2000
 TIPOS = ("texto", "secao", "aviso", "botao", "opcoes", "campo", "tabela", "marca", "link", "copiar")

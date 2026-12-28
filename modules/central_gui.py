@@ -229,6 +229,10 @@ def abrir_pagina_do_celular(root):
     baixar = ctk.CTkButton(botoes_fora, text="Baixar o Tailscale", width=150, command=lambda: webbrowser.open(SITE_DO_TAILSCALE))
     conferir = ctk.CTkButton(botoes_fora, text="Conferir de novo", width=140, fg_color="transparent", border_width=1,
                              text_color=tema.cor_par("texto"), command=lambda: mostrar())
+    junto = ctk.CTkCheckBox(dialogo, text="Ligar junto com o app, para o celular achar a página sempre", command=lambda: guardar_junto())
+    junto.pack(fill="x", padx=16, pady=(0, 8))
+    if config_mgr.get_config().get("celular_na_rede_ativo"):
+        junto.select()
     app_android = ctk.CTkLabel(dialogo, text="", wraplength=480, justify="left", anchor="w")
     app_android.pack(fill="x", padx=16, pady=(0, 8))
     escolha_qr = ctk.CTkSegmentedButton(dialogo, values=[EM_CASA, DE_FORA], command=lambda _valor: desenhar_qr())
@@ -310,8 +314,14 @@ def abrir_pagina_do_celular(root):
                 return
         mostrar()
 
+    def guardar_junto():
+        config_mgr.definir_valor("celular_na_rede_ativo", bool(junto.get()))
+
     def ligar_acesso_de_fora():
         config_mgr.definir_valor("celular_pela_internet_tailscale", True)
+        if not junto.get():  # O acesso de fora só serve com a página de pé: ela passa a abrir junto com o app
+            junto.select()
+            guardar_junto()
         if servidor_mobile.ligada():  # A página só passa a escutar o Tailscale quando é ligada de novo
             servidor_mobile.desligar()
             try:
@@ -332,7 +342,7 @@ def abrir_pagina_do_celular(root):
     ctk.CTkButton(botoes, text="Fechar", width=100, command=dialogo.destroy).pack(side="right")
     mostrar()
     return {"dialogo": dialogo, "endereco": endereco, "situacao": situacao, "alternar": ligar_ou_desligar, "trocar": trocar,
-            "fora_de_casa": fora_de_casa, "ligar_fora": ligar_acesso_de_fora, "mostrar": mostrar, "escolha_qr": escolha_qr}
+            "fora_de_casa": fora_de_casa, "ligar_fora": ligar_acesso_de_fora, "mostrar": mostrar, "escolha_qr": escolha_qr, "junto": junto}
 
 def _ciclo():
     root = _refs.get("root")

@@ -161,7 +161,8 @@ def ligar(processar=None, ip=None, porta=PORTA, controle=None):
                        travado_ate=0.0, envios=[], processar=processar or _processar_de_verdade, controle=controle or _controle_de_verdade())
         _estado["thread"] = threading.Thread(target=servidor.serve_forever, name="pagina_do_celular", daemon=True)
         _estado["thread"].start()
-    print_log(f"Página do celular ligada em {_estado['endereco']} (só na rede de casa, com o código que aparece no app).")
+    onde = "em casa e, pelo Tailscale, fora de casa" if _tailscale_ligado() else "só na rede de casa"
+    print_log(f"Página do celular ligada em {_estado['endereco']} ({onde}, com o código que aparece no app).")
     return _estado["endereco"], codigo
 
 def _abrir_servidor(ip, porta):

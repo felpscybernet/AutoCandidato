@@ -141,11 +141,25 @@ class TestJanela(unittest.TestCase):
             refs["alternar"]()  # Liga a página
             self.assertIn("Falta ligar o acesso de fora", refs["fora_de_casa"].cget("text"))
             refs["ligar_fora"]()
-            definir.assert_called_once_with("celular_pela_internet_tailscale", True)
+            definir.assert_any_call("celular_pela_internet_tailscale", True)
+            definir.assert_any_call("celular_na_rede_ativo", True)  # Sem a página de pé o acesso de fora não serve: ela passa a abrir junto com o app
+            self.assertEqual(refs["junto"].get(), 1)
             texto = refs["fora_de_casa"].cget("text")
             self.assertIn(f"http://100.101.102.103:{servidor._estado['servidor'].server_address[1]}", texto)
             self.assertEqual(refs["escolha_qr"].get(), central_gui.DE_FORA)  # O QR já é o de fora de casa
             self.assertTrue(servidor.ligada())
+
+    def test_caixinha_ligar_junto_com_o_app_grava_a_opcao(self):
+        import modules.central_gui as central_gui
+        with mock.patch.object(servidor, "_placas", return_value=[LAN]), mock.patch.object(config_mgr, "definir_valor") as definir:
+            refs = central_gui.abrir_pagina_do_celular(self.root)
+            self.assertEqual(refs["junto"].get(), 0)  # A configuração de teste vem desligada
+            refs["junto"].toggle()
+            definir.assert_called_with("celular_na_rede_ativo", True)
+            refs["junto"].toggle()
+            definir.assert_called_with("celular_na_rede_ativo", False)
+        with mock.patch.object(servidor, "_placas", return_value=[LAN]), mock.patch.object(config_mgr, "get_config", return_value={"celular_na_rede_ativo": True}):
+            self.assertEqual(central_gui.abrir_pagina_do_celular(self.root)["junto"].get(), 1)  # Já ligada na configuração: a caixinha vem marcada
 
 
 SCRIPT_DA_ABERTURA = r'''
