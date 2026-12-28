@@ -36,6 +36,9 @@ import modules.simulado_tecnico_gui as simulado_tecnico_gui
 import modules.plano_90_dias_gui as plano_90_dias_gui
 import modules.plano_certificacao_gui as plano_certificacao_gui
 import modules.decifrador_vaga_gui as decifrador_vaga_gui
+import modules.pretensao_salarial_gui as pretensao_salarial_gui
+import modules.redacao_chamado_gui as redacao_chamado_gui
+import modules.explique_ti_gui as explique_ti_gui
 import modules.ui_tema as tema
 
 CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
@@ -98,6 +101,15 @@ GRUPOS = [
         ("🕵 Decifrar vaga de TI", "Cole o texto de um anúncio de vaga de TI e veja o nível provável, o que é obrigatório e o que é desejável, as siglas e tecnologias explicadas, os sinais de alerta e as perguntas para fazer ao recrutador. Tudo no seu PC, sem IA e sem internet; o texto colado não é guardado em lugar nenhum. Novo na 5.0.57.",
          "decifrador_vaga_gui:abrir",
          "decifrar decifrador vaga anuncio requisitos obrigatorio desejavel siglas tecnologias nivel junior pleno senior experiencia anos salario beneficios contrato clt pj golpe fraude alerta sinais recrutador perguntas entrevista curriculo comparar suporte ti"),
+        ("🏷 Pretensão e contraproposta", "Monta a resposta para “qual a sua pretensão salarial?” (faixa, número único e textos para formulário, WhatsApp, triagem e entrevista) e a contraproposta quando a oferta vem abaixo, com a conta à vista; sem IA e sem internet. Também no celular. Novo na 5.0.58.",
+         "pretensao_salarial_gui:abrir",
+         "pretensao salarial salario contraproposta proposta oferta negociar negociacao entrevista triagem recrutador clt pj beneficios faixa piso"),
+        ("🎫 Escrever um bom chamado", "10 situações de suporte inventadas (impressora, VPN, e-mail, acesso a pasta, link suspeito...): você escreve o chamado (título, descrição, o que já tentou, impacto e urgência, próximo passo), escolhe o tipo (Incidente ou Requisição) e a prioridade (P1 a P4), e o app confere na hora, sem IA e sem internet. Dá um ✔ ou ✘ com dica em cada item, avisa das palavras que enfraquecem o chamado (“não funciona”, “urgente!!!”, “como sempre”), mostra a nota de 0 a 100 com a conta e um chamado-modelo ao lado do seu, com botão para copiar o modelo em branco. É uma régua simples, que não entende o sentido do texto. Só a melhor nota de cada situação fica guardada; o que você escreve não. Novo na 5.0.58.",
+         "redacao_chamado_gui:abrir",
+         "chamado chamados ticket tickets helpdesk help desk suporte atendimento n1 n2 incidente requisicao problema prioridade p1 p2 p3 p4 impacto urgencia matriz titulo descricao escrever redigir redacao modelo template entrevista nota"),
+        ("🗣 Explique em 20 segundos", "Pratique explicar em 20 segundos os conceitos de TI que mais caem em entrevista (DNS, RAID, VPN, SLA, Git...): o app confere o seu texto sem IA, dá nota de 0 a 100 e só depois mostra a explicação-modelo. Também no celular. Novo na 5.0.58.",
+         "explique_ti_gui:abrir",
+         "explicar explicacao entrevista conceito conceitos 20 segundos nota analogia siglas muletas dns dhcp vpn nat vlan tcp udp raid backup sla itil api rest git sql join firewall mfa phishing criptografia hash docker cache"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
@@ -183,6 +195,9 @@ MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculador
                                                       plano_90_dias_gui,
                                                       plano_certificacao_gui,
                                                       decifrador_vaga_gui,
+                                                      pretensao_salarial_gui,
+                                                      redacao_chamado_gui,
+                                                      explique_ti_gui,
                                                       sys.modules[__name__])}
 
 

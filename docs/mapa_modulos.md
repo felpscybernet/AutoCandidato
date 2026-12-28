@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 194 módulos e 757 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 203 módulos e 783 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -17,6 +17,7 @@ graph LR
     cola_de_comandos_gui
     decifrador_vaga_gui
     empresas_gui
+    explique_ti_gui
     faixa_salarial_gui
     ficha_gui
     ingles_ti_gui
@@ -32,8 +33,10 @@ graph LR
     portfolio_github_gui
     post_gui
     pratica_sql_gui
+    pretensao_salarial_gui
     processo_gui
     radar_gui
+    redacao_chamado_gui
     rede_gui
     revisao_gui
     revisor_perfil_gui
@@ -90,11 +93,13 @@ graph LR
     celular_candidaturas
     celular_cenarios
     celular_certificacao
+    celular_chamado
     celular_clt_pj
     celular_comandos
     celular_comparecimentos
     celular_decifrador
     celular_diario
+    celular_explique
     celular_faixa_salarial
     celular_fazer_hoje
     celular_github
@@ -106,6 +111,7 @@ graph LR
     celular_plano90
     celular_post_do_dia
     celular_pratica_sql
+    celular_pretensao
     celular_radar
     celular_redes
     celular_salario
@@ -130,6 +136,7 @@ graph LR
     entrevistas
     experimentos
     explicar_decisao
+    explique_ti
     faixa_salarial
     ficha_pdf
     filtro_golpe
@@ -169,6 +176,7 @@ graph LR
     post_redes
     pratica_sql
     prazos_vaga
+    pretensao_salarial
     prioridade_vagas
     processo_seletivo
     prontidao
@@ -176,6 +184,7 @@ graph LR
     proximas_acoes
     qualidade_mensagem
     radar_ti
+    redacao_chamado
     rede_contatos
     relatorios
     relatorios_laboratorio
@@ -303,6 +312,8 @@ graph LR
   celular_cenarios --> cenarios_suporte
   celular_certificacao --> celular_telas
   celular_certificacao --> plano_certificacao
+  celular_chamado --> celular_telas
+  celular_chamado --> redacao_chamado
   celular_clt_pj --> celular_telas
   celular_clt_pj --> clt_pj
   celular_comandos --> celular_telas
@@ -314,6 +325,8 @@ graph LR
   celular_decifrador --> decifrador_vaga
   celular_diario --> celular_telas
   celular_diario --> diario_busca
+  celular_explique --> celular_telas
+  celular_explique --> explique_ti
   celular_faixa_salarial --> celular_telas
   celular_faixa_salarial --> faixa_salarial
   celular_fazer_hoje --> celular_telas
@@ -336,6 +349,8 @@ graph LR
   celular_post_do_dia --> post_redes
   celular_pratica_sql --> celular_telas
   celular_pratica_sql --> pratica_sql
+  celular_pretensao --> celular_telas
+  celular_pretensao --> pretensao_salarial
   celular_radar --> celular_telas
   celular_radar --> radar_ti
   celular_redes --> calculadora_de_redes
@@ -435,6 +450,9 @@ graph LR
   explicar_decisao --> filtro_golpe
   explicar_decisao --> prazos_vaga
   explicar_decisao --> whatsapp_seguranca
+  explique_ti --> candidaturas
+  explique_ti_gui --> explique_ti
+  explique_ti_gui --> ui_tema
   faixa_salarial --> candidaturas
   faixa_salarial --> categorias_vaga
   faixa_salarial --> inteligencia_salarial
@@ -569,6 +587,7 @@ graph LR
   novas_funcoes_gui --> cola_de_comandos_gui
   novas_funcoes_gui --> config_manager
   novas_funcoes_gui --> decifrador_vaga_gui
+  novas_funcoes_gui --> explique_ti_gui
   novas_funcoes_gui --> faixa_salarial_gui
   novas_funcoes_gui --> ingles_ti_gui
   novas_funcoes_gui --> laboratorios_ti_gui
@@ -580,6 +599,8 @@ graph LR
   novas_funcoes_gui --> portfolio_github_gui
   novas_funcoes_gui --> post_gui
   novas_funcoes_gui --> pratica_sql_gui
+  novas_funcoes_gui --> pretensao_salarial_gui
+  novas_funcoes_gui --> redacao_chamado_gui
   novas_funcoes_gui --> rede_gui
   novas_funcoes_gui --> revisao_gui
   novas_funcoes_gui --> revisor_perfil_gui
@@ -659,6 +680,12 @@ graph LR
   pratica_sql --> candidaturas
   pratica_sql_gui --> pratica_sql
   pratica_sql_gui --> ui_tema
+  pretensao_salarial --> candidaturas
+  pretensao_salarial --> clt_pj
+  pretensao_salarial --> faixa_salarial
+  pretensao_salarial --> inteligencia_salarial
+  pretensao_salarial_gui --> pretensao_salarial
+  pretensao_salarial_gui --> ui_tema
   prioridade_vagas --> candidaturas
   prioridade_vagas --> categorias_vaga
   prioridade_vagas --> config_manager
@@ -708,6 +735,9 @@ graph LR
   radar_gui --> treino_tecnico_gui
   radar_gui --> ui_tema
   radar_ti --> candidaturas
+  redacao_chamado --> candidaturas
+  redacao_chamado_gui --> redacao_chamado
+  redacao_chamado_gui --> ui_tema
   rede_contatos --> candidaturas
   rede_gui --> candidaturas
   rede_gui --> profile_manager
