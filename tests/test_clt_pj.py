@@ -750,7 +750,7 @@ class TestCelular(unittest.TestCase):
     def test_o_tocar_pelo_motor_segue_o_combinado_quando_a_funcao_for_ligada(self):
         with mock.patch.object(celular, "ADAPTADORES", ("celular_clt_pj",)), mock.patch.dict(celular._cache, {"modulos": None}):
             self.assertEqual([f.ID for f in celular.funcoes()], ["clt_pj"])
-            self.assertIn(celular_clt_pj.TITULO, [i["rotulo"] for i in celular.agir("")["blocos"][-1]["itens"]])
+            self.assertIn(celular_clt_pj.TITULO, [i["rotulo"] for b in celular.agir("")["blocos"] if b["t"] == "opcoes" for i in b["itens"]])
             tela = celular.agir("clt_pj", "calcular", {}, {"bruto": "3000"})
             self.assertIn("R$ 4.078,16", self.textos(tela))
             self.assertEqual(self.valores(celular.agir("clt_pj"))["imposto"], "6")

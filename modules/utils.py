@@ -11,6 +11,8 @@ import unicodedata
 from datetime import datetime
 from tkinter import messagebox, TclError, END
 
+APP_VERSAO = ""  # O main_app preenche ao abrir; a página do celular mostra
+
 # Referências da GUI (configuradas ao iniciar a aplicação)
 _log_text_widget_ref = None
 _root_ref = None

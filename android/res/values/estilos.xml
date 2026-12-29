@@ -6,8 +6,7 @@
         <item name="android:colorPrimaryDark">@color/barra_status</item>
         <item name="android:colorAccent">@color/destaque</item>
         <item name="android:statusBarColor">@color/barra_status</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">@bool/barra_clara</item>
         <item name="android:windowBackground">@color/fundo</item>
-        <item name="android:actionBarTheme">@android:style/ThemeOverlay.Material.Dark.ActionBar</item>
     </style>
 </resources>

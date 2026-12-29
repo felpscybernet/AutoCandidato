@@ -49,7 +49,7 @@ class TestEntrarComOCodigo(_Pagina):
     def test_sem_codigo_a_pagina_pede_o_codigo(self):
         status, pagina, _ = self.pedir("GET", "/")
         self.assertEqual(status, 200)
-        self.assertIn('<div id="vaga" hidden>', pagina)
+        self.assertIn('<div id="app" hidden>', pagina)
         self.assertIn('<div id="entrar">', pagina)
 
     def test_codigo_certo_da_um_cookie_que_so_a_pagina_usa(self):

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Dia. As mesmas cores da página do celular (servidor_mobile_pagina). -->
-    <color name="fundo">#F4F5F7</color>
+    <color name="fundo">#EBEBEB</color>
     <color name="cartao">#FFFFFF</color>
     <color name="texto">#1D1F23</color>
     <color name="texto_fraco">#5B6068</color>
     <color name="borda">#C9CCD1</color>
     <color name="azul">#2563EB</color>
     <color name="destaque">#2563EB</color>
-    <color name="barra">#2563EB</color>
-    <color name="barra_status">#1D4ED8</color>
+    <color name="barra">#E9ECEF</color>
+    <color name="barra_status">#E9ECEF</color>
     <color name="erro">#B91C1C</color>
     <color name="ok">#15803D</color>
     <color name="branco">#FFFFFF</color>

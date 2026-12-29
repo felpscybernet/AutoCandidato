@@ -22,8 +22,10 @@ import time
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from . import utils
 from .utils import linha_unica, print_log
 import modules.candidaturas as cand_db
+import modules.celular_menu as celular_menu
 import modules.celular_pagina as celular_pagina
 import modules.celular_telas as celular_telas
 import modules.config_manager as config_mgr
@@ -408,132 +410,16 @@ def resumo(resultados):
 
 # --- A página ---
 PAGINA = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AutoCandidato</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icone.svg"><meta name="theme-color" content="#2563eb"><style>
-body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#f4f5f7;color:#1d1f23}h1{font-size:20px;margin:0 0 12px}
-textarea,input,button{width:100%;box-sizing:border-box;font-size:16px;border-radius:10px;border:1px solid #c9ccd1;padding:12px;margin:6px 0}
-button{background:#2563eb;color:#fff;border:0;font-weight:600}button:disabled{opacity:.5}#saida{white-space:pre-wrap;margin-top:12px}
-.caixa{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-@media (prefers-color-scheme: dark){body{background:#15171a;color:#e8e9eb}.caixa{background:#1f2226}textarea,input{background:#15171a;color:#e8e9eb;border-color:#3a3e44}}
-%FUNCOES_CSS%</style></head><body><div class="caixa"><h1>📱 Vaga para o AutoCandidato</h1>
-<div id="entrar"%ENTRAR%><p>Digite o código que aparece no app, no PC (Ferramentas &gt; Página do celular).</p>
-<input id="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button id="botao_entrar">Entrar</button></div>
-<div id="vaga"%VAGA%><p>Cole o texto da vaga ou escolha a foto do cartaz. A vaga segue as mesmas regras das vagas da Rainha.</p>
-<textarea id="texto" rows="7" placeholder="Texto da vaga (opcional se tiver foto)"></textarea>
-<input id="foto" type="file" accept="image/*"><button id="botao_mandar">Mandar para o PC</button></div>
-<div id="painel"%VAGA%>%FUNCOES_BOTAO%<h2 style="font-size:16px;margin:16px 0 4px">📊 Hoje</h2><div id="resumo" style="white-space:pre-wrap">...</div>
-<h2 style="font-size:16px;margin:16px 0 4px">📅 Estudo da semana</h2><div id="estudo">...</div>
-<h2 style="font-size:16px;margin:16px 0 4px">⚙️ Controle do app</h2><div id="estado" style="white-space:pre-wrap">...</div>
-<button id="botao_parar" style="background:#b91c1c">⛔ Parar tudo por 12 horas</button><button id="botao_retomar" style="background:#15803d">▶️ Retomar tudo</button></div>
-<div id="saida"></div>%APP%<p id="baixar_app" style="font-size:13px;margin-top:16px"><a href="/AutoCandidato.apk">📥 Baixar o app Android</a> (um ícone só para esta página)</p></div>%FUNCOES_HTML%<script>
-const saida = document.getElementById("saida");
-if (navigator.userAgent.indexOf("AutoCandidatoApp") >= 0) { for (const id of ["baixar_app", "abrir_app"]) { const e = document.getElementById(id); if (e) { e.hidden = true; } } }
-async function chamar(caminho, corpo) {
-  const resposta = await fetch(caminho, {method: "POST", headers: {"Content-Type": "application/json", "X-AutoCandidato": "1"},
-                                         body: JSON.stringify(corpo), credentials: "same-origin"});
-  return [resposta.status, await resposta.json()];
-}
-function diminuir(arquivo) {  // A foto vai menor (até 1600 px), para chegar rápido e caber no limite
-  return new Promise((pronto, falhou) => {
-    const leitor = new FileReader();
-    leitor.onerror = falhou;
-    leitor.onload = () => { const img = new Image(); img.onerror = falhou; img.onload = () => {
-      const escala = Math.min(1, 1600 / Math.max(img.width, img.height)), tela = document.createElement("canvas");
-      tela.width = Math.round(img.width * escala); tela.height = Math.round(img.height * escala);
-      tela.getContext("2d").drawImage(img, 0, 0, tela.width, tela.height); pronto(tela.toDataURL("image/jpeg", 0.85)); };
-      img.src = leitor.result; };
-    leitor.readAsDataURL(arquivo);
-  });
-}
-async function atualizarEstado() {
-  const caixa = document.getElementById("estado");
-  if (!caixa) { return; }
-  try { const [status, dados] = await chamar("/estado", {}); caixa.textContent = status === 200 ? dados.linhas.join("\\n") : ""; } catch (e) { caixa.textContent = "Sem resposta do PC."; }
-}
-async function atualizarResumo() {
-  const caixa = document.getElementById("resumo");
-  if (!caixa) { return; }
-  try {
-    const [status, d] = await chamar("/resumo", {});
-    if (status !== 200) { caixa.textContent = ""; return; }
-    const n = d.numeros, linhas = [`📥 ${n.recebidas} vaga(s) recebida(s) · 📨 ${n.enviadas} enviada(s) · 💬 ${n.respostas} resposta(s)`];
-    if (n.tarefas) { linhas.push(`📝 ${n.tarefas} tarefa(s) esperando você`); }
-    linhas.push(d.entrevistas.length ? "🎤 Próximas entrevistas:\\n" + d.entrevistas.map(x => "   " + x).join("\\n") : "🎤 Nenhuma entrevista marcada.");
-    if (d.fazer_hoje.length) { linhas.push("✅ Fazer hoje:\\n" + d.fazer_hoje.map(x => "   • " + x).join("\\n") + (d.mais_a_fazer ? `\\n   e mais ${d.mais_a_fazer}` : "")); }
-    if (d.estudo) { linhas.push("📅 Estudo de hoje: " + d.estudo); }
-    caixa.textContent = linhas.join("\\n");
-  } catch (e) { caixa.textContent = "Sem resposta do PC."; }
-}
-function desenharEstudo(d) {
-  const caixa = document.getElementById("estudo");
-  caixa.textContent = "";
-  const resumo = document.createElement("div");
-  resumo.textContent = `Semana: ${d.feitas} de ${d.total} tarefas feitas` + (d.sequencia ? ` · 🔥 ${d.sequencia} dia(s) seguido(s)` : "");
-  caixa.appendChild(resumo);
-  for (const dia of d.dias) {
-    if (!dia.tarefas.length) { continue; }
-    const bloco = document.createElement("details"), titulo = document.createElement("summary");
-    bloco.open = dia.hoje;
-    titulo.textContent = `${dia.rotulo} (${dia.tarefas.filter(t => t.feita).length}/${dia.tarefas.length})`;
-    bloco.appendChild(titulo);
-    for (const t of dia.tarefas) {
-      const linha = document.createElement("label"), marca = document.createElement("input");
-      linha.style.display = "block"; linha.style.margin = "6px 0";
-      marca.type = "checkbox"; marca.checked = t.feita; marca.disabled = !dia.pode_marcar;
-      marca.style.cssText = "width:auto;margin:0 8px 0 0;padding:0";
-      marca.onchange = async () => {
-        const [status, novo] = await chamar("/estudo/marcar", {dia: dia.dia, id: t.id, feita: marca.checked});
-        if (status === 200) { desenharEstudo(novo); } else { saida.textContent = novo.erro || "Não deu certo."; marca.checked = !marca.checked; }
-      };
-      linha.appendChild(marca);
-      linha.appendChild(document.createTextNode(`${t.texto} (${t.min} min)`));
-      if (t.link) {
-        const ir = document.createElement("a");
-        ir.href = t.link; ir.target = "_blank"; ir.rel = "noopener noreferrer"; ir.textContent = " 🔗";
-        linha.appendChild(ir);
-      }
-      bloco.appendChild(linha);
-    }
-    caixa.appendChild(bloco);
-  }
-}
-async function atualizarEstudo() {
-  const caixa = document.getElementById("estudo");
-  if (!caixa) { return; }
-  try {
-    const [status, d] = await chamar("/estudo", {});
-    if (status === 200) { desenharEstudo(d); } else { caixa.textContent = ""; }
-  } catch (e) { caixa.textContent = "Sem resposta do PC."; }
-}
-async function controlar(caminho, corpo) {
-  const [status, dados] = await chamar(caminho, corpo);
-  saida.textContent = status === 200 ? dados.mensagem : (dados.erro || "Não deu certo.");
-  atualizarEstado();
-}
-document.getElementById("botao_parar").onclick = () => controlar("/parar", {horas: 12});
-document.getElementById("botao_retomar").onclick = () => controlar("/retomar", {});
-if (!document.getElementById("painel").hidden) { atualizarEstado(); atualizarResumo(); atualizarEstudo(); setInterval(atualizarEstado, 30000); setInterval(atualizarResumo, 60000); }
-document.getElementById("botao_entrar").onclick = async () => {
-  const [status, dados] = await chamar("/entrar", {codigo: document.getElementById("codigo").value});
-  if (status === 200) { location.reload(); } else { saida.textContent = dados.erro || "Não deu para entrar."; }
-};
-document.getElementById("botao_mandar").onclick = async () => {
-  const botao = document.getElementById("botao_mandar"), arquivo = document.getElementById("foto").files[0];
-  botao.disabled = true; saida.textContent = "Mandando e lendo a vaga... (pode levar uns segundos)";
-  try {
-    const corpo = {texto: document.getElementById("texto").value, foto: arquivo ? await diminuir(arquivo) : ""};
-    const [status, dados] = await chamar("/vaga", corpo);
-    saida.textContent = status === 200 ? dados.resumo : (dados.erro || "Não deu certo.");
-    if (status === 200) { document.getElementById("texto").value = ""; document.getElementById("foto").value = ""; }
-  } catch (e) { saida.textContent = "Não deu para mandar: confira se o celular está no Wi-Fi de casa."; }
-  botao.disabled = false;
-};
-%FUNCOES_JS%</script></body></html>"""
-PAGINA = (PAGINA.replace("%FUNCOES_CSS%", celular_pagina.CSS).replace("%FUNCOES_BOTAO%", celular_pagina.BOTAO)
-          .replace("%FUNCOES_HTML%", celular_pagina.HTML).replace("%FUNCOES_JS%", celular_pagina.JS))
+<title>AutoCandidato</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icone.svg"><meta name="theme-color" content="#1C1C1C"><style>%FUNCOES_CSS%</style></head><body>
+<div id="entrar"%ENTRAR%><div class="entrar"><div class="cartao"><h1>📱 AutoCandidato</h1>
+<p>Digite o código que aparece no app, no PC (Ferramentas &gt; Página do celular).</p>
+<input id="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button id="botao_entrar">Entrar</button><div id="saida_login" class="erro_texto"></div></div></div></div>
+<div id="app"%VAGA%>%FUNCOES_HTML%</div><div id="toast" hidden></div><script>%FUNCOES_JS%</script></body></html>"""
+PAGINA = PAGINA.replace("%FUNCOES_CSS%", celular_pagina.CSS).replace("%FUNCOES_HTML%", celular_pagina.HTML).replace("%FUNCOES_JS%", celular_pagina.JS)
 
 
-MANIFESTO = json.dumps({"name": "AutoCandidato", "short_name": "AutoCandidato", "start_url": "/", "display": "standalone", "background_color": "#f4f5f7",
-                        "theme_color": "#2563eb", "icons": [{"src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]})
+MANIFESTO = json.dumps({"name": "AutoCandidato", "short_name": "AutoCandidato", "start_url": "/", "display": "standalone", "background_color": "#242424",
+                        "theme_color": "#1C1C1C", "icons": [{"src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]})
 ICONE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#2563eb"/>'
          '<text x="50" y="68" font-size="52" font-family="sans-serif" font-weight="700" text-anchor="middle" fill="#fff">AC</text></svg>')
 
@@ -627,12 +513,23 @@ class _Pedido(BaseHTTPRequestHandler):
 
     @staticmethod
     def _pagina(dentro, extra=""):
-        return PAGINA.replace("%ENTRAR%", ' hidden' if dentro else "").replace("%VAGA%", "" if dentro else ' hidden').replace("%APP%", extra)
+        ids = [f.ID for f in celular_telas.funcoes()] if dentro else []  # Sem entrar, a página não precisa do menu (nem de abrir as funções)
+        menu = json.dumps({"paginas": celular_menu.paginas(ids), "funcoes": ids, "versao": utils.APP_VERSAO}).replace("<", "\\u003c")
+        return (PAGINA.replace("%ENTRAR%", " hidden" if dentro else "").replace("%VAGA%", "" if dentro else " hidden").replace("%APP%", extra)
+                .replace("%MENU%", menu))
+
+    def _descartar_corpo(self):
+        """Lê (e joga fora) o corpo de um pedido recusado: fechar a conexão com bytes não lidos faz o Windows derrubá-la, e o cliente nem chega a ver o 403."""
+        try:
+            self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), MAX_CORPO)))
+        except (ValueError, OSError):
+            pass
 
     def do_POST(self):
         if not self._da_casa():
             return self._responder(403, {"erro": "só para a rede de casa"})
         if self.headers.get(CABECALHO) != "1":  # Só a página do app põe esse cabeçalho: um site de fora não consegue mandar
+            self._descartar_corpo()
             return self._responder(403, {"erro": "pedido de fora da página do app"})
         tamanho = int(self.headers.get("Content-Length") or 0)
         if tamanho <= 0 or tamanho > MAX_CORPO:

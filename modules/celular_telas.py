@@ -4,12 +4,13 @@ um módulo `celular_<nome>.py` com ID, TITULO, RESUMO, abrir() e agir(acao, dado
 import importlib
 import re
 
+from . import celular_menu
 from .utils import print_log, remover_acentos
 
 # Os módulos das funções, na ordem em que aparecem na lista do celular (quem não abrir é pulado: uma função com defeito não derruba as outras)
 ADAPTADORES = ("celular_painel", "celular_ritmo", "celular_fazer_hoje", "celular_pendencias", "celular_vagas", "celular_agenda", "celular_indicacao", "celular_plano", "celular_treino", "celular_ingles", "celular_pratica_sql", "celular_cenarios", "celular_redes", "celular_comandos", "celular_github", "celular_projetos", "celular_perfil",
                "celular_candidaturas", "celular_salario", "celular_faixa_salarial", "celular_trilha", "celular_radar", "celular_diario",
-               "celular_minha_busca", "celular_beneficios", "celular_comparecimentos", "celular_post_do_dia", "celular_clt_pj", "celular_pitch", "celular_laboratorios", "celular_simulado", "celular_plano90", "celular_certificacao", "celular_decifrador", "celular_pretensao", "celular_chamado", "celular_explique", "celular_infra", "celular_phishing", "celular_ajustes", "celular_diagnostico")
+               "celular_minha_busca", "celular_beneficios", "celular_comparecimentos", "celular_post_do_dia", "celular_clt_pj", "celular_pitch", "celular_laboratorios", "celular_simulado", "celular_plano90", "celular_certificacao", "celular_decifrador", "celular_pretensao", "celular_chamado", "celular_explique", "celular_infra", "celular_phishing", "celular_ajustes", "celular_diagnostico", "celular_empresas", "celular_whatsapp", "celular_historico", "celular_logs", "celular_bloqueados", "celular_perfis", "celular_modelos", "celular_envio_manual")
 
 MAX_BLOCOS, MAX_TEXTO, MAX_ROTULO, MAX_LINHAS, MAX_COLUNAS, MAX_CAMPOS, MAX_COPIA, MAX_LINK = 80, 6000, 120, 100, 12, 20, 20000, 2000
 TIPOS = ("texto", "secao", "aviso", "botao", "opcoes", "campo", "tabela", "marca", "link", "copiar")
@@ -155,15 +156,19 @@ def funcoes():
     return _cache["modulos"]
 
 def indice(busca=""):
-    """A lista de funções; com `busca`, só as que têm todas as palavras no título, no resumo ou no nome (sem diferença de acento ou maiúscula)."""
+    """As Novas funções, por grupo como no PC; com `busca`, a lista só das que têm todas as palavras no título, no resumo ou no nome (sem diferença de acento ou maiúscula)."""
     palavras = remover_acentos(busca).lower().split()[:5]
     todas = funcoes()
-    achadas = [f for f in todas if all(p in remover_acentos(f"{f.TITULO} {f.RESUMO} {f.ID}").lower() for p in palavras)]
-    lista = (opcoes(*[{**opcao(f.TITULO, "abrir", f.RESUMO), "funcao": f.ID} for f in achadas]) if achadas
-             else texto("Nenhuma função com essa palavra. Procure de novo com o campo vazio para ver todas."))
-    return validar(tela("🧰 Funções no celular",
-                        texto("O trabalho é feito no PC; o celular só mostra e manda o toque. O PC precisa estar ligado com o app aberto."),
-                        campo("busca", f"Procurar entre as {len(todas)} funções", busca[:60]), botao("🔎 Procurar", "buscar"), lista, manter=bool(palavras)))
+    por_id = {f.ID: f for f in todas}
+    item = lambda f: {**opcao(f.TITULO, "abrir", f.RESUMO), "funcao": f.ID}
+    if palavras:
+        achadas = [f for f in todas if all(p in remover_acentos(f"{f.TITULO} {f.RESUMO} {f.ID}").lower() for p in palavras)]
+        lista = ([secao(f"{len(achadas)} encontrada(s)"), opcoes(*[item(f) for f in achadas])] if achadas
+                 else [texto("Nenhuma função com essa palavra. Procure de novo com o campo vazio para ver todas.")])
+    else:
+        lista = [b for nome, ids in celular_menu.grupos(por_id) for b in (secao(nome), opcoes(*[item(por_id[i]) for i in ids]))]
+    return validar(tela("✨ Novas funções", campo("busca", f"Procurar entre as {len(todas)} funções", busca[:60]), botao("🔎 Procurar", "buscar"), *lista,
+                        texto("O trabalho é feito no PC; o celular só mostra e manda o toque. O PC precisa estar ligado com o app aberto."), manter=bool(palavras)))
 
 def agir(funcao_id, acao="abrir", dados=None, campos=None):
     """Devolve a próxima tela. Sem função: a lista de funções. Função desconhecida ou tela com defeito: ValueError."""

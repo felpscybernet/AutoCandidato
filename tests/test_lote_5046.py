@@ -52,7 +52,7 @@ class TestPainelDoCelular(_Pagina):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(manifesto)["display"], "standalone")
         self.assertIn("<svg", self.pedir("GET", "/icone.svg")[1])
-        self.assertIn("\\n", pagina)  # A quebra de linha do JavaScript chegou como texto, não como uma quebra de verdade dentro da string
+        self.assertIn("replace(/\\s+/g", pagina)  # A barra invertida do JavaScript chegou como texto (a página é um texto cru), não como outro caractere
 
 
 class TestTailscale(unittest.TestCase):

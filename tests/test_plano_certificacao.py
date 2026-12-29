@@ -919,8 +919,9 @@ class TestCelular(Base):
     def test_pelo_motor_do_celular_a_funcao_abre_e_age(self):
         with mock.patch.object(celular, "ADAPTADORES", ("celular_certificacao",)), mock.patch.dict(celular._cache, {"modulos": None}):
             indice = celular.agir("")
-            self.assertEqual([i["rotulo"] for i in indice["blocos"][-1]["itens"]], [celular_cert.TITULO])
-            self.assertEqual(indice["blocos"][-1]["itens"][0]["funcao"], "certificacao")
+            itens = [i for b in indice["blocos"] if b["t"] == "opcoes" for i in b["itens"]]  # A lista é por grupo, como no PC
+            self.assertEqual([i["rotulo"] for i in itens], [celular_cert.TITULO])
+            self.assertEqual(itens[0]["funcao"], "certificacao")
             lista = celular.agir("certificacao")
             tela = celular.agir("certificacao", "ver", {"c": "a_plus"}, {})
             self.assertEqual((lista["titulo"], tela["blocos"][1]["texto"]), (celular_cert.TITULO, "CompTIA A+"))

@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 222 módulos e 859 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 231 módulos e 907 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -97,6 +97,7 @@ graph LR
     celular_agenda
     celular_ajustes
     celular_beneficios
+    celular_bloqueados
     celular_candidaturas
     celular_cenarios
     celular_certificacao
@@ -107,19 +108,26 @@ graph LR
     celular_decifrador
     celular_diagnostico
     celular_diario
+    celular_empresas
+    celular_envio_manual
     celular_explique
     celular_faixa_salarial
     celular_fazer_hoje
     celular_github
+    celular_historico
     celular_indicacao
     celular_infra
     celular_ingles
     celular_laboratorios
+    celular_logs
+    celular_menu
     celular_minha_busca
+    celular_modelos
     celular_pagina
     celular_painel
     celular_pendencias
     celular_perfil
+    celular_perfis
     celular_phishing
     celular_pitch
     celular_plano
@@ -137,6 +145,7 @@ graph LR
     celular_treino
     celular_trilha
     celular_vagas
+    celular_whatsapp
     cenarios_suporte
     checklist_envio
     clt_pj
@@ -340,6 +349,9 @@ graph LR
   celular_beneficios --> inteligencia_salarial
   celular_beneficios --> salario_liquido
   celular_beneficios --> vagas_whatsapp
+  celular_bloqueados --> celular_candidaturas
+  celular_bloqueados --> celular_telas
+  celular_bloqueados --> email_manager
   celular_candidaturas --> candidaturas
   celular_candidaturas --> celular_telas
   celular_cenarios --> celular_telas
@@ -361,6 +373,16 @@ graph LR
   celular_diagnostico --> diagnostico_guiado
   celular_diario --> celular_telas
   celular_diario --> diario_busca
+  celular_empresas --> candidaturas
+  celular_empresas --> celular_candidaturas
+  celular_empresas --> celular_painel
+  celular_empresas --> celular_telas
+  celular_envio_manual --> celular_telas
+  celular_envio_manual --> config_manager
+  celular_envio_manual --> diagnostico
+  celular_envio_manual --> email_manager
+  celular_envio_manual --> pausa_geral
+  celular_envio_manual --> profile_manager
   celular_explique --> celular_telas
   celular_explique --> explique_ti
   celular_faixa_salarial --> celular_telas
@@ -369,6 +391,11 @@ graph LR
   celular_fazer_hoje --> proximas_acoes
   celular_github --> celular_telas
   celular_github --> portfolio_github
+  celular_historico --> candidaturas
+  celular_historico --> celular_candidaturas
+  celular_historico --> celular_painel
+  celular_historico --> celular_telas
+  celular_historico --> email_manager
   celular_indicacao --> candidaturas
   celular_indicacao --> celular_telas
   celular_indicacao --> profile_manager
@@ -379,8 +406,14 @@ graph LR
   celular_ingles --> ingles_ti
   celular_laboratorios --> celular_telas
   celular_laboratorios --> laboratorios_ti
+  celular_logs --> apagar_dados
+  celular_logs --> celular_painel
+  celular_logs --> celular_telas
+  celular_logs --> diagnostico
   celular_minha_busca --> celular_telas
   celular_minha_busca --> painel_da_busca
+  celular_modelos --> celular_telas
+  celular_modelos --> email_manager
   celular_painel --> apagar_dados
   celular_painel --> candidaturas
   celular_painel --> celular_telas
@@ -403,6 +436,10 @@ graph LR
   celular_perfil --> celular_telas
   celular_perfil --> radar_ti
   celular_perfil --> revisor_perfil
+  celular_perfis --> celular_candidaturas
+  celular_perfis --> celular_telas
+  celular_perfis --> config_manager
+  celular_perfis --> profile_manager
   celular_phishing --> analise_phishing
   celular_phishing --> celular_telas
   celular_pitch --> celular_telas
@@ -446,6 +483,17 @@ graph LR
   celular_vagas --> pausa_geral
   celular_vagas --> prazos_vaga
   celular_vagas --> vagas_whatsapp
+  celular_whatsapp --> apagar_dados
+  celular_whatsapp --> candidaturas
+  celular_whatsapp --> celular_painel
+  celular_whatsapp --> celular_telas
+  celular_whatsapp --> celular_vagas
+  celular_whatsapp --> config_manager
+  celular_whatsapp --> diagnostico
+  celular_whatsapp --> pausa_geral
+  celular_whatsapp --> vagas_whatsapp
+  celular_whatsapp --> whatsapp_automation
+  celular_whatsapp --> whatsapp_seguranca
   cenarios_suporte --> candidaturas
   cenarios_suporte_gui --> cenarios_suporte
   cenarios_suporte_gui --> ui_tema
@@ -875,6 +923,7 @@ graph LR
   robo_respostas --> inbox_monitor
   robo_respostas --> notificacoes
   servidor_mobile --> candidaturas
+  servidor_mobile --> celular_menu
   servidor_mobile --> celular_pagina
   servidor_mobile --> celular_telas
   servidor_mobile --> config_manager

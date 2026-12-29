@@ -52,9 +52,9 @@ class TestManifestoERecursos(unittest.TestCase):
                  [(d.get(NS + "scheme"), d.get(NS + "host"), d.get(NS + "mimeType")) for d in f.findall("data")])
                 for f in self.principal.findall("intent-filter")]
 
-    def test_versao_5054(self):
-        self.assertEqual(self.raiz.get(NS + "versionCode"), "5054")
-        self.assertEqual(self.raiz.get(NS + "versionName"), "5.0.54")
+    def test_versao_do_app(self):
+        self.assertEqual(self.raiz.get(NS + "versionCode"), "5064")
+        self.assertEqual(self.raiz.get(NS + "versionName"), "5.0.64")
 
     def test_compartilhar_texto_e_imagem_na_activity_exportada(self):
         self.assertEqual(self.principal.get(NS + "exported"), "true")  # Tem que ser pública: é a do ícone e a do Compartilhar
@@ -219,8 +219,8 @@ class TestApk(unittest.TestCase):
             self.skipTest("sem as ferramentas do Android ao lado da pasta dev")
         emblema = subprocess.run([aapt2, "dump", "badging", self.APK], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
         self.assertEqual(emblema.returncode, 0, emblema.stderr)
-        self.assertIn("versionCode='5054'", emblema.stdout)
-        self.assertIn("versionName='5.0.54'", emblema.stdout)
+        self.assertIn("versionCode='5064'", emblema.stdout)
+        self.assertIn("versionName='5.0.64'", emblema.stdout)
         self.assertIn("sdkVersion:'29'", emblema.stdout)
         self.assertIn("application-label:'AutoCandidato'", emblema.stdout)
         arvore = subprocess.run([aapt2, "dump", "xmltree", "--file", "AndroidManifest.xml", self.APK], capture_output=True, text=True, encoding="utf-8",

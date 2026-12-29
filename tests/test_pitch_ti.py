@@ -582,7 +582,7 @@ class TestCelular(unittest.TestCase):
         with mock.patch.object(celular, "ADAPTADORES", celular.ADAPTADORES + ("celular_pitch",)), mock.patch.dict(celular._cache, {"modulos": None}):
             self.assertIn("pitch", [f.ID for f in celular.funcoes()])
             indice = celular.agir("")
-            self.assertIn(celular_pitch.TITULO, [i["rotulo"] for i in indice["blocos"][-1]["itens"]])
+            self.assertIn(celular_pitch.TITULO, [i["rotulo"] for b in indice["blocos"] if b["t"] == "opcoes" for i in b["itens"]])
             tela = celular.agir("pitch")
             self.assertEqual([c["nome"] for c in self.blocos(tela, "campo")], list(pitch.CAMPOS))
             tela = celular.agir("pitch", "montar", {}, {**CAMPOS_BONS, "Nome Ruim": "x"})

@@ -63,7 +63,7 @@ class TestMotor(Base):
         self.assertEqual(len(achadas), len(celular.ADAPTADORES))  # Nenhuma foi pulada por defeito
         self.assertEqual(len({f.ID for f in achadas}), len(achadas))
         indice = celular.agir("")
-        self.assertEqual([i["rotulo"] for i in indice["blocos"][-1]["itens"]], [f.TITULO for f in achadas])
+        self.assertEqual(sorted(i["rotulo"] for b in indice["blocos"] if b["t"] == "opcoes" for i in b["itens"]), sorted(f.TITULO for f in achadas))  # Por grupo, cada uma uma vez
         for f in achadas:
             tela = celular.agir(f.ID)
             self.assertTrue(tela["blocos"], f.ID)
@@ -390,7 +390,7 @@ class TestRotaDasFuncoes(Base):
         cookie = self._entrar()
         status, tela = self._pedir({"funcao": ""}, cookie)
         self.assertEqual(status, 200)
-        self.assertEqual(len(tela["blocos"][-1]["itens"]), len(celular.ADAPTADORES))
+        self.assertEqual(sum(len(b["itens"]) for b in tela["blocos"] if b["t"] == "opcoes"), len(celular.ADAPTADORES))
         status, tela = self._pedir({"funcao": "github", "acao": "marcar", "dados": {"id": "bio", "marcada": True}, "campos": {}}, cookie)
         self.assertEqual((status, tela["manter"]), (200, True))
         self.assertEqual(pg.marcados(), {"bio"})
@@ -401,7 +401,7 @@ class TestRotaDasFuncoes(Base):
 
     def test_a_pagina_tem_o_painel_das_funcoes(self):
         pagina = servidor._Pedido._pagina(True)
-        for trecho in ('id="funcoes"', 'id="abrir_funcoes"', 'chamar("/f"', "function desenharTela"):
+        for trecho in ('id="tela"', 'id="gaveta"', 'id="abas"', 'chamar("/f"', "function desenharTela"):
             self.assertIn(trecho, pagina)
         self.assertNotIn("%FUNCOES", pagina)
         self.assertNotIn("innerHTML", servidor.PAGINA.split("function desenharBloco")[1])  # O que vem do PC entra na página só como texto
