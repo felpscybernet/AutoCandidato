@@ -1,4 +1,6 @@
+import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -135,3 +137,36 @@ class TestGiroDoLog(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as pasta:
             self.assertFalse(utils.girar_log(os.path.join(pasta, "autocandidato.log")))
+
+
+class TestSemDestino(unittest.TestCase):
+    """O guardião e a conferência abrem o app com a saída no NUL. O app não via isso como "sem saída" e ficava dias sem escrever no autocandidato.log."""
+
+    def test_fluxos_que_nao_tem_para_onde_escrever(self):
+        self.assertTrue(utils.sem_destino(None))
+        self.assertFalse(utils.sem_destino(io.StringIO()))  # Captura de teste: alguém pôs de propósito
+        with tempfile.TemporaryDirectory() as pasta, open(os.path.join(pasta, "saida.txt"), "w", encoding="utf-8") as arquivo:
+            self.assertFalse(utils.sem_destino(arquivo))  # Arquivo de verdade (o log ou um redirecionamento)
+
+    @unittest.skipUnless(sys.platform == "win32", "o NUL só se confunde com terminal no Windows")
+    def test_o_app_aberto_com_a_saida_no_nul_se_ve_sem_destino(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            resposta = os.path.join(pasta, "resposta.txt")
+            codigo = ("import sys; sys.path.insert(0, sys.argv[1]); from modules import utils\n"
+                      "open(sys.argv[2], 'w').write(str((utils.sem_destino(sys.stdout), utils.sem_destino(sys.stderr))))")
+            raiz = os.path.dirname(os.path.dirname(os.path.abspath(utils.__file__)))
+            nul = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x00000008)  # DETACHED_PROCESS: sem console, como o guardião
+            subprocess.run([sys.executable, "-c", codigo, raiz, resposta], timeout=60, **nul)
+            with open(resposta, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "(True, True)")
+            subprocess.run([sys.executable, "-c", codigo, raiz, resposta], timeout=60, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            with open(resposta, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "(False, False)")  # Cano (como o motor e os testes): não é o NUL
+
+    def test_o_main_app_usa_a_prova_para_ligar_a_saida_ao_log(self):
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main_app.py"), encoding="utf-8") as f:
+            codigo = f.read()
+        trecho = codigo[codigo.index("def _redirecionar_saida_sem_console"):codigo.index("if \"--guardiao\" in sys.argv")]
+        self.assertIn("sem_destino(sys.stdout)", trecho)
+        self.assertIn("sys.stdout = arquivo if sem_destino(sys.stdout) else sys.stdout", trecho)
+        self.assertIn("sys.stderr = arquivo if sem_destino(sys.stderr) else sys.stderr", trecho)

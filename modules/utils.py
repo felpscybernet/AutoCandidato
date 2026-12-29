@@ -4,6 +4,7 @@ import json
 import os
 import queue
 import re
+import stat
 import sys
 import tempfile
 import threading
@@ -175,6 +176,26 @@ def salvar_json_para_arquivo(dados, caminho_arquivo, mensagem_log="Dados salvos 
             os.remove(caminho_tmp)
         print_log(f"ERRO: {erro_mensagem}: {e}")
         msg_erro("Erro de Salvamento", f"{erro_mensagem}: {e}")
+        return False
+
+
+# --- Log da execução ---
+def sem_destino(fluxo):
+    """Verdadeiro se não há para onde escrever: o fluxo não existe (pythonw sem console) ou vai para o NUL, como o guardião e a conferência abrem o app.
+    No Windows o NUL se parece com um terminal (isatty dá True), por isso a prova é: é um dispositivo de caracteres que não aceita GetConsoleMode (só um console de verdade aceita)."""
+    if fluxo is None:
+        return True
+    if sys.platform != "win32":  # shortcut: só o Windows tem esse caso (o app é aberto pelo guardião e pela tarefa do Windows); nos outros o Python já resolve
+        return False
+    try:
+        import ctypes
+        import msvcrt
+        if not stat.S_ISCHR(os.fstat(fluxo.fileno()).st_mode):
+            return False  # Arquivo ou cano: tem para onde escrever
+        console = ctypes.WinDLL("kernel32")
+        console.GetConsoleMode.argtypes = (ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32))
+        return not console.GetConsoleMode(msvcrt.get_osfhandle(fluxo.fileno()), ctypes.byref(ctypes.c_uint32()))
+    except (OSError, ValueError, AttributeError):  # Sem número de arquivo (um objeto de captura, por exemplo): alguém o pôs ali de propósito
         return False
 
 

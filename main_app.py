@@ -20,14 +20,15 @@ ARQUIVO_LOG_EXECUCAO = os.path.join(PASTA_DE_DADOS, "autocandidato.log")
 def _redirecionar_saida_sem_console():
     """Aberto pelo atalho (pythonw.exe) não há console: mensagens e erros vão para autocandidato.log. Quando ele passa de 1 MB, o da vez
     anterior fica em autocandidato.log.1. Antes ele era apagado, e em 06/11/2026 isso levou junto o motivo da falha do post de 05/11."""
-    if sys.stdout is not None and sys.stderr is not None:
+    from modules.utils import girar_log, sem_destino  # Import local: os outros módulos só vêm depois que a saída já vai para o log
+    if sys.stdout is not None and sys.stderr is not None and not sem_destino(sys.stdout):  # Só o stdout no NUL conta: o motor tem o stdout no cano e o stderr no NUL
         return
-    from modules.utils import girar_log  # Import local: os outros módulos só vêm depois que a saída já vai para o log
     girar_log(ARQUIVO_LOG_EXECUCAO)
     grande = os.path.exists(ARQUIVO_LOG_EXECUCAO) and os.path.getsize(ARQUIVO_LOG_EXECUCAO) > 1_000_000  # Não deu para girar: começa um novo
     arquivo = open(ARQUIVO_LOG_EXECUCAO, "w" if grande else "a", encoding="utf-8", buffering=1)
-    sys.stdout = sys.stdout or arquivo
-    sys.stderr = sys.stderr or arquivo
+    # O guardião e a conferência abrem o app com a saída no NUL: sem isto ele passava dias sem escrever no log (e sem guardar os erros)
+    sys.stdout = arquivo if sem_destino(sys.stdout) else sys.stdout
+    sys.stderr = arquivo if sem_destino(sys.stderr) else sys.stderr
 
 if "--guardiao" in sys.argv:  # No executável gerado, o guardião é o mesmo .exe: ele só espera o app (ou confere se está aberto), sem
     # janela. Vem antes do log: com o autocandidato.log preso pelo guardião, o app que abre não consegue girar o log de mais de 1 MB
@@ -91,7 +92,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.64"
+APP_VERSAO = "5.0.65"
 utils.APP_VERSAO = APP_VERSAO
 
 # (chave, texto no menu, título da página)
