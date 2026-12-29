@@ -23,6 +23,7 @@ import modules.ingles_ti_gui as ingles_ti_gui
 import modules.painel_da_busca as painel_da_busca
 import modules.plano_de_estudos_gui as plano_de_estudos_gui
 import modules.portfolio_github_gui as portfolio_github_gui
+import modules.portfolio_site_gui as portfolio_site_gui
 import modules.post_gui as post_gui
 import modules.pratica_sql_gui as pratica_sql_gui
 import modules.revisor_perfil_gui as revisor_perfil_gui
@@ -86,6 +87,9 @@ GRUPOS = [
          "comandos comando cola colinha terminal prompt cmd powershell windows linux bash git sql redes ipconfig ping ssh chmod sudo commit branch consulta copiar treino treinar memorizar suporte infraestrutura sysadmin devops entrevista teste tecnico"),
         ("🐙 Preparar meu GitHub", "Checklist de 14 itens para deixar o seu GitHub pronto para o recrutador (perfil, projetos, código e extras), cada um com o porquê e um jeito simples de fazer, nota de 0 a 100 e por qual começar; e um gerador de README.md em Markdown com o que você escrever ou já cadastrou em Meus projetos, que deixa [preencha] no que faltar e nunca inventa tecnologia. Sem IA e sem internet; o app não entra no seu GitHub e as marcas ficam só neste computador. Novo na 5.0.54.", "portfolio_github_gui:abrir",
          "github readme repositorio repositorios perfil recrutador portfolio projetos vitrine checklist commits commit testes demonstracao prints topicos topics licenca gitignore segredos senha chave token bio fixados documentacao markdown nota preparar mit"),
+        ("🌐 Meu site de portfólio", "Monta a página do seu portfólio (um arquivo index.html) com os projetos de Meus projetos e o que você escrever sobre você: nome, cargo, resumo, e-mail, LinkedIn, GitHub e foto. Você escolhe quais projetos entram, vê como fica no navegador e grava numa pasta; se a pasta já tem um index.html que o app não fez, ele só troca com a sua confirmação e guarda o antigo. Só entra o que está cadastrado (o que faltar vira aviso), a página não puxa nada da internet e vale no tema claro e no escuro. O app não publica nada: mostra o passo a passo para o GitHub Pages ou o Netlify Drop. Sem IA e sem internet; o que você escreve fica só neste computador. Novo na 5.0.66. Também no celular (gera a página no PC).",
+         "portfolio_site_gui:abrir",
+         "site portfolio portifolio pagina html projetos vitrine github pages netlify vercel publicar online link curriculo recrutador foto contato linkedin gerar gerador index meus projetos"),
         ("🎙 Ensaio do pitch de 1 minuto", "Escreva 4 respostas curtas (quem você é, o que sabe fazer, uma conquista com número e o que busca) e o app monta o seu “fale sobre você” de 1 minuto, sem inventar nada: confere o tamanho e o tempo estimado, se a conquista tem número, se diz o cargo que você busca, as muletas de fala (tipo, né, então) e as frases longas, e dá uma nota de 0 a 100 mostrando a conta. Depois você ensaia com uma contagem regressiva de 60 segundos e o app guarda os últimos 10 tempos e o melhor. Sem IA e sem internet; as respostas ficam só neste computador. No celular: montar, conferir e salvar. Novo na 5.0.55.",
          "pitch_ti_gui:abrir",
          "pitch ensaio ensaiar apresentacao entrevista fale sobre voce minuto cronometro contagem regressiva muletas oratoria conquista resultado"),
@@ -197,7 +201,7 @@ def _imagem_do_resultado(root):
     painel_da_busca.gerar_imagem(root, 7)
 
 MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculadora_de_redes_gui, cenarios_suporte_gui, central_gui, cola_de_comandos_gui, faixa_salarial_gui, ingles_ti_gui,
-                                                      painel_da_busca, plano_de_estudos_gui, portfolio_github_gui, post_gui,
+                                                      painel_da_busca, plano_de_estudos_gui, portfolio_github_gui, portfolio_site_gui, post_gui,
                                                       pratica_sql_gui, rede_gui, revisao_gui, revisor_perfil_gui,
                                                       robo_gui,
                                                       clt_pj_gui,

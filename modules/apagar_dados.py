@@ -1,4 +1,4 @@
-"""Apagar meus dados: tira do computador o que o app guardou de você (banco, configurações, perfis, modelos, currículos copiados, perfis do
+"""Apagar meus dados: tira do computador o que o app guardou de você (banco, configurações, perfis, modelos, currículos copiados, o site de portfólio gerado, perfis do
 Chrome do app, diagnósticos, logs e as senhas e chaves do app no Gerenciador de Credenciais). O código do app nunca é apagado: só os nomes
 desta lista, dentro da pasta de dados. Antes, a tela gera o .zip do 'Exportar tudo'. O que o Windows não deixa apagar com o app aberto
 (o log, o perfil do Chrome) sai logo depois que o app fecha."""
@@ -16,6 +16,7 @@ import modules.fotografia_pagina as fotografia_pagina
 import modules.gmail_oauth as gmail_oauth
 import modules.linkedin_api as linkedin_api
 import modules.pacote_entrevista as pacote_entrevista
+import modules.portfolio_site as portfolio_site
 import modules.profile_manager as profile_mgr
 import modules.registro_envios as registro_envios
 import modules.x_api as x_api
@@ -23,7 +24,7 @@ import modules.x_api as x_api
 PALAVRA_DE_CONFIRMACAO = "APAGAR"
 ARQUIVOS = ("candidaturas.db", "candidaturas.db-wal", "candidaturas.db-shm", "config.json", "profiles.json", "email_templates.json",
             "blocked_emails.json", "log_envios.csv", "atualizacao.json", "autocandidato.log", "autocandidato.log.1")
-PASTAS = ("imagens_do_resultado", cand_db.PASTA_BACKUPS, registro_envios.PASTA, curriculo_por_vaga.PASTA, agenda.PASTA, fotografia_pagina.PASTA, pacote_entrevista.PASTA,
+PASTAS = ("imagens_do_resultado", cand_db.PASTA_BACKUPS, registro_envios.PASTA, curriculo_por_vaga.PASTA, agenda.PASTA, fotografia_pagina.PASTA, pacote_entrevista.PASTA, portfolio_site.PASTA,
           "whatsapp-profile", "linkedin-profile", "facebook-profile", "x-profile")
 
 

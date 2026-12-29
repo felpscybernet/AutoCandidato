@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 231 módulos e 907 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 234 módulos e 921 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -34,6 +34,7 @@ graph LR
     plano_certificacao_gui
     plano_de_estudos_gui
     portfolio_github_gui
+    portfolio_site_gui
     post_gui
     pratica_sql_gui
     pretensao_salarial_gui
@@ -141,6 +142,7 @@ graph LR
     celular_ritmo
     celular_salario
     celular_simulado
+    celular_site_portfolio
     celular_telas
     celular_treino
     celular_trilha
@@ -199,6 +201,7 @@ graph LR
     plano_de_estudos
     portfolio
     portfolio_github
+    portfolio_site
     post_facebook
     post_linkedin
     post_redes
@@ -267,6 +270,7 @@ graph LR
   apagar_dados --> gmail_oauth
   apagar_dados --> linkedin_api
   apagar_dados --> pacote_entrevista
+  apagar_dados --> portfolio_site
   apagar_dados --> profile_manager
   apagar_dados --> registro_envios
   apagar_dados --> x_api
@@ -469,6 +473,10 @@ graph LR
   celular_salario --> salario_liquido
   celular_simulado --> celular_telas
   celular_simulado --> simulado_tecnico
+  celular_site_portfolio --> apagar_dados
+  celular_site_portfolio --> candidaturas
+  celular_site_portfolio --> celular_telas
+  celular_site_portfolio --> portfolio_site
   celular_treino --> celular_telas
   celular_treino --> treino_tecnico
   celular_trilha --> celular_telas
@@ -734,6 +742,7 @@ graph LR
   novas_funcoes_gui --> plano_certificacao_gui
   novas_funcoes_gui --> plano_de_estudos_gui
   novas_funcoes_gui --> portfolio_github_gui
+  novas_funcoes_gui --> portfolio_site_gui
   novas_funcoes_gui --> post_gui
   novas_funcoes_gui --> pratica_sql_gui
   novas_funcoes_gui --> pretensao_salarial_gui
@@ -783,6 +792,12 @@ graph LR
   portfolio_github --> portfolio
   portfolio_github_gui --> portfolio_github
   portfolio_github_gui --> ui_tema
+  portfolio_site --> candidaturas
+  portfolio_site --> portfolio
+  portfolio_site_gui --> apagar_dados
+  portfolio_site_gui --> candidaturas
+  portfolio_site_gui --> portfolio_site
+  portfolio_site_gui --> ui_tema
   post_automatico --> candidaturas
   post_automatico --> config_manager
   post_automatico --> ia_cliente

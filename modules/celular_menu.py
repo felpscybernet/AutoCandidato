@@ -22,7 +22,7 @@ PAGINAS = (
 # Os grupos do PC (novas_funcoes_gui.GRUPOS); cada função do celular está em um só. O que não estiver em nenhum cai em "Outras funções".
 GRUPOS = (
     ("Crescer em TI", ("plano", "trilha", "treino", "radar", "projetos", "post_do_dia", "perfil", "pratica_sql", "cenarios", "ingles", "redes", "comandos",
-                       "github", "pitch", "laboratorios", "simulado", "plano90", "certificacao", "decifrador", "pretensao", "chamado", "explique", "infra",
+                       "github", "site_portfolio", "pitch", "laboratorios", "simulado", "plano90", "certificacao", "decifrador", "pretensao", "chamado", "explique", "infra",
                        "phishing", "diagnostico")),
     ("Achar e escolher vagas", ("vagas", "fazer_hoje", "beneficios", "faixa_salarial", "salario", "clt_pj", "comparecer", "empresas", "envio_manual")),
     ("No celular e longe do PC", ("painel", "whatsapp", "logs")),

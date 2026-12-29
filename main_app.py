@@ -92,7 +92,7 @@ if MODO_DEMO:
     modo_demo.bloquear()
 
 APP_NOME = "AutoCandidato"
-APP_VERSAO = "5.0.65"
+APP_VERSAO = "5.0.66"
 utils.APP_VERSAO = APP_VERSAO
 
 # (chave, texto no menu, título da página)
@@ -701,7 +701,7 @@ def criar_aba_backups(aba):
         """Privacidade: gera o .zip, pede para digitar APAGAR, apaga só os dados (nunca o código) e fecha o app."""
         root = aba.winfo_toplevel()
         if not messagebox.askyesno("Apagar meus dados", "Isto apaga do computador tudo o que o app guardou de você: candidaturas, configurações, perfis, "
-                                   "modelos, currículos copiados, o login do WhatsApp e do LinkedIn no app, logs e as senhas e chaves do app no "
+                                   "modelos, currículos copiados, o site de portfólio gerado, o login do WhatsApp e do LinkedIn no app, logs e as senhas e chaves do app no "
                                    "Gerenciador de Credenciais. O programa em si não é apagado.\n\nPrimeiro o app gera uma cópia dos seus dados "
                                    "(.zip) para você guardar. Continuar?", parent=root):
             return
