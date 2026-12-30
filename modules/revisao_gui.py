@@ -602,9 +602,16 @@ def abrir_projetos(root, modal=True):
     ctk.CTkButton(barra, text="💾 Salvar projeto", width=150, height=34, command=salvar).pack(side="left")
     ctk.CTkButton(barra, text="Novo", width=80, height=34, command=limpar, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto")).pack(side="left", padx=6)
     ctk.CTkButton(barra, text="🗑 Excluir", width=100, height=34, command=excluir, fg_color="transparent", border_width=1, text_color=tema.cor_par("texto")).pack(side="left")
+    def importar_do_github():
+        import modules.importar_github_gui as importar_github_gui  # Import local: só esta janela usa
+        importar_github_gui.abrir(dialogo, ao_importar=recarregar)
+
+    ctk.CTkButton(barra, text="📥 Importar do GitHub", width=170, height=34, command=importar_do_github, fg_color="transparent", border_width=1,
+                  text_color=tema.cor_par("texto")).pack(side="left", padx=6)
     ctk.CTkButton(barra, text="Fechar", width=90, height=34, command=dialogo.destroy).pack(side="right")
     recarregar()
-    refs = {"dialogo": dialogo, "campos": campos, "salvar": salvar, "excluir": excluir, "tabela": tabela, "escolher": escolher, "aviso": aviso}
+    refs = {"dialogo": dialogo, "campos": campos, "salvar": salvar, "excluir": excluir, "tabela": tabela, "escolher": escolher, "aviso": aviso,
+            "importar_github": importar_do_github}
     if modal:
         tema.exibir_modal(dialogo)
     return refs

@@ -19,6 +19,7 @@ import modules.central_gui as central_gui
 import modules.cola_de_comandos_gui as cola_de_comandos_gui
 import modules.config_manager as config_mgr
 import modules.faixa_salarial_gui as faixa_salarial_gui
+import modules.importar_github_gui as importar_github_gui
 import modules.ingles_ti_gui as ingles_ti_gui
 import modules.painel_da_busca as painel_da_busca
 import modules.plano_de_estudos_gui as plano_de_estudos_gui
@@ -87,6 +88,9 @@ GRUPOS = [
          "comandos comando cola colinha terminal prompt cmd powershell windows linux bash git sql redes ipconfig ping ssh chmod sudo commit branch consulta copiar treino treinar memorizar suporte infraestrutura sysadmin devops entrevista teste tecnico"),
         ("🐙 Preparar meu GitHub", "Checklist de 14 itens para deixar o seu GitHub pronto para o recrutador (perfil, projetos, código e extras), cada um com o porquê e um jeito simples de fazer, nota de 0 a 100 e por qual começar; e um gerador de README.md em Markdown com o que você escrever ou já cadastrou em Meus projetos, que deixa [preencha] no que faltar e nunca inventa tecnologia. Sem IA e sem internet; o app não entra no seu GitHub e as marcas ficam só neste computador. Novo na 5.0.54.", "portfolio_github_gui:abrir",
          "github readme repositorio repositorios perfil recrutador portfolio projetos vitrine checklist commits commit testes demonstracao prints topicos topics licenca gitignore segredos senha chave token bio fixados documentacao markdown nota preparar mit"),
+        ("📥 Importar do GitHub", "Traz os seus repositórios públicos do GitHub para o Meus projetos: você escreve o seu usuário, o app lista os repositórios (só lê o que qualquer pessoa vê, sem login e sem senha) e você marca os que viram projetos, com nome, linguagem e assuntos como tecnologias, descrição e link. Já vêm desmarcados as cópias de outros repositórios, os vazios, os arquivados, o repositório do seu perfil, os que já estão cadastrados e os de nome que pode assustar quem recruta (como programa espião); dos que sobram, só os 6 mais recentes vêm marcados (um portfólio mostra de 3 a 6). Repositório privado não aparece: cadastre à mão. Nada é publicado e nada é apagado. Novo na 5.0.67. Também no celular e no botão Importar do GitHub da janela Meus projetos.",
+         "importar_github_gui:abrir",
+         "github importar importacao repositorio repositorios repos projetos portfolio trazer cadastrar buscar usuario meus projetos vitrine recrutador topicos linguagem"),
         ("🌐 Meu site de portfólio", "Monta a página do seu portfólio (um arquivo index.html) com os projetos de Meus projetos e o que você escrever sobre você: nome, cargo, resumo, e-mail, LinkedIn, GitHub e foto. Você escolhe quais projetos entram, vê como fica no navegador e grava numa pasta; se a pasta já tem um index.html que o app não fez, ele só troca com a sua confirmação e guarda o antigo. Só entra o que está cadastrado (o que faltar vira aviso), a página não puxa nada da internet e vale no tema claro e no escuro. O app não publica nada: mostra o passo a passo para o GitHub Pages ou o Netlify Drop. Sem IA e sem internet; o que você escreve fica só neste computador. Novo na 5.0.66. Também no celular (gera a página no PC).",
          "portfolio_site_gui:abrir",
          "site portfolio portifolio pagina html projetos vitrine github pages netlify vercel publicar online link curriculo recrutador foto contato linkedin gerar gerador index meus projetos"),
@@ -200,7 +204,7 @@ def _robo(root):
 def _imagem_do_resultado(root):
     painel_da_busca.gerar_imagem(root, 7)
 
-MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculadora_de_redes_gui, cenarios_suporte_gui, central_gui, cola_de_comandos_gui, faixa_salarial_gui, ingles_ti_gui,
+MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculadora_de_redes_gui, cenarios_suporte_gui, central_gui, cola_de_comandos_gui, faixa_salarial_gui, importar_github_gui, ingles_ti_gui,
                                                       painel_da_busca, plano_de_estudos_gui, portfolio_github_gui, portfolio_site_gui, post_gui,
                                                       pratica_sql_gui, rede_gui, revisao_gui, revisor_perfil_gui,
                                                       robo_gui,

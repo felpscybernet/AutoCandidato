@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 234 módulos e 921 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 237 módulos e 932 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -23,6 +23,7 @@ graph LR
     explique_ti_gui
     faixa_salarial_gui
     ficha_gui
+    importar_github_gui
     ingles_ti_gui
     laboratorio_gui
     laboratorios_ti_gui
@@ -116,6 +117,7 @@ graph LR
     celular_fazer_hoje
     celular_github
     celular_historico
+    celular_importar_github
     celular_indicacao
     celular_infra
     celular_ingles
@@ -174,6 +176,7 @@ graph LR
     fotografia_pagina
     guardiao
     imagem_do_resultado
+    importar_github
     ingles_ti
     inicio_windows
     injetor_teclado
@@ -400,6 +403,8 @@ graph LR
   celular_historico --> celular_painel
   celular_historico --> celular_telas
   celular_historico --> email_manager
+  celular_importar_github --> celular_telas
+  celular_importar_github --> importar_github
   celular_indicacao --> candidaturas
   celular_indicacao --> celular_telas
   celular_indicacao --> profile_manager
@@ -636,6 +641,11 @@ graph LR
   ia_processing --> ui_tema
   ia_processing --> vagas_whatsapp
   imagem_do_resultado --> candidaturas
+  importar_github --> candidaturas
+  importar_github --> portfolio
+  importar_github --> portfolio_site
+  importar_github_gui --> importar_github
+  importar_github_gui --> ui_tema
   inbox_monitor --> agenda
   inbox_monitor --> candidaturas
   inbox_monitor --> config_manager
@@ -734,6 +744,7 @@ graph LR
   novas_funcoes_gui --> diagnostico_guiado_gui
   novas_funcoes_gui --> explique_ti_gui
   novas_funcoes_gui --> faixa_salarial_gui
+  novas_funcoes_gui --> importar_github_gui
   novas_funcoes_gui --> ingles_ti_gui
   novas_funcoes_gui --> laboratorios_ti_gui
   novas_funcoes_gui --> painel_da_busca
