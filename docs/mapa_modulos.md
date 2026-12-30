@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 237 módulos e 932 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 240 módulos e 945 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -110,7 +110,9 @@ graph LR
     celular_decifrador
     celular_diagnostico
     celular_diario
+    celular_documentos
     celular_empresas
+    celular_entrevista
     celular_envio_manual
     celular_explique
     celular_faixa_salarial
@@ -123,6 +125,7 @@ graph LR
     celular_ingles
     celular_laboratorios
     celular_logs
+    celular_maratona
     celular_menu
     celular_minha_busca
     celular_modelos
@@ -380,10 +383,16 @@ graph LR
   celular_diagnostico --> diagnostico_guiado
   celular_diario --> celular_telas
   celular_diario --> diario_busca
+  celular_documentos --> candidaturas
+  celular_documentos --> celular_telas
+  celular_documentos --> cofre_documentos
   celular_empresas --> candidaturas
   celular_empresas --> celular_candidaturas
   celular_empresas --> celular_painel
   celular_empresas --> celular_telas
+  celular_entrevista --> candidaturas
+  celular_entrevista --> celular_telas
+  celular_entrevista --> entrevistas
   celular_envio_manual --> celular_telas
   celular_envio_manual --> config_manager
   celular_envio_manual --> diagnostico
@@ -419,6 +428,11 @@ graph LR
   celular_logs --> celular_painel
   celular_logs --> celular_telas
   celular_logs --> diagnostico
+  celular_maratona --> candidaturas
+  celular_maratona --> celular_telas
+  celular_maratona --> diario_busca
+  celular_maratona --> modo_inscricao
+  celular_maratona --> vagas_whatsapp
   celular_minha_busca --> celular_telas
   celular_minha_busca --> painel_da_busca
   celular_modelos --> celular_telas

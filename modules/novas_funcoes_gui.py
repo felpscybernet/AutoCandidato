@@ -70,7 +70,7 @@ GRUPOS = [
          "anúncio. Também no celular desde a 5.0.63.", "revisao_gui:abrir_projetos", "portfolio github"),
         ("🎤 Treinar entrevista", "Simulador de entrevista: o app lê a pergunta com a voz do Windows, você responde falando e recebe a "
          "avaliação. Na página Candidaturas, escolha uma vaga e clique em 🎤 Treinar. Novo na 5.0.39: o Modo entrevista, que faz tudo isso "
-         "em sequência.", "pagina:candidaturas",
+         "em sequência. Também no celular desde a 5.0.68 (por escrito ou falando pelo teclado do celular).", "pagina:candidaturas",
          "simulador microfone voz ouvir pergunta"),
         ("✍ Post do dia", "Prepara o texto do post do dia (LinkedIn, X e Facebook) para você revisar e publicar; a publicação automática só "
          "roda se você ligar.", "post_gui:abrir", "linkedin publicar artigo"),
@@ -142,7 +142,7 @@ GRUPOS = [
          "clt_pj_gui:abrir",
          "clt pj cnpj comparar comparador oferta proposta salario nota fiscal mei simples nacional contador ferias decimo terceiro 13 fgts beneficios vr va plr bonus liquido imposto equivalente"),
         ("🏃 Maratona de inscrições", "As inscrições pelo link, uma a uma, das que vencem primeiro, com cronômetro. No fim, o resumo vai para "
-         "o diário da busca.", "barra_de_copia:abrir_maratona", "formulario inscricao"),
+         "o diário da busca. Também no celular desde a 5.0.68.", "barra_de_copia:abrir_maratona", "formulario inscricao"),
         ("📍 Feirões e comparecimentos", "As vagas em que você precisa ir (feirão, presencial) numa tela só, com aviso no celular na véspera.",
          "revisao_gui:abrir_comparecimentos", "presencial"),
         ("⚙ Salário mínimo e horário de trabalho", "Deixa de fora a vaga que diz pagar menos do que você aceita e avisa quando uma entrevista "
@@ -179,7 +179,7 @@ GRUPOS = [
         ("🤝 Minha rede e indicações", "Importe as suas conexões do LinkedIn ou cadastre quem você conhece. Vaga de empresa onde você conhece "
          "alguém vira \"Pedir indicação\", com mensagem pronta. A parte de pedir indicação também está no celular, desde a 5.0.63.", "rede_gui:abrir", "linkedin contatos"),
         ("📁 Meus documentos", "Certificados e comprovantes com a impressão digital do arquivo. O app avisa quando o anúncio pede um deles e "
-         "nunca anexa sozinho.", "revisao_gui:abrir_cofre", "cofre certificado"),
+         "nunca anexa sozinho. Também no celular desde a 5.0.68 (a situação de cada arquivo, confirmar a versão nova e tirar da lista).", "revisao_gui:abrir_cofre", "cofre certificado"),
         ("🤖 Robô de respostas", "O que a IA respondeu aos recrutadores, por e-mail e WhatsApp, e o que espera por você. Só manda sozinho se "
          "você ligar Enviar sozinho.", "novas_funcoes_gui:_robo", "recrutador ia responder"),
         ("📝 Preencher ficha de cadastro (PDF)", "Escolha o PDF que o recrutador mandou: o app sugere as respostas com os seus dados e o "

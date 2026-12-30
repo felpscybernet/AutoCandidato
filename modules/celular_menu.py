@@ -21,12 +21,12 @@ PAGINAS = (
 
 # Os grupos do PC (novas_funcoes_gui.GRUPOS); cada função do celular está em um só. O que não estiver em nenhum cai em "Outras funções".
 GRUPOS = (
-    ("Crescer em TI", ("plano", "trilha", "treino", "radar", "projetos", "post_do_dia", "perfil", "pratica_sql", "cenarios", "ingles", "redes", "comandos",
+    ("Crescer em TI", ("plano", "trilha", "treino", "entrevista", "radar", "projetos", "post_do_dia", "perfil", "pratica_sql", "cenarios", "ingles", "redes", "comandos",
                        "github", "importar_github", "site_portfolio", "pitch", "laboratorios", "simulado", "plano90", "certificacao", "decifrador", "pretensao", "chamado", "explique", "infra",
                        "phishing", "diagnostico")),
-    ("Achar e escolher vagas", ("vagas", "fazer_hoje", "beneficios", "faixa_salarial", "salario", "clt_pj", "comparecer", "empresas", "envio_manual")),
+    ("Achar e escolher vagas", ("vagas", "fazer_hoje", "beneficios", "faixa_salarial", "salario", "clt_pj", "maratona", "comparecer", "empresas", "envio_manual")),
     ("No celular e longe do PC", ("painel", "whatsapp", "logs")),
-    ("Acompanhar a sua busca", ("candidaturas", "historico", "minha_busca", "ritmo", "diario", "indicacao", "agenda", "pendencias")),
+    ("Acompanhar a sua busca", ("candidaturas", "historico", "minha_busca", "ritmo", "diario", "indicacao", "documentos", "agenda", "pendencias")),
     ("Cuidar do app", ("ajustes", "perfis", "modelos", "bloqueados")),
 )
 OUTRAS = "Outras funções"
