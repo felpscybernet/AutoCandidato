@@ -23,7 +23,8 @@ PAGINAS = (
 GRUPOS = (
     ("Crescer em TI", ("plano", "trilha", "treino", "entrevista", "radar", "projetos", "post_do_dia", "perfil", "pratica_sql", "cenarios", "ingles", "redes", "comandos",
                        "github", "importar_github", "site_portfolio", "pitch", "laboratorios", "simulado", "plano90", "certificacao", "decifrador", "pretensao", "chamado", "explique", "infra",
-                       "phishing", "diagnostico", "documentacao_ti", "perguntas_recrutador", "simulado_cert")),
+                       "phishing", "diagnostico", "documentacao_ti", "perguntas_recrutador", "simulado_cert",
+                       "terminal_linux", "treino_ad", "fila_chamados")),
     ("Achar e escolher vagas", ("vagas", "palavras_chave", "fazer_hoje", "beneficios", "faixa_salarial", "salario", "clt_pj", "maratona", "comparecer", "empresas", "envio_manual")),
     ("No celular e longe do PC", ("painel", "whatsapp", "logs")),
     ("Acompanhar a sua busca", ("candidaturas", "historico", "minha_busca", "ritmo", "diario", "indicacao", "documentos", "agenda", "pendencias")),

@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 258 módulos e 976 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 267 módulos e 995 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -25,6 +25,7 @@ graph LR
     explique_ti_gui
     faixa_salarial_gui
     ficha_gui
+    fila_chamados_gui
     importar_github_gui
     ingles_ti_gui
     laboratorio_gui
@@ -51,6 +52,8 @@ graph LR
     robo_gui
     simulado_certificacao_gui
     simulado_tecnico_gui
+    terminal_linux_gui
+    treino_ad_m365_gui
     treino_tecnico_gui
     trilha_carreira_gui
     ui_tema
@@ -123,6 +126,7 @@ graph LR
     celular_explique
     celular_faixa_salarial
     celular_fazer_hoje
+    celular_fila_chamados
     celular_github
     celular_historico
     celular_importar_github
@@ -158,7 +162,9 @@ graph LR
     celular_simulado_cert
     celular_site_portfolio
     celular_telas
+    celular_terminal_linux
     celular_treino
+    celular_treino_ad
     celular_trilha
     celular_vagas
     celular_whatsapp
@@ -190,6 +196,7 @@ graph LR
     explique_ti
     faixa_salarial
     ficha_pdf
+    fila_chamados
     filtro_golpe
     followup
     fotografia_pagina
@@ -252,7 +259,9 @@ graph LR
     simulado_tecnico
     supervisor
     temperatura
+    terminal_linux
     textos_prontos
+    treino_ad_m365
     treino_tecnico
     trilha_carreira
     vagas_whatsapp
@@ -430,6 +439,8 @@ graph LR
   celular_faixa_salarial --> faixa_salarial
   celular_fazer_hoje --> celular_telas
   celular_fazer_hoje --> proximas_acoes
+  celular_fila_chamados --> celular_telas
+  celular_fila_chamados --> fila_chamados
   celular_github --> celular_telas
   celular_github --> portfolio_github
   celular_historico --> candidaturas
@@ -527,8 +538,12 @@ graph LR
   celular_site_portfolio --> candidaturas
   celular_site_portfolio --> celular_telas
   celular_site_portfolio --> portfolio_site
+  celular_terminal_linux --> celular_telas
+  celular_terminal_linux --> terminal_linux
   celular_treino --> celular_telas
   celular_treino --> treino_tecnico
+  celular_treino_ad --> celular_telas
+  celular_treino_ad --> treino_ad_m365
   celular_trilha --> celular_telas
   celular_trilha --> trilha_carreira
   celular_vagas --> candidaturas
@@ -656,6 +671,9 @@ graph LR
   ficha_gui --> config_manager
   ficha_gui --> ficha_pdf
   ficha_gui --> ui_tema
+  fila_chamados --> candidaturas
+  fila_chamados_gui --> fila_chamados
+  fila_chamados_gui --> ui_tema
   followup --> candidaturas
   followup --> config_manager
   followup --> email_manager
@@ -794,6 +812,7 @@ graph LR
   novas_funcoes_gui --> documentacao_ti_gui
   novas_funcoes_gui --> explique_ti_gui
   novas_funcoes_gui --> faixa_salarial_gui
+  novas_funcoes_gui --> fila_chamados_gui
   novas_funcoes_gui --> importar_github_gui
   novas_funcoes_gui --> ingles_ti_gui
   novas_funcoes_gui --> laboratorios_ti_gui
@@ -815,6 +834,8 @@ graph LR
   novas_funcoes_gui --> robo_gui
   novas_funcoes_gui --> simulado_certificacao_gui
   novas_funcoes_gui --> simulado_tecnico_gui
+  novas_funcoes_gui --> terminal_linux_gui
+  novas_funcoes_gui --> treino_ad_m365_gui
   novas_funcoes_gui --> ui_tema
   objecoes --> config_manager
   pacote_entrevista --> candidaturas
@@ -1021,9 +1042,15 @@ graph LR
   telegram_bot --> config_manager
   telegram_bot --> notificacoes
   temperatura --> candidaturas
+  terminal_linux --> candidaturas
+  terminal_linux_gui --> terminal_linux
+  terminal_linux_gui --> ui_tema
   textos_prontos --> config_manager
   textos_prontos --> ia_cliente
   textos_prontos --> robo_respostas
+  treino_ad_m365 --> candidaturas
+  treino_ad_m365_gui --> treino_ad_m365
+  treino_ad_m365_gui --> ui_tema
   treino_tecnico --> candidaturas
   treino_tecnico_gui --> treino_tecnico
   treino_tecnico_gui --> ui_tema

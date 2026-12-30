@@ -48,6 +48,9 @@ import modules.diagnostico_guiado_gui as diagnostico_guiado_gui
 import modules.perguntas_recrutador_gui as perguntas_recrutador_gui
 import modules.documentacao_ti_gui as documentacao_ti_gui
 import modules.simulado_certificacao_gui as simulado_certificacao_gui
+import modules.treino_ad_m365_gui as treino_ad_m365_gui
+import modules.fila_chamados_gui as fila_chamados_gui
+import modules.terminal_linux_gui as terminal_linux_gui
 import modules.ui_tema as tema
 
 CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
@@ -143,6 +146,15 @@ GRUPOS = [
         ("🏅 Simulado de certificação", "Prova de treino para certificações de entrada em TI (CompTIA A+, Network+, Security+, LPI Linux Essentials, ITIL 4 e Microsoft AZ-900): 10, 20 ou 40 questões escritas para este app, de uma certificação inteira ou de um domínio só, com 1 min 30 s cada, nota de 0 a 100, nota por domínio, o porquê de cada erro, lista “Revise isto” e histórico das últimas 10 provas de cada certificação. As questões não são as da prova de verdade e a nota é só uma referência de estudo: a prova oficial muda de versão, então estude pelo guia de objetivos oficial. Sem IA e sem internet; só a nota e o histórico ficam neste computador. No celular: uma questão por tela. Novo na 5.0.69.",
          "simulado_certificacao_gui:abrir",
          "simulado certificacao certificacoes prova provas teste questoes multipla escolha estudo treino nota dominio dominios gabarito revisar historico cronometro tempo comptia lpi linux essentials itil azure microsoft az900 security network fundamentos"),
+        ("👥 Treino de Active Directory e Microsoft 365", "12 chamados inventados de administração (conta bloqueada, funcionário novo, licença, link suspeito) em 3 níveis: você escolhe o próximo passo, vê na hora o porquê de cada opção e, no fim, recebe a nota (a melhor de cada situação fica guardada), o procedimento correto, as ferramentas relacionadas e a armadilha mais comum. Também no celular. Sem IA e sem internet; conteúdo escrito de memória: confira na documentação oficial da Microsoft. Novo na 5.0.70.",
+         "treino_ad_m365_gui:abrir",
+         "active directory ad microsoft 365 m365 office usuario senha bloqueio conta grupo gpo politica licenca mfa dominio suporte chamado treino powershell exchange helpdesk"),
+        ("🎯 Fila de chamados: quem atender primeiro?", "Cinco chamados de uma clínica inventada chegam ao mesmo tempo: você monta a ordem de atendimento e o app compara com a ordem que as regras dão (tabela impacto × urgência, segurança sobe um nível, VIP não muda a prioridade, incidente antes de requisição, prazo e chegada), dá nota de 0 a 100 pelos pares certos, explica cada chamado e mostra a armadilha da rodada. 12 rodadas em 3 níveis, sem IA e sem internet; só a melhor nota de cada rodada fica guardada. Também no celular. Novo na 5.0.70.",
+         "fila_chamados_gui:abrir",
+         "fila chamados prioridade sla helpdesk plantao atendimento impacto urgencia itil suporte treino triagem incidente requisicao vip nivel p1 p2 p3 p4 entrevista ordem seguranca prazo"),
+        ("🐧 Praticar terminal Linux", "Terminal de treino 100% simulado, para a prova técnica de suporte e infraestrutura: você digita 19 comandos (ls, cd, cat, grep, chmod, find, sort e outros) num sistema de arquivos inventado, em 20 missões de 4 níveis (navegar, arquivos, texto e administração), com 3 dicas, solução e de 1 a 3 estrelas por missão (a melhor fica guardada). Nada roda no seu computador, sem IA e sem internet; são versões simples dos comandos do Linux de verdade (sem script, variável, sudo nem muitas opções): o comando ajuda mostra o que o treino aceita. Também no celular. Novo na 5.0.70.",
+         "terminal_linux_gui:abrir",
+         "terminal linux bash shell comando comandos grep chmod praticar treino ls cd find pipe permissoes arquivos pasta suporte infraestrutura sysadmin prova teste tecnico"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🔔 Aviso por palavra-chave", "Escreva ferramentas, cargos ou cidades (zabbix, active directory, suporte + brasília) e, quando uma vaga nova dos sites de vagas, das newsletters, das agências ou dos alertas do LinkedIn trouxer a palavra, o aviso vai para o celular na hora, sem esperar a prioridade da vaga: no máximo 10 por dia, por e-mail ou Telegram, conforme a aba de avisos. Dá para colar o texto de um anúncio e ver se avisaria, e há a lista dos últimos avisos. O app só avisa: nunca se inscreve por você. Também no celular. Novo na 5.0.69.",
@@ -241,6 +253,9 @@ MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculador
                                                       perguntas_recrutador_gui,
                                                       documentacao_ti_gui,
                                                       simulado_certificacao_gui,
+                                                      treino_ad_m365_gui,
+                                                      fila_chamados_gui,
+                                                      terminal_linux_gui,
                                                       sys.modules[__name__])}
 
 

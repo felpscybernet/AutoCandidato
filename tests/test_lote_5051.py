@@ -165,7 +165,8 @@ class TestPagina(unittest.TestCase):
     def test_lupa_deixa_so_o_que_combina_e_esconde_grupos_vazios(self):
         nf.preparar()
         nf.filtrar("trei")
-        self.assertEqual({t for t in self.visiveis() if "Trein" in t}, {"🧠 Treino técnico de TI", "🎤 Treinar entrevista"})
+        self.assertEqual({t for t in self.visiveis() if "Trein" in t}, {"🧠 Treino técnico de TI", "🎤 Treinar entrevista",
+                                                                                 "👥 Treino de Active Directory e Microsoft 365"})
         self.assertNotIn("📓 Diário da busca", self.visiveis())
         grupos = {l["bloco"]: l["bloco"].winfo_manager() for l in self.refs["linhas"]}
         self.assertIn("grid", grupos.values())
