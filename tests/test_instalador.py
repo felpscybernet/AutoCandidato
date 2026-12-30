@@ -36,8 +36,21 @@ class TestArquivosDoInstalador(unittest.TestCase):
         self.assertIn("COLLECT(", texto)
         self.assertIn("collect_data_files('selenium')", texto)
         self.assertIn("'pystray._win32'", texto)
+        self.assertIn("+ programas", texto)
         codigo = [linha for linha in texto.splitlines() if not linha.strip().startswith("#")]
         self.assertFalse([linha for linha in codigo if re.search(r"\.(json|db|csv|pdf)\b", linha)])
+
+    def test_spec_poe_no_pacote_o_que_so_e_carregado_pelo_nome(self):
+        """As funções do celular e os bancos do simulado são importados por texto: sem a lista do spec o instalador levava a página do celular vazia."""
+        linha = next(l for l in _ler("AutoCandidato.spec").splitlines() if l.startswith("programas = "))
+        escopo = {"os": os, "SPECPATH": RAIZ}
+        exec(linha, escopo)
+        import modules.celular_telas as celular_telas
+        import modules.simulado_certificacao as simulado_certificacao
+        esperados = {f"modules.{n}" for n in (*celular_telas.ADAPTADORES, *(f"cert_{i}" for i in simulado_certificacao.ORDEM))}
+        self.assertGreater(len(esperados), 60)
+        self.assertEqual(esperados - set(escopo["programas"]), set())
+        self.assertNotIn("modules.__init__", escopo["programas"])
 
     def test_iss_instala_sem_administrador_e_desinstalar_nao_apaga_dados(self):
         texto = _ler("instalador", "AutoCandidato.iss", encoding="utf-8-sig")
@@ -79,6 +92,17 @@ class TestConferenciaDoExecutavel(unittest.TestCase):
             falha = lambda m, d, o: (diagnostico.ERRO if m == "yagmail" else diagnostico.OK, d, "")
             with mock.patch.object(diagnostico, "verificar_componente", side_effect=falha):
                 self.assertEqual(diagnostico.conferir_pacotes(relatorio), 1)
+
+    def test_falha_se_uma_funcao_do_celular_ou_um_banco_ficou_de_fora(self):
+        cofre = type("WinVaultKeyring", (), {})()
+        for faltando in ("celular_painel", "cert_itil4"):
+            falha = lambda m, d, o, faltando=faltando: (diagnostico.ERRO if m == f"modules.{faltando}" else diagnostico.OK, d, "")
+            with tempfile.TemporaryDirectory() as pasta, mock.patch("keyring.get_keyring", return_value=cofre), \
+                    mock.patch.object(diagnostico, "verificar_componente", side_effect=falha):
+                relatorio = os.path.join(pasta, "conferencia.txt")
+                self.assertEqual(diagnostico.conferir_pacotes(relatorio), 1)
+                with open(relatorio, encoding="utf-8") as arquivo:
+                    self.assertIn(f"funções do celular e bancos do simulado\tnão carregam: {faltando}", arquivo.read())
 
     def test_sem_o_cofre_do_windows_falha(self):
         with tempfile.TemporaryDirectory() as pasta, mock.patch("keyring.get_keyring", return_value=object()), \

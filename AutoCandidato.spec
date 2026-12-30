@@ -16,10 +16,14 @@ dados = (collect_data_files('customtkinter')  # Temas e ícones do CustomTkinter
             if os.path.exists(os.path.join(SPECPATH, 'android', 'AutoCandidato.apk')) else [])
          + copy_metadata('keyring'))  # O keyring acha o cofre do Windows pelos metadados do pacote
 
+# As funções do celular (celular_*.py) e os bancos do Simulado de certificação (cert_*.py) são carregados pelo nome, e o PyInstaller só enxerga o que o código importa:
+# sem esta lista elas ficavam de fora do instalador (o --conferir-pacotes do gerador confere que vieram)
+programas = [f'modules.{nome[:-3]}' for nome in sorted(os.listdir(os.path.join(SPECPATH, 'modules'))) if nome.endswith('.py') and nome != '__init__.py']
+
 a = Analysis(
     [os.path.join(SPECPATH, 'main_app.py')],
     datas=dados,
-    hiddenimports=['keyring.backends.Windows', 'pystray._win32'],  # Escolhidos só na hora de rodar
+    hiddenimports=['keyring.backends.Windows', 'pystray._win32'] + programas,  # Os dois primeiros são escolhidos só na hora de rodar
     excludes=['pytest'],
     noarchive=False,
     optimize=0,

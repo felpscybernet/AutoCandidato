@@ -42,8 +42,12 @@ import modules.pretensao_salarial_gui as pretensao_salarial_gui
 import modules.redacao_chamado_gui as redacao_chamado_gui
 import modules.explique_ti_gui as explique_ti_gui
 import modules.calculadoras_infra_gui as calculadoras_infra_gui
+import modules.alertas_palavras_gui as alertas_palavras_gui
 import modules.analise_phishing_gui as analise_phishing_gui
 import modules.diagnostico_guiado_gui as diagnostico_guiado_gui
+import modules.perguntas_recrutador_gui as perguntas_recrutador_gui
+import modules.documentacao_ti_gui as documentacao_ti_gui
+import modules.simulado_certificacao_gui as simulado_certificacao_gui
 import modules.ui_tema as tema
 
 CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
@@ -130,8 +134,20 @@ GRUPOS = [
         ("🌳 Diagnóstico passo a passo", "Pratique o diagnóstico de suporte (N1 e N2): siga a árvore de 10 casos do dia a dia, do mais simples ao mais profundo, ou faça uma rodada de 5 sintomas com ✔ ou ✘ na hora. Também no celular. Novo na 5.0.61.",
          "diagnostico_guiado_gui:abrir",
          "diagnostico arvore decisao passo triagem suporte helpdesk n1 n2 chamado escalar sintoma causa troubleshooting entrevista impressora vpn wifi senha bloqueada cabo reiniciar internet lento"),
+        ("🙋 Perguntas para o recrutador", "Escolha o tipo de vaga de TI (suporte, infraestrutura, desenvolvimento, dados, segurança ou nuvem) e monte o seu roteiro de até 8 perguntas para o recrutador, cada uma com o porquê e como é uma boa resposta; marque os sinais de alerta que percebeu (o que podem significar e como perguntar sem soar mal) e veja a orientação. É um guia geral escrito no app, sem IA e sem internet: não consulta a empresa nem a lei, e sinal de alerta não é prova de nada. Só as caixinhas marcadas ficam guardadas. Também no celular. Novo na 5.0.69.",
+         "perguntas_recrutador_gui:abrir",
+         "perguntas perguntar recrutador recrutadora rh entrevista entrevistador roteiro sinais sinal alerta bandeira vermelha vaga empresa proposta contrato suporte helpdesk infraestrutura redes servidores desenvolvimento dev dados bi sql seguranca cloud devops sre equipe gestor treinamento certificacao beneficios remuneracao salario plantao sobreaviso jornada remoto copiar celular"),
+        ("📚 Documentação de TI", "Escreva um runbook, um POP ou um post-mortem sem culpados para uma de 6 situações de TI inventadas e veja na hora, sem IA e sem internet, um ✔ ou ✘ com dica em cada item, a nota de 0 a 100 com a conta e um documento-modelo ao lado do seu, com botão para copiar o modelo em branco. É uma régua simples (seções, comandos, passos, horários, causa raiz, ações com dono e prazo, linguagem de culpa, senha escrita): não sabe se o seu procedimento está tecnicamente certo. Só a melhor nota de cada situação fica guardada; o que você escreve não. Também no celular. Novo na 5.0.69.",
+         "documentacao_ti_gui:abrir",
+         "documentacao documentar runbook runbooks pop procedimento operacional padrao post-mortem postmortem posmortem culpados culpa incidente causa raiz cinco porques linha do tempo acoes corretivas licoes escrever redigir modelo template nota checklist passo a passo wiki suporte infraestrutura sysadmin ti entrevista"),
+        ("🏅 Simulado de certificação", "Prova de treino para certificações de entrada em TI (CompTIA A+, Network+, Security+, LPI Linux Essentials, ITIL 4 e Microsoft AZ-900): 10, 20 ou 40 questões escritas para este app, de uma certificação inteira ou de um domínio só, com 1 min 30 s cada, nota de 0 a 100, nota por domínio, o porquê de cada erro, lista “Revise isto” e histórico das últimas 10 provas de cada certificação. As questões não são as da prova de verdade e a nota é só uma referência de estudo: a prova oficial muda de versão, então estude pelo guia de objetivos oficial. Sem IA e sem internet; só a nota e o histórico ficam neste computador. No celular: uma questão por tela. Novo na 5.0.69.",
+         "simulado_certificacao_gui:abrir",
+         "simulado certificacao certificacoes prova provas teste questoes multipla escolha estudo treino nota dominio dominios gabarito revisar historico cronometro tempo comptia lpi linux essentials itil azure microsoft az900 security network fundamentos"),
     ]),
     ("Achar e escolher vagas", "", [
+        ("🔔 Aviso por palavra-chave", "Escreva ferramentas, cargos ou cidades (zabbix, active directory, suporte + brasília) e, quando uma vaga nova dos sites de vagas, das newsletters, das agências ou dos alertas do LinkedIn trouxer a palavra, o aviso vai para o celular na hora, sem esperar a prioridade da vaga: no máximo 10 por dia, por e-mail ou Telegram, conforme a aba de avisos. Dá para colar o texto de um anúncio e ver se avisaria, e há a lista dos últimos avisos. O app só avisa: nunca se inscreve por você. Também no celular. Novo na 5.0.69.",
+         "alertas_palavras_gui:abrir",
+         "aviso avisos alerta alertas palavra chave palavras chaves vaga vagas nova novas ferramenta ferramentas cargo cidade regra regras zabbix active directory suporte brasilia celular telegram email notificacao notificar sites newsletters agencias teste anuncio historico sino"),
         ("🧾 Revisar vagas pelo teclado", "Uma vaga por vez: E envia, D deixa para depois, X descarta e Espaço mostra o anúncio. O limite por "
          "dia continua valendo.", "revisao_gui:abrir_lote", "triagem atalhos"),
         ("💰 Salários e benefícios", "As vagas abertas com salário escrito no anúncio, do maior para o menor.", "revisao_gui:abrir_beneficios",
@@ -221,6 +237,10 @@ MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculador
                                                       calculadoras_infra_gui,
                                                       analise_phishing_gui,
                                                       diagnostico_guiado_gui,
+                                                      alertas_palavras_gui,
+                                                      perguntas_recrutador_gui,
+                                                      documentacao_ti_gui,
+                                                      simulado_certificacao_gui,
                                                       sys.modules[__name__])}
 
 

@@ -186,11 +186,23 @@ EXTRAS_DO_EXECUTAVEL = [
 ]
 
 
+def _funcoes_que_faltam():
+    """As funções do celular e os bancos do Simulado de certificação que não carregam. Só são importados pelo nome: o PyInstaller não os acha sozinho."""
+    try:
+        nomes = [*importlib.import_module("modules.celular_telas").ADAPTADORES,
+                 *(f"cert_{i}" for i in importlib.import_module("modules.simulado_certificacao").ORDEM)]
+    except Exception as e:  # Sem a lista não dá para conferir nada: o pacote também não serve
+        return [f"a lista ({e.__class__.__name__})"]
+    return [n for n in nomes if verificar_componente(f"modules.{n}", n, True)[0] != OK]
+
+
 def conferir_pacotes(caminho):
     """Para o executável gerado (--conferir-pacotes): cada componente carrega, o cofre de senhas é o do Windows e o Selenium Manager (que
     baixa o driver do Chrome) veio junto. Grava o resultado em `caminho`, porque o .exe não tem console, e devolve 0 se tudo o que é
     obrigatório funcionou, 1 se não."""
     linhas = [verificar_componente(*componente) for componente in COMPONENTES + EXTRAS_DO_EXECUTAVEL]
+    faltam = _funcoes_que_faltam()
+    linhas.append((ERRO if faltam else OK, "funções do celular e bancos do simulado", f"não carregam: {', '.join(faltam[:5])}" if faltam else "todos presentes"))
     try:
         import keyring
         cofre = type(keyring.get_keyring()).__name__

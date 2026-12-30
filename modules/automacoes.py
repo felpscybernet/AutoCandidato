@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from .utils import print_log, executar_em_thread, na_ui
 import modules.candidaturas as cand_db
 import modules.agencias_trabalhador as agencias
+import modules.alertas_palavras as alertas_palavras
 import modules.config_manager as config_mgr
 import modules.conversa_de_volta as conversa_de_volta
 import modules.followup as followup
@@ -105,6 +106,10 @@ def bloco_sites(manual, economico):
             resultado["vagas_sites"] = fontes.verificar_fontes(forcar=manual) + newsletters.verificar_newsletters() + agencias.verificar(forcar=manual)
     except Exception as e:
         print_log(f"Erro ao ler os sites de vagas: {e}")
+    try:
+        alertas_palavras.avisar(resultado.get("vagas_linkedin", []) + resultado.get("vagas_sites", []))  # Quem escreveu palavras-chave é avisado das vagas novas que as trouxerem
+    except Exception as e:
+        print_log(f"Erro nos avisos por palavra-chave: {e}")
     try:
         agencias.dar_prazo_as_antigas()  # Uma vez: as vagas do dia das Agências de antes da 4.21.3 ganham prazo
         vagas.dar_prazo_as_entrevistas()  # Uma vez: 'Ir à entrevista' de antes da 4.22.0 ganha a data da entrevista como prazo

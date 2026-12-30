@@ -1,11 +1,12 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 240 módulos e 945 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 258 módulos e 976 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
   subgraph Interface
+    alertas_palavras_gui
     analise_phishing_gui
     bandeja
     barra_de_copia
@@ -19,6 +20,7 @@ graph LR
     cola_de_comandos_gui
     decifrador_vaga_gui
     diagnostico_guiado_gui
+    documentacao_ti_gui
     empresas_gui
     explique_ti_gui
     faixa_salarial_gui
@@ -30,6 +32,7 @@ graph LR
     logs_gui
     lote_gui
     novas_funcoes_gui
+    perguntas_recrutador_gui
     pitch_ti_gui
     plano_90_dias_gui
     plano_certificacao_gui
@@ -46,6 +49,7 @@ graph LR
     revisao_gui
     revisor_perfil_gui
     robo_gui
+    simulado_certificacao_gui
     simulado_tecnico_gui
     treino_tecnico_gui
     trilha_carreira_gui
@@ -84,6 +88,7 @@ graph LR
   end
   subgraph Regras
     agenda
+    alertas_palavras
     analise_curriculo
     analise_da_busca
     analise_phishing
@@ -110,6 +115,7 @@ graph LR
     celular_decifrador
     celular_diagnostico
     celular_diario
+    celular_documentacao_ti
     celular_documentos
     celular_empresas
     celular_entrevista
@@ -131,9 +137,11 @@ graph LR
     celular_modelos
     celular_pagina
     celular_painel
+    celular_palavras
     celular_pendencias
     celular_perfil
     celular_perfis
+    celular_perguntas_recrutador
     celular_phishing
     celular_pitch
     celular_plano
@@ -147,6 +155,7 @@ graph LR
     celular_ritmo
     celular_salario
     celular_simulado
+    celular_simulado_cert
     celular_site_portfolio
     celular_telas
     celular_treino
@@ -154,6 +163,12 @@ graph LR
     celular_vagas
     celular_whatsapp
     cenarios_suporte
+    cert_a_plus
+    cert_az900
+    cert_itil4
+    cert_linux_essentials
+    cert_network_plus
+    cert_security_plus
     checklist_envio
     clt_pj
     cola_de_comandos
@@ -167,6 +182,7 @@ graph LR
     diagnostico
     diagnostico_guiado
     divergencias_oferta
+    documentacao_ti
     email_manager
     entrevistas
     experimentos
@@ -201,6 +217,7 @@ graph LR
     pacote_entrevista
     painel_da_busca
     pausa_geral
+    perguntas_recrutador
     pitch_ti
     plano_90_dias
     plano_certificacao
@@ -231,6 +248,7 @@ graph LR
     salario_liquido
     servidor_mobile
     silencio
+    simulado_certificacao
     simulado_tecnico
     supervisor
     temperatura
@@ -262,6 +280,10 @@ graph LR
   agencias_trabalhador --> notificacoes
   agenda --> candidaturas
   agenda --> notificacoes
+  alertas_palavras --> candidaturas
+  alertas_palavras --> notificacoes
+  alertas_palavras_gui --> alertas_palavras
+  alertas_palavras_gui --> ui_tema
   analise_da_busca --> candidaturas
   analise_da_busca --> logistica_vaga
   analise_da_busca --> vagas_whatsapp
@@ -285,6 +307,7 @@ graph LR
   artigo_ti --> post_linkedin
   audio_vaga --> candidaturas
   automacoes --> agencias_trabalhador
+  automacoes --> alertas_palavras
   automacoes --> candidaturas
   automacoes --> config_manager
   automacoes --> conversa_de_volta
@@ -383,6 +406,8 @@ graph LR
   celular_diagnostico --> diagnostico_guiado
   celular_diario --> celular_telas
   celular_diario --> diario_busca
+  celular_documentacao_ti --> celular_telas
+  celular_documentacao_ti --> documentacao_ti
   celular_documentos --> candidaturas
   celular_documentos --> celular_telas
   celular_documentos --> cofre_documentos
@@ -446,6 +471,8 @@ graph LR
   celular_painel --> motor
   celular_painel --> pausa_geral
   celular_painel --> whatsapp_seguranca
+  celular_palavras --> alertas_palavras
+  celular_palavras --> celular_telas
   celular_pendencias --> candidaturas
   celular_pendencias --> celular_candidaturas
   celular_pendencias --> celular_telas
@@ -463,6 +490,8 @@ graph LR
   celular_perfis --> celular_telas
   celular_perfis --> config_manager
   celular_perfis --> profile_manager
+  celular_perguntas_recrutador --> celular_telas
+  celular_perguntas_recrutador --> perguntas_recrutador
   celular_phishing --> analise_phishing
   celular_phishing --> celular_telas
   celular_pitch --> celular_telas
@@ -492,6 +521,8 @@ graph LR
   celular_salario --> salario_liquido
   celular_simulado --> celular_telas
   celular_simulado --> simulado_tecnico
+  celular_simulado_cert --> celular_telas
+  celular_simulado_cert --> simulado_certificacao
   celular_site_portfolio --> apagar_dados
   celular_site_portfolio --> candidaturas
   celular_site_portfolio --> celular_telas
@@ -587,6 +618,9 @@ graph LR
   diario_busca --> candidaturas
   divergencias_oferta --> condicoes_vaga
   divergencias_oferta --> inteligencia_salarial
+  documentacao_ti --> candidaturas
+  documentacao_ti_gui --> documentacao_ti
+  documentacao_ti_gui --> ui_tema
   email_manager --> candidaturas
   email_manager --> categorias_vaga
   email_manager --> config_manager
@@ -743,6 +777,7 @@ graph LR
   noticias_ti --> leitor_de_links
   notificacoes --> bandeja
   notificacoes --> config_manager
+  novas_funcoes_gui --> alertas_palavras_gui
   novas_funcoes_gui --> analise_phishing_gui
   novas_funcoes_gui --> barra_de_copia
   novas_funcoes_gui --> calculadora_de_redes_gui
@@ -756,12 +791,14 @@ graph LR
   novas_funcoes_gui --> config_manager
   novas_funcoes_gui --> decifrador_vaga_gui
   novas_funcoes_gui --> diagnostico_guiado_gui
+  novas_funcoes_gui --> documentacao_ti_gui
   novas_funcoes_gui --> explique_ti_gui
   novas_funcoes_gui --> faixa_salarial_gui
   novas_funcoes_gui --> importar_github_gui
   novas_funcoes_gui --> ingles_ti_gui
   novas_funcoes_gui --> laboratorios_ti_gui
   novas_funcoes_gui --> painel_da_busca
+  novas_funcoes_gui --> perguntas_recrutador_gui
   novas_funcoes_gui --> pitch_ti_gui
   novas_funcoes_gui --> plano_90_dias_gui
   novas_funcoes_gui --> plano_certificacao_gui
@@ -776,6 +813,7 @@ graph LR
   novas_funcoes_gui --> revisao_gui
   novas_funcoes_gui --> revisor_perfil_gui
   novas_funcoes_gui --> robo_gui
+  novas_funcoes_gui --> simulado_certificacao_gui
   novas_funcoes_gui --> simulado_tecnico_gui
   novas_funcoes_gui --> ui_tema
   objecoes --> config_manager
@@ -794,6 +832,9 @@ graph LR
   painel_da_busca --> vagas_whatsapp
   painel_da_busca --> versao_nova
   pausa_geral --> candidaturas
+  perguntas_recrutador --> candidaturas
+  perguntas_recrutador_gui --> perguntas_recrutador
+  perguntas_recrutador_gui --> ui_tema
   pitch_ti --> candidaturas
   pitch_ti_gui --> pitch_ti
   pitch_ti_gui --> ui_tema
@@ -969,6 +1010,10 @@ graph LR
   servidor_mobile --> config_manager
   silencio --> candidaturas
   silencio --> config_manager
+  simulado_certificacao --> candidaturas
+  simulado_certificacao --> simulado_tecnico
+  simulado_certificacao_gui --> simulado_certificacao
+  simulado_certificacao_gui --> ui_tema
   simulado_tecnico --> candidaturas
   simulado_tecnico_gui --> simulado_tecnico
   simulado_tecnico_gui --> ui_tema
