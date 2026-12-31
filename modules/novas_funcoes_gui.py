@@ -51,6 +51,9 @@ import modules.simulado_certificacao_gui as simulado_certificacao_gui
 import modules.treino_ad_m365_gui as treino_ad_m365_gui
 import modules.fila_chamados_gui as fila_chamados_gui
 import modules.terminal_linux_gui as terminal_linux_gui
+import modules.historias_star_gui as historias_star_gui
+import modules.lgpd_saude_gui as lgpd_saude_gui
+import modules.biblioteca_scripts_gui as biblioteca_scripts_gui
 import modules.ui_tema as tema
 
 CHAVE_DA_VISTA = "novas_funcoes_vistas"  # Guarda (no banco) a versão em que você já abriu a aba
@@ -155,6 +158,15 @@ GRUPOS = [
         ("🐧 Praticar terminal Linux", "Terminal de treino 100% simulado, para a prova técnica de suporte e infraestrutura: você digita 19 comandos (ls, cd, cat, grep, chmod, find, sort e outros) num sistema de arquivos inventado, em 20 missões de 4 níveis (navegar, arquivos, texto e administração), com 3 dicas, solução e de 1 a 3 estrelas por missão (a melhor fica guardada). Nada roda no seu computador, sem IA e sem internet; são versões simples dos comandos do Linux de verdade (sem script, variável, sudo nem muitas opções): o comando ajuda mostra o que o treino aceita. Também no celular. Novo na 5.0.70.",
          "terminal_linux_gui:abrir",
          "terminal linux bash shell comando comandos grep chmod praticar treino ls cd find pipe permissoes arquivos pasta suporte infraestrutura sysadmin prova teste tecnico"),
+        ("⭐ Minhas histórias para entrevista (STAR)", "Um caderno das suas histórias reais de trabalho no método STAR (Situação, Tarefa, Ação e Resultado), para a pergunta clássica de entrevista “conte uma vez em que…”: você guarda até 30 histórias, escolhe a competência de cada uma (10 competências, como pressão, conflito, prioridades e iniciativa) e o app faz uma revisão sem IA (as 4 partes, primeira pessoa, resultado concreto, tamanho e nomes de terceiros) e monta o roteiro falado de 2 minutos. Mostra quais das 40 perguntas de comportamento já têm história e deixa ensaiar com sorteio de pergunta. Tem uma história de exemplo, inventada e marcada como exemplo. Sem IA e sem internet; a revisão é por regras simples e pode errar. Também no celular. Novo na 5.0.71.",
+         "historias_star_gui:abrir",
+         "historias historia star situacao tarefa acao resultado entrevista comportamento comportamental competencias competencia perguntas ensaio ensaiar roteiro revisao exemplo experiencia pressao conflito prioridades iniciativa cobertura storytelling"),
+        ("🔐 LGPD e dados de saúde para TI", "Estude LGPD e dados de saúde para trabalhar com TI em clínica, hospital ou laboratório: 20 cartões de noções (cada um com exemplo numa clínica inventada e o que a TI faz), 24 casos do dia a dia em 3 níveis em que você escolhe o que faria e vê o porquê de cada opção e o que fazer na prática (a melhor nota de cada caso fica guardada) e uma lista de verificação de 24 itens para a TI de uma clínica, com a porcentagem pronta e um botão que copia o plano de melhoria. Material de estudo escrito de memória, sem IA e sem internet; não é aconselhamento jurídico. Também no celular. Novo na 5.0.71.",
+         "lgpd_saude_gui:abrir",
+         "lgpd privacidade protecao dados saude prontuario sigilo paciente pacientes clinica hospital laboratorio dpo encarregado titular consentimento incidente vazamento seguranca backup criptografia logs auditoria fornecedor descarte checklist plano melhoria anpd compliance caso casos"),
+        ("📃 Biblioteca de scripts de TI", "36 scripts curtos de PowerShell, Bash e Python para suporte e infraestrutura (disco, usuários, rede, logs, inventário, backup e limpeza em modo seguro), cada um com para que serve, o código para copiar, como testar com segurança, os cuidados e a resposta pronta para a entrevista. Os que alteram algo nascem em modo ensaio, e o app só mostra e copia: nunca executa nada. Tem uma conferência de segurança por regras simples (que não prova que um script é seguro), busca, filtros por linguagem e categoria e a marca “Já estudei”. Escritos de memória e conferidos só quanto à sintaxe: teste num computador de laboratório. Também no celular. Novo na 5.0.71.",
+         "biblioteca_scripts_gui:abrir",
+         "script scripts powershell bash python shell automacao disco usuarios logs backup limpeza rede servico inventario csv whatif suporte infraestrutura sysadmin windows linux"),
     ]),
     ("Achar e escolher vagas", "", [
         ("🔔 Aviso por palavra-chave", "Escreva ferramentas, cargos ou cidades (zabbix, active directory, suporte + brasília) e, quando uma vaga nova dos sites de vagas, das newsletters, das agências ou dos alertas do LinkedIn trouxer a palavra, o aviso vai para o celular na hora, sem esperar a prioridade da vaga: no máximo 10 por dia, por e-mail ou Telegram, conforme a aba de avisos. Dá para colar o texto de um anúncio e ver se avisaria, e há a lista dos últimos avisos. O app só avisa: nunca se inscreve por você. Também no celular. Novo na 5.0.69.",
@@ -256,6 +268,9 @@ MODULOS = {m.__name__.rsplit(".", 1)[-1]: m for m in (barra_de_copia, calculador
                                                       treino_ad_m365_gui,
                                                       fila_chamados_gui,
                                                       terminal_linux_gui,
+                                                      historias_star_gui,
+                                                      lgpd_saude_gui,
+                                                      biblioteca_scripts_gui,
                                                       sys.modules[__name__])}
 
 

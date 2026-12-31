@@ -1,7 +1,7 @@
 # Mapa dos módulos
 
 Gerado por `python scripts/mapa_modulos.py` a partir dos imports do código (o GitHub Actions confere se está em dia).
-São 267 módulos e 995 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
+São 276 módulos e 1019 imports do topo dos arquivos; as setas para `utils` ficam de fora para o desenho caber.
 
 ```mermaid
 graph LR
@@ -10,6 +10,7 @@ graph LR
     analise_phishing_gui
     bandeja
     barra_de_copia
+    biblioteca_scripts_gui
     busca_gui
     calculadora_de_redes_gui
     calculadoras_infra_gui
@@ -26,10 +27,12 @@ graph LR
     faixa_salarial_gui
     ficha_gui
     fila_chamados_gui
+    historias_star_gui
     importar_github_gui
     ingles_ti_gui
     laboratorio_gui
     laboratorios_ti_gui
+    lgpd_saude_gui
     logs_gui
     lote_gui
     novas_funcoes_gui
@@ -101,12 +104,14 @@ graph LR
     audio_vaga
     auditoria_ambiente
     autoria_mensagem
+    biblioteca_scripts
     calculadora_de_redes
     calculadoras_infra
     categorias_vaga
     celular_agenda
     celular_ajustes
     celular_beneficios
+    celular_biblioteca_scripts
     celular_bloqueados
     celular_candidaturas
     celular_cenarios
@@ -128,12 +133,14 @@ graph LR
     celular_fazer_hoje
     celular_fila_chamados
     celular_github
+    celular_historias_star
     celular_historico
     celular_importar_github
     celular_indicacao
     celular_infra
     celular_ingles
     celular_laboratorios
+    celular_lgpd_saude
     celular_logs
     celular_maratona
     celular_menu
@@ -201,6 +208,7 @@ graph LR
     followup
     fotografia_pagina
     guardiao
+    historias_star
     imagem_do_resultado
     importar_github
     ingles_ti
@@ -209,6 +217,7 @@ graph LR
     inscricoes_por_email
     inteligencia_salarial
     laboratorios_ti
+    lgpd_saude
     logistica_vaga
     lote_presencial
     manutencao
@@ -341,6 +350,9 @@ graph LR
   barra_de_copia --> config_manager
   barra_de_copia --> modo_inscricao
   barra_de_copia --> ui_tema
+  biblioteca_scripts --> candidaturas
+  biblioteca_scripts_gui --> biblioteca_scripts
+  biblioteca_scripts_gui --> ui_tema
   busca_gui --> busca_rapida
   busca_gui --> candidaturas
   busca_gui --> candidaturas_gui
@@ -391,6 +403,8 @@ graph LR
   celular_beneficios --> inteligencia_salarial
   celular_beneficios --> salario_liquido
   celular_beneficios --> vagas_whatsapp
+  celular_biblioteca_scripts --> biblioteca_scripts
+  celular_biblioteca_scripts --> celular_telas
   celular_bloqueados --> celular_candidaturas
   celular_bloqueados --> celular_telas
   celular_bloqueados --> email_manager
@@ -443,6 +457,8 @@ graph LR
   celular_fila_chamados --> fila_chamados
   celular_github --> celular_telas
   celular_github --> portfolio_github
+  celular_historias_star --> celular_telas
+  celular_historias_star --> historias_star
   celular_historico --> candidaturas
   celular_historico --> celular_candidaturas
   celular_historico --> celular_painel
@@ -460,6 +476,8 @@ graph LR
   celular_ingles --> ingles_ti
   celular_laboratorios --> celular_telas
   celular_laboratorios --> laboratorios_ti
+  celular_lgpd_saude --> celular_telas
+  celular_lgpd_saude --> lgpd_saude
   celular_logs --> apagar_dados
   celular_logs --> celular_painel
   celular_logs --> celular_telas
@@ -692,6 +710,10 @@ graph LR
   gemini_api --> config_manager
   gmail_oauth --> config_manager
   gmail_oauth --> profile_manager
+  historias_star --> candidaturas
+  historias_star --> pitch_ti
+  historias_star_gui --> historias_star
+  historias_star_gui --> ui_tema
   ia_cliente --> camada_ia
   ia_cliente --> claude_api
   ia_cliente --> config_manager
@@ -747,6 +769,9 @@ graph LR
   laboratorios_ti --> candidaturas
   laboratorios_ti_gui --> laboratorios_ti
   laboratorios_ti_gui --> ui_tema
+  lgpd_saude --> candidaturas
+  lgpd_saude_gui --> lgpd_saude
+  lgpd_saude_gui --> ui_tema
   linkedin_alertas --> candidaturas
   linkedin_alertas --> config_manager
   linkedin_alertas --> inbox_monitor
@@ -798,6 +823,7 @@ graph LR
   novas_funcoes_gui --> alertas_palavras_gui
   novas_funcoes_gui --> analise_phishing_gui
   novas_funcoes_gui --> barra_de_copia
+  novas_funcoes_gui --> biblioteca_scripts_gui
   novas_funcoes_gui --> calculadora_de_redes_gui
   novas_funcoes_gui --> calculadoras_infra_gui
   novas_funcoes_gui --> candidaturas
@@ -813,9 +839,11 @@ graph LR
   novas_funcoes_gui --> explique_ti_gui
   novas_funcoes_gui --> faixa_salarial_gui
   novas_funcoes_gui --> fila_chamados_gui
+  novas_funcoes_gui --> historias_star_gui
   novas_funcoes_gui --> importar_github_gui
   novas_funcoes_gui --> ingles_ti_gui
   novas_funcoes_gui --> laboratorios_ti_gui
+  novas_funcoes_gui --> lgpd_saude_gui
   novas_funcoes_gui --> painel_da_busca
   novas_funcoes_gui --> perguntas_recrutador_gui
   novas_funcoes_gui --> pitch_ti_gui
